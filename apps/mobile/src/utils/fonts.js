@@ -244,6 +244,9 @@ export const READING_WIDTHS = [
   { id: 'wide', ch: 75, value: '75ch' },
 ]
 
+const WIDE_COLUMN = 1.1
+const WIDE_LETTERS = 1.2
+
 export const READING_WIDTH_IDS = READING_WIDTHS.map(width => width.id)
 
 export const DEFAULT_READING_WIDTH = 'normal'
@@ -383,16 +386,19 @@ export function resolveReadingPrefs(prefs = {}) {
   const font = getReadingFont(prefs?.font).id
   const fontScale = resolveFontScale(prefs?.fontSize ?? prefs?.fontScale)
   const width = getReadingWidth(prefs?.width)
+  // A big window is read from further away: larger letters, and with them a wider column. The proportions are those of big news sites.
+  const isWide = Boolean(prefs?.wide)
+  const widthCh = isWide ? Math.round(width.ch * WIDE_COLUMN) : width.ch
   return {
     font,
     fontScale,
     fontSize: fontScale,
-    fontSizeEm: resolveFontSizeEm(font, fontScale),
+    fontSizeEm: Number((resolveFontSizeEm(font, fontScale) * (isWide ? WIDE_LETTERS : 1)).toFixed(4)),
     sizeFactor: getFontSizeFactor(font),
     stack: resolveFontStack(font),
     faces: buildFontFaceCss(font),
     width: width.id,
-    widthValue: width.value,
-    widthCh: width.ch,
+    widthValue: `${widthCh}ch`,
+    widthCh,
   }
 }

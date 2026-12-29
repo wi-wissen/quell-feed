@@ -47,7 +47,7 @@ export const AI_PROVIDERS = [
     label: 'OpenRouter',
     baseUrl: OPENROUTER_BASE_URL,
     models: [
-      { id: 'deepseek/deepseek-v4-flash', label: 'DeepSeek V4 Flash' },
+      { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
       // OpenRouter's "Free Models Router". Needs nothing but an own API key, but
       // whether the output of free models may be reused is legally unclear — the
       // UI shows `note` as a warning (i18n key: settings.ai.notes.freeRouter).
@@ -59,9 +59,9 @@ export const AI_PROVIDERS = [
     label: 'OpenAI',
     baseUrl: OPENAI_BASE_URL,
     models: [
-      // Cheapest current chat model ($0.20 / $1.25 per 1M tokens), served on
+      // Cheapest current chat model ($0.10 / $0.50 per 1M tokens), served on
       // /chat/completions like everything else here.
-      { id: 'gpt-5.4-nano', label: 'GPT-5.4 nano' },
+      { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const AI_PRESETS = [
   {
     id: 'openrouter-deepseek',
     provider: 'openrouter',
-    model: 'deepseek/deepseek-v4-flash',
+    model: 'deepseek/deepseek-v4.1-flash',
   },
   {
     id: 'openrouter-free',
@@ -92,9 +92,9 @@ export const AI_PRESETS = [
     note: 'freeRouter',
   },
   {
-    id: 'openai-nano',
+    id: 'openai-luna',
     provider: 'openai',
-    model: 'gpt-5.4-nano',
+    model: 'gpt-6-luna',
   },
   {
     id: 'custom',
@@ -110,7 +110,20 @@ export const DEFAULT_AI_SETTINGS = {
   provider: 'openrouter',
   baseUrl: '',
   apiKey: '',
-  model: 'deepseek/deepseek-v4-flash',
+  model: 'deepseek/deepseek-v4.1-flash',
+}
+
+// Presets of earlier versions. Whoever chose one meant "the recommended model", not this number.
+const REPLACED_MODELS = {
+  'deepseek/deepseek-v4-flash': 'deepseek/deepseek-v4.1-flash',
+  'gpt-5.4-nano': 'gpt-6-luna',
+}
+
+/** The stored settings, moved on to the current model if they hold a former preset. */
+export function withCurrentModel(settings) {
+  const isPreset = settings.provider === 'openrouter' || settings.provider === 'openai'
+  const model = isPreset && REPLACED_MODELS[settings.model]
+  return model ? { ...settings, model } : settings
 }
 
 export function getAiProvider(providerId) {
@@ -281,7 +294,11 @@ function buildRequestBody(config, model, messages, options, stream) {
   if (config.baseUrl.includes('openrouter.ai')) {
     body.reasoning = { effort: 'none' }
   } else if (config.baseUrl.includes('api.openai.com')) {
-    body.reasoning_effort = 'minimal'
+    // OpenAI's current models refuse the old name of the limit, and a temperature too.
+    body.reasoning_effort = 'none'
+    body.max_completion_tokens = body.max_tokens
+    delete body.max_tokens
+    delete body.temperature
   }
 
   return body
@@ -568,8 +585,11 @@ function buildSummaryMessages(title, text, language) {
   const languageName = language === 'de' ? 'German (Deutsch)' : 'English'
 
   const system = [
-    'You are a concise news summarizer inside an RSS reader.',
-    'Write a TL;DR of the article: 2–4 short sentences, plain prose, no headline, no markdown, no bullet points, no preamble like "This article".',
+    'You summarize articles inside a reading app, so its reader can decide whether to read on.',
+    'First line: one plain sentence with the main finding, at most 25 words.',
+    'Then, if the article carries it, two to four lines that each start with "- ": the points that matter most, one short sentence each, no repetition of the first line.',
+    'Get to the substance. Never write "the article says" or "the author".',
+    'No heading, no bold, no other markdown, no closing remark.',
     'Only use information from the article itself. Never invent facts.',
     // The reader's language, NOT the article's: the TL;DR decides whether the
     // article is worth the reader's time, so it must be in the reader's language.

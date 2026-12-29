@@ -9,7 +9,7 @@
 </template>
 
 <script>
-import { getIconSvg } from '../utils/icons.js'
+import { getIconSvg } from '@quell-feed/core/icons.js'
 
 export default {
   name: 'AppIcon',

@@ -46,6 +46,33 @@ const lookAtStar = () =>
     return { visible: width > 0, label: button.getAttribute('tooltiptext'), image: button.getAttribute('style') }`)
 const clickStar = () => inBrowser(`${STAR} button.click()`)
 
+/** Runs a script in the panel under the icon. It is no window that geckodriver knows. */
+async function inPanel(script) {
+  await call('POST', '/moz/context', { context: 'chrome' })
+  try {
+    return await call('POST', '/execute/async', {
+      script: `const done = arguments[1]
+        const browser = [...document.querySelectorAll('browser')].find(b => b.currentURI?.spec.endsWith('/popup.html'))
+        if (!browser) return done(null)
+        const { messageManager } = browser
+        messageManager.addMessageListener('quell', function listener({ data }) {
+          messageManager.removeMessageListener('quell', listener)
+          done(data)
+        })
+        const code = 'sendAsyncMessage("quell", (document => {' + arguments[0] + '})(content.document))'
+        messageManager.loadFrameScript('data:,' + encodeURIComponent(code), false)`,
+      args: [script],
+    })
+  } finally {
+    await call('POST', '/moz/context', { context: 'content' })
+  }
+}
+const panelSays = text => async () => (await inPanel('return document.body.innerText'))?.includes(text)
+const pressInPanel = name =>
+  inPanel(
+    `[...document.querySelectorAll('button')].find(b => b.innerText.includes(${JSON.stringify(name)})).click()`,
+  )
+
 beforeAll(async () => {
   site = await startNewspaper()
   base = process.env.GECKODRIVER_URL
@@ -95,30 +122,21 @@ it('saves with the icon in the address bar and shows the page in the app', async
   expect(outlined.image).toContain('/unsaved.svg')
 
   await clickStar()
+  await until(panelSays('On your reading list'), 'the panel')
   const filled = await until(async () => {
     const star = await lookAtStar()
-    return star?.label === 'Remove from Quell Feed' && star
+    return star?.label === 'Saved in Quell Feed' && star
   }, 'the filled icon')
   expect(filled.image).toContain('/saved.svg')
 
-  // The button in the toolbar opens the app.
+  // The headline in the panel leads to the article in the reading view.
   const before = await call('GET', '/window/handles')
-  await inBrowser(`
-    const id = 'quell-feed_quellfeed_de-browser-action'
-    const node = document.getElementById(id) || gUnifiedExtensions.panel?.querySelector('#' + id)
-    const { WebExtensionPolicy } = window
-    const extension = WebExtensionPolicy.getByID('quell-feed@quellfeed.de').extension
-    extension.apiManager.global.browserActionFor(extension).triggerAction(window)`)
+  await pressInPanel('Story harbour')
   const app = await until(
     async () => (await call('GET', '/window/handles')).find(handle => !before.includes(handle)),
     'the tab with the app',
   )
   await call('POST', '/window', { handle: app })
-  await until(
-    () => run('return document.body?.innerText.includes("Story harbour")'),
-    'the article on the list',
-  )
-  await run('document.querySelector(".article-card a, .article-card").click()')
   const text = await until(
     () =>
       run(
@@ -128,11 +146,27 @@ it('saves with the icon in the address bar and shows the page in the app', async
   )
   expect(text).toContain('Only for subscribers')
 
-  // The same click takes it off the list again.
+  // The button in the toolbar brings this tab back, even from another window.
+  const other = await call('POST', '/window/new', { type: 'window' })
+  await call('POST', '/window', { handle: other.handle })
+  await inBrowser(`
+    const { extension } = WebExtensionPolicy.getByID('quell-feed@quellfeed.de')
+    extension.apiManager.global.browserActionFor(extension).triggerAction(window)`)
+  await until(
+    () =>
+      inBrowser(`const front = Services.wm.getMostRecentWindow('navigator:browser')
+        return front.gBrowser.currentURI.spec.endsWith('/index.html')`),
+    'the app in front',
+  )
+  await call('DELETE', '/window')
+
+  // Taken off the list in the panel.
   await call('POST', '/window', { handle: before[0] })
   const labelled = label => async () => (await lookAtStar())?.label === label
   // Firefox draws the icon anew after a change of tabs.
-  await until(labelled('Remove from Quell Feed'), 'the filled icon again')
+  await until(labelled('Saved in Quell Feed'), 'the filled icon again')
   await clickStar()
+  await until(panelSays('Remove'), 'the panel again')
+  await pressInPanel('Remove')
   await until(labelled('Save to Quell Feed'), 'the outlined icon')
 })

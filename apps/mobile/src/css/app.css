@@ -12,13 +12,13 @@
   --q-on-fill: #ffffff;
   --q-text: #101113;
   --q-text-muted: #63656b;
-  --q-bg: #fdfcf9;
-  --q-surface: #f3f1ec;
+  --q-bg: #ffffff;
+  --q-surface: #f3f3f5;
   --q-surface-elevated: #ffffff;
-  --q-border: #e9e6df;
-  --q-bar-bg: #fdfcf9;
-  --q-bar-border: #e9e6df;
-  --q-input-bg: #f3f1ec;
+  --q-border: #e6e6e9;
+  --q-bar-bg: #ffffff;
+  --q-bar-border: #e6e6e9;
+  --q-input-bg: #f3f3f5;
   --q-shadow: 0 18px 40px rgba(23, 32, 51, 0.05);
   --q-danger: #b42318;
   --q-warning: #d97706;
@@ -322,7 +322,6 @@ body {
 .list-head button,
 .article-card__action,
 .quelled-note button,
-.summary-action,
 .reading-bar button,
 .display-sheet button {
   appearance: none;
@@ -338,7 +337,6 @@ body {
 .list-head button:focus-visible,
 .article-card__action:focus-visible,
 .quelled-note button:focus-visible,
-.summary-action:focus-visible,
 .reading-bar button:focus-visible,
 .display-sheet button:focus-visible {
   outline: 2px solid var(--q-accent);
@@ -491,38 +489,27 @@ body {
   pointer-events: none;
 }
 
-/* Lifted from ion-icon's shadow DOM. We render the SVGs inline (see src/utils/icons.js),
-   so they live in the light DOM and these rules have to be here — without them the outline
-   icons lose their stroke and the filled ones come out black. */
 .app-icon svg {
   display: block;
   width: 100%;
   height: 100%;
-  fill: currentColor;
-  stroke: currentColor;
-}
-
-.app-icon .ionicon-fill-none {
-  fill: none;
-}
-
-.app-icon .ionicon-stroke-width {
-  stroke-width: var(--ionicon-stroke-width, 32px);
+  stroke-width: 1.75;
 }
 
 .app-icon--xl {
   font-size: 3rem;
 }
 
+.app-icon--xl svg {
+  stroke-width: 1.25;
+}
+
 .app-icon--inline {
   font-size: 1em;
 }
 
-/* The eye inside key/password fields (SecretInput). Anchored to the right edge of
-   .item-input-wrap — the same corner and vertical line F7 uses for its clear button
-   (which these fields therefore do not have). */
+/* The eye inside key and password fields: long keys must not run under it. */
 .secret-input .item-input-wrap input {
-  /* Long keys must not run under the eye. */
   padding-right: 44px;
 }
 
@@ -532,8 +519,8 @@ body {
   position: absolute;
   left: auto;
   width: auto;
-  right: 0;
-  top: calc(var(--f7-input-height) / 2);
+  right: -10px;
+  top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
@@ -622,16 +609,6 @@ body {
   --f7-list-inset-border-radius: 16px;
 }
 
-/* The hairline of an inset list is drawn as a ring, not a border: a box-shadow follows
-   F7's border-radius exactly, sits outside the border box (no 1px layout shift that the
-   item dividers would then overshoot) and needs no `overflow: hidden` that would clip
-   F7's swipeout. Needed because --q-surface-elevated equals --q-bg in the light theme. */
-.list-strong.inset ul,
-.list-strong-ios.inset ul,
-.list-strong-md.inset ul {
-  box-shadow: 0 0 0 1px var(--q-border);
-}
-
 /* `.item-content` deliberately has NO background: F7 keeps list items transparent and
    lets the (rounded) `ul` supply the surface. An opaque item-content paints square
    corners over the ul's rounded ones — the second half of the corner bleed. Swipeout
@@ -665,25 +642,79 @@ body {
   box-shadow: var(--q-shadow);
 }
 
-/* Inputs use Framework7's `outline` variant, which draws the box itself. We only
-   feed it our tokens — hand-rolling a second border here is what produced the
-   double frames and the double dropdown arrow. */
+/* Menus and sheets have the colour of the chosen paper. Framework7 mixes its own from the
+   accent, a steely blue-grey that fits none of them. */
+:root.md {
+  --f7-actions-bg-color: var(--q-surface-elevated);
+  --f7-popover-bg-color: var(--q-surface-elevated);
+  --f7-sheet-bg-color: var(--q-surface-elevated);
+  --f7-dialog-bg-color: var(--q-surface-elevated);
+  --f7-ptr-preloader-bg-color: var(--q-surface-elevated);
+}
+
+/* The arrow waits behind the bar until somebody pulls. The bar is see-through and slides away,
+   so it has to be invisible until then. */
+.ptr-content:not(.ptr-pull-down, .ptr-pull-up, .ptr-refreshing, .ptr-transitioning, .ptr-closing)
+  > .ptr-preloader {
+  visibility: hidden;
+}
+
+/* A headline and a summary are text, too: for copying. */
+.reading-header {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* A field is a row of its card: label above, text below, a hairline to the next one. No box of
+   its own, the card is the box. */
 :root {
-  /* F7 hardcodes #000/#fff here (bundle: 4536-4539) and only swaps them on its `.dark`
-     class. theme.js sets that class now, but sepia is a *light* theme with a warm
-     background — a generic grey would sit in it like a stain. So: our tokens. */
-  --f7-segmented-strong-bg-color: color-mix(in srgb, var(--q-text) 8%, transparent);
+  --f7-segmented-strong-bg-color: var(--q-surface);
   --f7-segmented-strong-button-text-color: var(--q-text-muted);
   --f7-segmented-strong-button-active-text-color: var(--q-text);
   --f7-segmented-strong-button-active-bg-color: var(--q-surface-elevated);
   --f7-button-text-color: var(--q-accent);
 
-  --f7-input-outline-border-color: var(--q-border);
-  --f7-input-outline-focused-border-color: var(--q-accent);
-  --f7-input-outline-border-radius: 12px;
-  --f7-input-placeholder-color: var(--q-text-muted);
+  --f7-input-placeholder-color: color-mix(in srgb, var(--q-text-muted) 70%, transparent);
   --f7-label-text-color: var(--q-text-muted);
   --f7-input-focused-label-text-color: var(--q-accent);
+}
+
+:root.ios,
+:root.md {
+  --f7-input-bg-color: transparent;
+  --f7-input-height: 36px;
+  --f7-input-padding-horizontal: 0px;
+  --f7-label-font-size: 0.8125rem;
+  --f7-input-font-size: 1.0625rem;
+}
+
+:root .list .item-input .item-inner {
+  padding-block: 11px 7px;
+}
+
+:root .list .item-input.item-content {
+  margin-inline: 0;
+  padding: 0 0 0 16px;
+  border-radius: 0;
+  background: none;
+}
+
+.ios .item-input .item-input-wrap {
+  margin-block: 0;
+}
+
+/* Framework7 marks the focused field with a second line under it. The row says it itself. */
+.item-input-wrap::after {
+  display: none !important;
+}
+
+:root .list .item-input.item-content::before,
+:root .list .item-input.item-content::after {
+  display: none;
+}
+
+:root .list .item-input-focused.item-content {
+  background: color-mix(in srgb, var(--q-accent) 6%, transparent);
 }
 
 .item-input-wrap input,
@@ -693,13 +724,10 @@ body {
   color: var(--q-text);
 }
 
-.item-input-wrap input::placeholder,
-.item-input-wrap textarea::placeholder {
-  color: var(--q-text-muted);
-}
-
 .item-input-wrap textarea {
-  min-height: 8rem;
+  min-height: 6.5rem;
+  padding-block: 6px;
+  line-height: 1.5;
 }
 
 /* One chevron — F7's. `<f7-list-input type="select">` renders the wrap with the class
@@ -753,13 +781,20 @@ body {
      <f7-block strong inset
        class="settings-empty">    "there is nothing here yet" placeholder
 
-   `.settings-note` is the hand-rolled predecessor. The settings pages no longer use it;
-   AddFeedPage and AddLinkPage still do, so it stays — matched to the native footnote so
-   the two are indistinguishable. */
+   `.settings-note` is the same for a line that is not next to a list (AddFeedPage). */
 .block-header,
 .block-footer,
 .settings-note {
   line-height: 1.45;
+}
+
+.form-error {
+  color: var(--q-danger);
+}
+
+.form-actions {
+  display: grid;
+  gap: 12px;
 }
 
 .settings-note {
@@ -855,7 +890,8 @@ body {
 
 /* ── Reading view: headline, summary, action bar ───────────── */
 .reading-header {
-  box-sizing: border-box;
+  /* Like the text below: the width is that of the line, without the margin. */
+  box-sizing: content-box;
   margin: 0 auto;
   padding: 0.75rem 1.25rem 1rem;
 }
@@ -889,63 +925,6 @@ body {
   font-size: 0.875rem;
   color: var(--q-text-muted);
   text-align: center;
-}
-
-.summary-card,
-.summary-action {
-  background: color-mix(in srgb, var(--q-accent) 12%, var(--q-bg));
-}
-
-.summary-card {
-  padding: 16px 18px 18px;
-  border-radius: 20px;
-}
-
-.summary-card__label {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin: 0;
-  color: var(--q-accent);
-  font-family:
-    system-ui,
-    -apple-system,
-    Roboto,
-    sans-serif;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.summary-card__text {
-  margin: 0.5rem 0 0;
-  color: var(--q-text);
-  line-height: 1.5;
-}
-
-.reading-header .summary-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  width: 100%;
-  min-height: 50px;
-  border-radius: 25px;
-  background: color-mix(in srgb, var(--q-accent) 12%, var(--q-bg));
-  color: var(--q-accent);
-  font-family:
-    system-ui,
-    -apple-system,
-    Roboto,
-    sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.md .reading-header .summary-action {
-  width: auto;
-  padding: 0 22px 0 18px;
-  font-size: 1rem;
-  font-weight: 500;
 }
 
 .reading-page .page-content {
@@ -1495,4 +1474,313 @@ body {
   white-space: normal;
   word-break: break-all;
   font-size: 0.85rem;
+}
+
+/* ── A wide window ────────────────────────────────────────────
+   From WIDE_FROM (utils/layout.js) on. The tab bar becomes a sidebar, lists and pages get a
+   column of readable width, and what floats over the page on a phone finds a fixed place. */
+.sidebar-brand,
+.list-title,
+.list-refresh,
+.list-add {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  :root {
+    --q-sidebar: 232px;
+    --q-column: 760px;
+    /* What is left and right of the column. */
+    --q-gutter: max(32px, calc((100% - var(--q-column)) / 2));
+  }
+
+  .views > .view {
+    left: var(--q-sidebar);
+    width: calc(100% - var(--q-sidebar));
+  }
+
+  :root .views > .tabbar {
+    inset: 0 auto 0 0;
+    width: var(--q-sidebar);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    /* Pages hide the tab bar on a phone. A sidebar is in nobody's way. */
+    transform: none !important;
+    border-right: 1px solid var(--q-border);
+    background: var(--q-bg);
+    box-shadow: none;
+  }
+
+  :root .views > .tabbar .toolbar-inner {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    width: auto;
+    height: auto;
+    padding: 24px 14px;
+  }
+
+  .views > .tabbar .toolbar-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .views > .tabbar .toolbar-pane::before,
+  .views > .tabbar .toolbar-pane::after,
+  .views > .tabbar .tab-link-highlight,
+  .tabbar .search-pane,
+  .md .tabbar .tab-icon-stack::before {
+    display: none !important;
+  }
+
+  :root .views > .tabbar .tab-link {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--q-text);
+  }
+
+  .views > .tabbar .tab-link:hover {
+    background: color-mix(in srgb, var(--q-text) 5%, transparent);
+  }
+
+  :root .views > .tabbar .tab-link-active {
+    background: var(--q-surface);
+    font-weight: 600;
+  }
+
+  .views > .tabbar .tab-link-active .tab-icon-stack {
+    color: var(--q-accent);
+  }
+
+  .views > .tabbar .tabbar-label {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 24px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  /* Lists */
+  .list-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 24px var(--q-gutter) 12px;
+  }
+
+  /* Title, search and "add" share one line, so the bar with the title is not needed. */
+  .article-list > .root-navbar {
+    display: none;
+  }
+
+  :root .article-list > .page-content {
+    padding-top: 0;
+  }
+
+  .list-title {
+    display: block;
+    margin: 0 auto 0 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 44px;
+  }
+
+  :root .list-search {
+    flex: 0 1 300px;
+    padding: 0;
+  }
+
+  :root .list-search__field {
+    height: 44px;
+    padding-left: 16px;
+    border-radius: 12px;
+  }
+
+  .list-refresh {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 1.25rem;
+  }
+
+  .list-refresh:hover {
+    background: var(--q-surface);
+  }
+
+  .list-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .list-head button.list-add {
+    padding: 0 18px 0 14px;
+    background: var(--q-fill);
+    color: var(--q-on-fill);
+  }
+
+  .list-head .list-switch,
+  .list-head .list-chips {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .list-head .list-chips {
+    flex-wrap: wrap;
+  }
+
+  :root .list-head .list-switch button,
+  :root .list-head .list-chips button {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    font-size: 0.875rem;
+  }
+
+  .add-fab {
+    display: none;
+  }
+
+  .article-list .list,
+  .quelled-note {
+    margin-inline: calc(var(--q-gutter) - 16px) !important;
+  }
+
+  .article-card {
+    gap: 24px;
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+
+  .article-card__thumb {
+    width: 148px;
+    height: 96px;
+  }
+
+  .article-card__side {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .article-card .article-card__action {
+    margin: 0;
+    border-radius: 22px;
+  }
+
+  .article-card .article-card__action:hover {
+    background: color-mix(in srgb, var(--q-text) 8%, transparent);
+    color: var(--q-text);
+  }
+
+  .article-card__title {
+    font-size: 1.1875rem;
+  }
+
+  /* Everything that is a form or a list of settings */
+  .page:not(.article-list, .reading-page) > .page-content > .list,
+  .page:not(.article-list, .reading-page) > .page-content > .block,
+  .page:not(.article-list, .reading-page) > .page-content > .block-title,
+  .page:not(.article-list, .reading-page) > .page-content > .block-header,
+  .page:not(.article-list, .reading-page) > .page-content > .block-footer,
+  .page:not(.article-list, .reading-page) > .page-content > .reading-segmented {
+    width: calc(100% - 64px);
+    max-width: 640px;
+    margin-inline: 32px;
+    box-sizing: border-box;
+  }
+
+  .view-master-detail {
+    --f7-page-master-width: 320px;
+    --f7-page-master-border-color: var(--q-border);
+  }
+
+  .view-master-detail .page-master > .page-content > .list,
+  .view-master-detail .page-master > .page-content > .block-footer {
+    width: auto;
+    margin-inline: 12px;
+  }
+
+  /* The way back from a topic is the list beside it. */
+  .view-master-detail .page-master-detail .navbar .left:has(.back-to-settings) {
+    display: none;
+  }
+
+  .md .view-master-detail .navbar .left:has(.back-to-settings) + .title {
+    margin-left: 32px;
+  }
+
+  .md .view-master-detail .page-master .navbar .title {
+    margin-left: 12px;
+  }
+
+  .block .button-large {
+    width: auto;
+    min-width: 200px;
+    justify-self: start;
+  }
+
+  /* Reading */
+  .reading-page .page-content {
+    padding-bottom: 80px;
+  }
+
+  .reading-page .nav-icon-link {
+    border-radius: 22px;
+  }
+
+  .reading-page .navbar .right .nav-icon-link:hover {
+    background: color-mix(in srgb, var(--q-text) 7%, transparent);
+  }
+
+  .nav-primary {
+    gap: 8px;
+    width: auto !important;
+    padding: 0 16px 0 12px !important;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .display-sheet {
+    left: calc(50% + var(--q-sidebar) / 2 - 260px) !important;
+    width: 520px !important;
+  }
 }

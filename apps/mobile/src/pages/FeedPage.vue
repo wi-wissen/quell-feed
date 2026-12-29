@@ -8,7 +8,23 @@
     </f7-navbar>
 
     <div class="list-head">
+      <h1 class="list-title">{{ $t('nav.feed') }}</h1>
       <ListSearch v-model="query" :placeholder="$t('list.searchFeeds')" />
+      <!-- Nobody pulls down with a mouse. -->
+      <button
+        type="button"
+        class="list-refresh"
+        :title="$t('refresh.now')"
+        :disabled="$store.refreshing"
+        @click="onPullRefresh(() => {})"
+      >
+        <f7-preloader v-if="$store.refreshing" size="20" />
+        <AppIcon v-else name="refresh" :label="$t('refresh.now')" />
+      </button>
+      <button type="button" class="list-add" @click="add">
+        <AppIcon name="plus" />
+        {{ $t('add.title') }}
+      </button>
       <div v-if="$store.feeds.length > 1" class="list-chips" role="group" :aria-label="$t('nav.feed')">
         <button type="button" :aria-pressed="activeFeedId === null" @click="feedId = null">
           {{ $t('list.all') }}
@@ -27,7 +43,7 @@
 
     <div v-if="articles.length === 0 && !$store.refreshing" class="empty-state">
       <div class="empty-state__icon">
-        <AppIcon :name="$store.feeds.length ? 'newspaper-outline' : 'logo-rss'" size="xl" />
+        <AppIcon :name="$store.feeds.length ? 'news' : 'rss'" size="xl" />
       </div>
       <p class="empty-state__text">{{ emptyText }}</p>
     </div>
@@ -67,6 +83,7 @@ import ArticleCard from '../components/ArticleCard.vue'
 import AddButton from '../components/AddButton.vue'
 import ListSearch from '../components/ListSearch.vue'
 import { isMaterial } from '../utils/platform.js'
+import { addForTab } from '../utils/addMenu.js'
 import { matchesQuery } from '../utils/listSearch.js'
 
 export default {
@@ -119,6 +136,9 @@ export default {
   },
 
   methods: {
+    add() {
+      addForTab(this.f7router, 'feed')
+    },
     async onPullRefresh(done) {
       if (this.isOffline) {
         f7.toast.show({ text: this.$t('refresh.offline'), closeTimeout: 2000 })

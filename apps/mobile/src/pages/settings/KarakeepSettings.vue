@@ -22,8 +22,6 @@
     <f7-list strong inset dividers form @submit.prevent>
       <f7-list-input
         type="url"
-        outline
-        floating-label
         :label="$t('settings.karakeep.baseUrl')"
         :placeholder="$t('settings.karakeep.baseUrlPlaceholder')"
         :value="settings.baseUrl"

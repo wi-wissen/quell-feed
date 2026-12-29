@@ -1,9 +1,12 @@
 # Quell Feed for the browser
 
 Saves the page you are looking at, with one click. In Firefox the icon sits in the address
-bar like the bookmark star: outlined when the page is not on your list, filled when it is.
-Chrome has no such place, there it is the button of the extension. The whole app opens in a
-tab: in Firefox with the button in the toolbar, in Chrome with a right click on it.
+bar and looks like Firefox's own: an outlined bookmark, filled when the page is on your list.
+Chrome has no such place, there it is the button of the extension.
+
+The click saves and opens a small panel: summary, archive, remove, and the headline leads
+straight to the article in the reading view. The whole app opens in a tab: in Firefox with the
+button in the toolbar, in Chrome with a right click on the icon.
 
 It works alone. Signed in to a [Quell Feed server](../server/README.md) (in the app: Settings
 → Sync), saved pages are on the phone moments later.
@@ -57,7 +60,6 @@ Why each permission is there, should a store ask:
 | `activeTab`, `scripting` | read the page when its user clicks the icon |
 | `tabs` | know the address of a tab, to draw the icon outlined or filled |
 | `storage`, `unlimitedStorage` | keep saved pages |
-| `alarms` | ask the user's server every 30 minutes what was saved elsewhere |
 | `contextMenus` | "Open Quell Feed" in the menu of the button |
 | all websites (asked for when needed) | fetch the feeds and links its user adds |
 
@@ -67,7 +69,9 @@ server a user signs in to. Decide when submitting whether you want to declare th
 ## How it is made
 
 `src/background.js` draws the icon and saves; `src/capture.js` reads the page; everything
-else is the app from `apps/mobile`, built for this place. How app and background talk is
+else, the panel included, is the app from `apps/mobile`, built for this place. Nothing runs on
+a timer: the server is asked when the browser starts, when the panel opens and when something
+is saved. How app and background talk is
 described in [`extensionBridge.js`](../mobile/src/utils/extensionBridge.js).
 
 ```bash

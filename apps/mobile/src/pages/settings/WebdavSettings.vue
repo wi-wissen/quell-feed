@@ -14,8 +14,6 @@
     <f7-list strong inset dividers form @submit.prevent>
       <f7-list-input
         type="url"
-        outline
-        floating-label
         :label="$t('settings.sync.serverUrl')"
         :placeholder="$t('settings.sync.serverUrlPlaceholder')"
         :value="webdav.baseUrl"
@@ -28,8 +26,6 @@
 
       <f7-list-input
         type="text"
-        outline
-        floating-label
         :label="$t('settings.sync.username')"
         :value="webdav.username"
         clear-button
@@ -46,8 +42,6 @@
 
       <f7-list-input
         type="text"
-        outline
-        floating-label
         :label="$t('settings.sync.path')"
         :value="webdav.path"
         clear-button

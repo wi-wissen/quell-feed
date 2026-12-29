@@ -13,7 +13,7 @@
       <f7-list strong inset dividers>
         <f7-list-item class="feed-detail-url" :header="$t('settings.feedDetail.url')" :title="feed.url">
           <template #media>
-            <AppIcon name="logo-rss" class="color-warning" />
+            <AppIcon name="rss" class="color-warning" />
           </template>
         </f7-list-item>
       </f7-list>
@@ -22,7 +22,6 @@
       <f7-list strong inset>
         <f7-list-input
           type="textarea"
-          outline
           resizable
           :label="$t('settings.feedDetail.filterLabel')"
           :placeholder="$t('settings.feedDetail.filterPlaceholder')"

@@ -11,7 +11,13 @@ import {
   DEFAULT_READING_FONT_SCALE,
   DEFAULT_READING_WIDTH,
 } from '../utils/fonts.js'
-import { DEFAULT_AI_SETTINGS, isAiConfigured, quellFilterArticles } from '@quell-feed/core/ai.js'
+import { layout } from '../utils/layout.js'
+import {
+  DEFAULT_AI_SETTINGS,
+  isAiConfigured,
+  quellFilterArticles,
+  withCurrentModel,
+} from '@quell-feed/core/ai.js'
 import {
   createEmptyTombstones,
   normalizeTombstones,
@@ -154,6 +160,7 @@ export const useQuellStore = defineStore('quell', {
         font: this.settings.readingFont,
         fontSize: this.settings.readingFontSize,
         width: this.settings.readingWidth,
+        wide: layout.wide,
       })
     },
     linkArticles() {
@@ -222,7 +229,7 @@ export const useQuellStore = defineStore('quell', {
       // a settings blob written by an older version would arrive missing keys.
       const { ai, webdav, karakeep, linkwarden, paywall, server, ...flat } = saved
       Object.assign(this.settings, flat)
-      this.settings.ai = { ...DEFAULT_AI_SETTINGS, ...(ai || {}) }
+      this.settings.ai = withCurrentModel({ ...DEFAULT_AI_SETTINGS, ...(ai || {}) })
       this.settings.webdav = { ...DEFAULT_WEBDAV_SETTINGS, ...(webdav || {}) }
       this.settings.karakeep = { ...DEFAULT_KARAKEEP_SETTINGS, ...(karakeep || {}) }
       this.settings.linkwarden = { ...DEFAULT_LINKWARDEN_SETTINGS, ...(linkwarden || {}) }
@@ -579,6 +586,20 @@ export const useQuellStore = defineStore('quell', {
       }
       return this._addSavedPage(metadata)
     },
+    /** Keeps addresses that cannot be read right now. Returns how many were new. */
+    async addUnreadLinks(urls) {
+      let added = 0
+      for (const url of urls) {
+        const title = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+        try {
+          await this._addSavedPage({ url, title, source: hostnameOf(url), description: '', image: null })
+          added += 1
+        } catch {
+          // On the list already.
+        }
+      }
+      return added
+    },
     /**
      * Saves a page the browser extension has already read, so nothing has to be fetched.
      * An article that came through a feed is marked as saved, not added a second time.
@@ -854,6 +875,14 @@ export const useQuellStore = defineStore('quell', {
     },
     // Kept with the article: a summary costs the user's own API credit, so it is
     // generated once and then belongs to the article, not to the view.
+    /** What the browser extension's panel did to an article: archived it, summarized it. */
+    async changeArticle(url, changes) {
+      const article = this.articles.find(a => a.url === url)
+      if (!article) return
+      Object.assign(article, changes)
+      this._touch(article)
+      await this.saveArticles()
+    },
     async setSummary(articleId, summary) {
       const a = this.articles.find(a => a.id === articleId)
       if (a) {

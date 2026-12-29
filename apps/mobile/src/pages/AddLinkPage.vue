@@ -7,50 +7,59 @@
       <f7-nav-title>{{ $t('addLink.title') }}</f7-nav-title>
     </f7-navbar>
 
-    <f7-list strong inset dividers form @submit.prevent="addLink">
+    <f7-list strong inset>
       <f7-list-input
-        type="url"
-        outline
-        floating-label
+        type="textarea"
+        class="link-input"
+        resizable
         :label="$t('addLink.label')"
         :placeholder="$t('addLink.placeholder')"
-        :value="url"
-        clear-button
+        :value="text"
         inputmode="url"
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
-        @input="url = $event.target.value"
+        spellcheck="false"
+        :disabled="loading"
+        @input="onInput"
+        @keydown.enter="onEnter"
       ></f7-list-input>
     </f7-list>
 
-    <f7-block>
-      <f7-button fill large :disabled="!url.trim() || loading" @click="addLink">
-        <f7-preloader v-if="loading" color="white"></f7-preloader>
-        <span v-else>{{ $t('addLink.add') }}</span>
+    <f7-block-footer v-if="errorMsg" class="form-error" role="alert">{{ errorMsg }}</f7-block-footer>
+    <f7-block-footer v-else>{{ $t('addLink.hint') }}</f7-block-footer>
+
+    <f7-block class="form-actions">
+      <f7-button fill large :disabled="!text.trim() || loading" @click="save">
+        <template v-if="loading && links.length > 1">
+          {{ $t('addLink.progress', { done, total: links.length }) }}
+        </template>
+        <f7-preloader v-else-if="loading" color="white" size="20"></f7-preloader>
+        <template v-else>{{
+          links.length > 1 ? $t('addLink.addMany', { n: links.length }) : $t('addLink.add')
+        }}</template>
+      </f7-button>
+      <f7-button v-if="failed.length && !loading" tonal large @click="saveAnyway">
+        {{ $t('addLink.addAnyway') }}
       </f7-button>
     </f7-block>
 
-    <f7-block v-if="loading" class="settings-note">
-      {{ $t('addLink.loading') }}
-    </f7-block>
-
-    <f7-block v-else-if="errorMsg" class="text-color-red">
-      {{ errorMsg }}
-    </f7-block>
-
-    <f7-block v-else class="settings-note">
-      {{ $t('addLink.hint') }}
-    </f7-block>
+    <f7-progressbar v-if="loading && links.length > 1" :progress="(done / links.length) * 100" />
   </f7-page>
 </template>
 
 <script>
+import { extractLinks } from '@quell-feed/core/links.js'
+import { mapSettledWithLimit } from '@quell-feed/core/concurrency.js'
 import { askForWebAccess } from '../utils/target.js'
-import { f7 } from 'framework7-vue'
+import { hidesTabbar } from '../utils/tabbar.js'
+
+const AT_ONCE = 4
 
 export default {
   name: 'AddLinkPage',
+
+  mixins: [hidesTabbar],
 
   props: {
     f7router: Object,
@@ -59,51 +68,98 @@ export default {
 
   data() {
     return {
-      url: '',
+      text: '',
       loading: false,
+      done: 0,
       errorMsg: null,
+      // Addresses of the last round that did not answer. They are what is left in the field.
+      failed: [],
     }
   },
 
+  computed: {
+    links() {
+      return extractLinks(this.text)
+    },
+  },
+
   methods: {
-    onPageIn() {
-      const tabbar = document.querySelector('.tabbar')
-      if (tabbar) f7.toolbar.hide(tabbar, false)
+    onInput(event) {
+      this.text = event.target.value
+      this.errorMsg = null
+      this.failed = []
     },
-    onPageOut() {
-      const tabbar = document.querySelector('.tabbar')
-      if (tabbar) f7.toolbar.show(tabbar, false)
+    /** One address and Enter saves it; in a list Enter is a new line. */
+    onEnter(event) {
+      if (event.shiftKey || this.text.trim().includes('\n') || !this.links.length) return
+      event.preventDefault()
+      this.save()
     },
 
-    async addLink() {
-      const input = this.url.trim()
-      if (!input || this.loading) return
+    async save() {
+      if (this.loading) return
+      if (!this.links.length) {
+        this.errorMsg = this.$t('addLink.invalidUrl')
+        return
+      }
       await askForWebAccess()
-
       this.loading = true
       this.errorMsg = null
-
+      this.done = 0
       try {
-        const article = await this.$store.addLink(input)
-        this.f7router.back()
-        f7.toast.show({
-          text: this.$t('addLink.added', { title: article.title }),
-          closeTimeout: 2500,
-        })
-      } catch (err) {
-        console.error('[AddLink] Error adding link:', err)
-        if (err.message === 'invalid_url') {
-          this.errorMsg = this.$t('addLink.invalidUrl')
-        } else if (err.message === 'already_added') {
-          this.errorMsg = this.$t('addLink.alreadyAdded')
-        } else {
-          this.errorMsg = import.meta.env.DEV
-            ? `${this.$t('addLink.error')}: ${err.message}`
-            : this.$t('addLink.error')
-        }
+        if (this.links.length === 1) await this.saveOne(this.links[0])
+        else await this.saveMany(this.links)
       } finally {
         this.loading = false
       }
+    },
+
+    async saveOne(url) {
+      try {
+        const article = await this.$store.addLink(url)
+        this.leave(this.$t('addLink.added', { title: article.title }))
+      } catch (err) {
+        if (err.message === 'already_added') {
+          this.errorMsg = this.$t('addLink.alreadyAdded')
+          return
+        }
+        console.error('[AddLink] failed:', err.message)
+        this.failed = [url]
+        this.errorMsg = this.$t('addLink.unreachable')
+      }
+    },
+
+    async saveMany(urls) {
+      const results = await mapSettledWithLimit(urls, AT_ONCE, async url => {
+        try {
+          return await this.$store.addLink(url)
+        } finally {
+          this.done += 1
+        }
+      })
+      const known = results.filter(result => result.reason?.message === 'already_added').length
+      const failed = urls.filter(
+        (_, i) => results[i].status === 'rejected' && results[i].reason.message !== 'already_added',
+      )
+      const added = urls.length - known - failed.length
+      if (!failed.length) {
+        this.leave(this.$t('addLink.addedMany', { n: added, known }))
+        return
+      }
+      this.failed = failed
+      this.text = failed.join('\n')
+      this.errorMsg = this.$t('addLink.someFailed', { added, n: failed.length })
+    },
+
+    /** Dead or closed to us, but the reader wants to keep the address all the same. */
+    async saveAnyway() {
+      const added = await this.$store.addUnreadLinks(this.failed)
+      this.leave(this.$t('addLink.addedMany', { n: added, known: this.failed.length - added }))
+    },
+
+    leave(text) {
+      this.$f7.toast.show({ text, closeTimeout: 2500 })
+      this.f7router.back()
     },
   },
 }

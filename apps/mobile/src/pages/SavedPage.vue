@@ -8,7 +8,12 @@
     </f7-navbar>
 
     <div class="list-head">
+      <h1 class="list-title">{{ $t('nav.saved') }}</h1>
       <ListSearch v-model="query" :placeholder="$t('list.searchSaved')" />
+      <button type="button" class="list-add" @click="add">
+        <AppIcon name="plus" />
+        {{ $t('add.title') }}
+      </button>
       <div class="list-switch" role="group" :aria-label="$t('nav.saved')">
         <button
           v-for="id in ['open', 'archive']"
@@ -54,6 +59,7 @@ import ArticleCard from '../components/ArticleCard.vue'
 import AddButton from '../components/AddButton.vue'
 import ListSearch from '../components/ListSearch.vue'
 import { isMaterial } from '../utils/platform.js'
+import { addForTab } from '../utils/addMenu.js'
 import { matchesQuery } from '../utils/listSearch.js'
 
 export default {
@@ -83,8 +89,8 @@ export default {
       return this.shelf.filter(a => matchesQuery(a, this.$store.getSourceLabel(a), this.query))
     },
     emptyIcon() {
-      if (this.query) return 'search-outline'
-      return this.segment === 'archive' ? 'archive-outline' : 'bookmark-outline'
+      if (this.query) return 'search'
+      return this.segment === 'archive' ? 'archive' : 'bookmark'
     },
     emptyText() {
       if (this.query) return this.$t('list.noResults')
@@ -93,6 +99,9 @@ export default {
   },
 
   methods: {
+    add() {
+      addForTab(this.f7router, 'saved')
+    },
     openArticle(article) {
       this.f7router.navigate('/article/', { props: { articleId: article.id } })
     },

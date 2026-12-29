@@ -2,7 +2,7 @@
   <f7-page name="settings-data" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.data.title') }}</f7-nav-title>
     </f7-navbar>
@@ -12,7 +12,7 @@
     <f7-list strong inset dividers>
       <f7-list-item class="settings-action-item" :title="$t('settings.importOpml')" @click="importOpml">
         <template #media>
-          <AppIcon name="arrow-down-outline" class="color-success" />
+          <AppIcon name="file-import" />
         </template>
       </f7-list-item>
       <f7-list-item
@@ -22,7 +22,7 @@
         @click="exportOpmlFile"
       >
         <template #media>
-          <AppIcon name="arrow-up-outline" class="color-accent" />
+          <AppIcon name="file-export" />
         </template>
       </f7-list-item>
     </f7-list>
@@ -36,7 +36,7 @@
         @click="importBookmarks"
       >
         <template #media>
-          <AppIcon name="arrow-down-outline" class="color-success" />
+          <AppIcon name="file-import" />
         </template>
       </f7-list-item>
       <f7-list-item
@@ -48,7 +48,7 @@
         @click="exportBookmarksFile"
       >
         <template #media>
-          <AppIcon name="arrow-up-outline" class="color-accent" />
+          <AppIcon name="file-export" />
         </template>
       </f7-list-item>
     </f7-list>
@@ -59,7 +59,7 @@
     <f7-list strong inset dividers>
       <f7-list-item class="settings-action-item" :title="$t('settings.importArchive')" @click="importArchive">
         <template #media>
-          <AppIcon name="arrow-down-outline" class="color-success" />
+          <AppIcon name="file-import" />
         </template>
       </f7-list-item>
       <f7-list-item
@@ -71,7 +71,7 @@
         @click="exportArchiveFile"
       >
         <template #media>
-          <AppIcon name="arrow-up-outline" class="color-accent" />
+          <AppIcon name="file-export" />
         </template>
       </f7-list-item>
     </f7-list>

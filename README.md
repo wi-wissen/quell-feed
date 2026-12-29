@@ -30,7 +30,7 @@ code says so instead of pretending.
 |---|---|
 | UI | Framework7 v9 + Vue 3 (**Options API**, no TypeScript) + Pinia |
 | Native shell | Capacitor v8 (Android; minSdk 26, target 36 · iOS 15) |
-| Icons | Ionicons — inlined as SVG, see below |
+| Icons | [Tabler Icons](https://tabler.io/icons), inlined as SVG |
 | i18n | vue-i18n (de/en, picked from `navigator.language`) |
 | HTTP (native) | `CapacitorHttp` — no CORS to fight |
 | HTTP (dev web) | same-origin proxy as Vite middleware |
@@ -81,19 +81,12 @@ extension fetches itself after the browser has asked its user.
 > WSL like both), the proxy died silently and *every* feed search failed. The middleware
 > has neither a port of its own nor a whitelist, so it cannot break that way.
 
-## Icons: no web component
+## Icons
 
-Ionicons ships `<ion-icon>` as a lazily loaded Stencil component. Stencil pulls its chunks
-in with `import(\`./${bundleId}.entry.js\`)` and marks that call `@vite-ignore` — so Vite
-leaves it alone and **never emits the chunks**. In the dev server the relative path happens
-to resolve into `node_modules/ionicons/dist/esm/`, where the files really are. In a
-production build it points at nothing: 404, the custom element never upgrades, and **not a
-single icon appears** — while the browser looks perfect.
-
-So [`icons.js`](apps/mobile/src/utils/icons.js) unwraps the SVG markup that `ionicons/icons`
-exports as data URIs and [`AppIcon.vue`](apps/mobile/src/components/AppIcon.vue) renders it inline. No
-network, no custom element, no lazy loading. `tests/icons.test.js` fails the build if an
-icon name is used that the registry does not know, or if the web component ever returns.
+All icons, in the app and in the extension, are [Tabler Icons](https://tabler.io/icons) and
+come from one list: [`icons.js`](packages/core/src/icons.js). [`AppIcon.vue`](apps/mobile/src/components/AppIcon.vue)
+draws them inline, so nothing is loaded from the network. `tests/icons.test.js` fails the build
+if a name is used that the list does not know.
 
 ## Navigation
 

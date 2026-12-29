@@ -21,13 +21,14 @@ const manifests = {
     ...common,
     icons: appIcons,
     background: { scripts: ['background.js'] },
-    // In the address bar, on every page: outline or filled, like the bookmark star.
+    // In the address bar, on every page: a bookmark, outline or filled.
     page_action: {
       default_icon: 'icons/unsaved.svg',
       default_title: '__MSG_save__',
+      default_popup: 'popup.html',
       show_matches: ['http://*/*', 'https://*/*'],
     },
-    action: { default_icon: appIcons, default_title: '__MSG_open__' },
+    action: { default_icon: 'icons/open.svg', default_title: '__MSG_open__' },
     browser_specific_settings: {
       gecko: {
         id: 'quell-feed@quellfeed.de',
@@ -45,8 +46,19 @@ const manifests = {
     icons: appIcons,
     minimum_chrome_version: '120',
     background: { service_worker: 'background.js' },
-    action: { default_icon: icons('unsaved'), default_title: '__MSG_save__' },
+    action: { default_icon: icons('unsaved'), default_title: '__MSG_save__', default_popup: 'popup.html' },
   },
+}
+
+/**
+ * Tabler icons in the grey Firefox gives its own, light or dark with its theme. For Chrome
+ * the same drawings are PNGs, see drawIcons.mjs.
+ */
+const FIREFOX_ICONS = { 'unsaved': 'outline/bookmark', 'saved': 'filled/bookmark', 'open': 'outline/book' }
+function firefoxIcon(name) {
+  const file = fileURLToPath(import.meta.resolve(`@tabler/icons/${name}.svg`))
+  const style = '<style>svg{color:#5b5b66}@media(prefers-color-scheme:dark){svg{color:#fbfbfe}}</style>'
+  return fs.readFileSync(file, 'utf8').replace(/(<svg[^>]*>)/, `$1${style}`)
 }
 
 async function bundle(name) {
@@ -81,6 +93,11 @@ for (const [browser, manifest] of Object.entries(manifests)) {
   fs.cpSync(at('.build/scripts'), out, { recursive: true })
   fs.cpSync(at('src/_locales'), path.join(out, '_locales'), { recursive: true })
   fs.cpSync(at('src/icons'), path.join(out, 'icons'), { recursive: true })
+  if (browser === 'firefox') {
+    for (const [name, icon] of Object.entries(FIREFOX_ICONS)) {
+      fs.writeFileSync(path.join(out, `icons/${name}.svg`), firefoxIcon(icon))
+    }
+  }
   fs.writeFileSync(path.join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 }
 console.log('dist/firefox and dist/chrome are ready')

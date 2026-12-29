@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible" class="list-search">
     <label class="list-search__field">
-      <AppIcon name="search-outline" />
+      <AppIcon name="search" />
       <input
         ref="input"
         type="search"
@@ -19,7 +19,7 @@
         class="list-search__clear"
         @click="$emit('update:modelValue', '')"
       >
-        <AppIcon name="close-outline" :label="$t('list.clearSearch')" />
+        <AppIcon name="x" :label="$t('list.clearSearch')" />
       </button>
     </label>
   </div>
@@ -27,6 +27,7 @@
 
 <script>
 import { isMaterial } from '../utils/platform.js'
+import { layout } from '../utils/layout.js'
 import { listSearch } from '../utils/listSearch.js'
 
 export default {
@@ -45,7 +46,7 @@ export default {
 
   computed: {
     visible() {
-      return this.material || listSearch.open
+      return this.material || layout.wide || listSearch.open
     },
   },
 

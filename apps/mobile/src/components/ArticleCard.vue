@@ -21,7 +21,7 @@
     -->
     <f7-swipeout-actions right>
       <f7-swipeout-button v-if="context === 'saved'" color="teal" overswipe close @click="onToggleArchive">
-        <AppIcon name="archive-outline" />
+        <AppIcon name="archive" />
       </f7-swipeout-button>
       <f7-swipeout-button
         v-else-if="context === 'archive'"
@@ -30,7 +30,7 @@
         close
         @click="onToggleArchive"
       >
-        <AppIcon name="arrow-undo-outline" />
+        <AppIcon name="arrow-back-up" />
       </f7-swipeout-button>
       <f7-swipeout-button
         v-else
@@ -45,7 +45,7 @@
 
     <f7-swipeout-actions left>
       <f7-swipeout-button color="blue" overswipe close @click="onShare">
-        <AppIcon name="share-outline" />
+        <AppIcon name="share-2" />
       </f7-swipeout-button>
     </f7-swipeout-actions>
 
@@ -66,7 +66,7 @@
       >
         <div class="article-card__text">
           <div class="article-card__source">
-            <AppIcon v-if="isLink" name="link-outline" size="inline" />
+            <AppIcon v-if="isLink" name="link" size="inline" />
             <span
               v-else
               class="article-card__initial"
@@ -168,8 +168,8 @@ export default {
     // Unsaving a link deletes it — there is no feed to bring it back — so the
     // swipe action says "delete", not "unsave".
     saveActionIcon() {
-      if (this.isLink) return 'trash-bin-outline'
-      return this.article.isSaved ? 'bookmark' : 'bookmark-outline'
+      if (this.isLink) return 'trash'
+      return this.article.isSaved ? 'bookmark-filled' : 'bookmark'
     },
     // Tried in order, each one only after the one before it failed to load.
     iconUrl() {
@@ -192,7 +192,7 @@ export default {
     quickAction() {
       if (this.context === 'feed') {
         return {
-          icon: this.article.isSaved ? 'bookmark' : 'bookmark-outline',
+          icon: this.article.isSaved ? 'bookmark-filled' : 'bookmark',
           label: this.$t(this.article.isSaved ? 'article.unsave' : 'article.save'),
           pressed: this.article.isSaved,
           run: this.onToggleSave,
@@ -200,7 +200,7 @@ export default {
       }
       const archived = this.context === 'archive'
       return {
-        icon: archived ? 'arrow-undo-outline' : 'archive-outline',
+        icon: archived ? 'arrow-back-up' : 'archive',
         label: this.$t(archived ? 'article.unarchive' : 'article.archive'),
         run: this.onToggleArchive,
       }

@@ -1,6 +1,10 @@
-// The part of the extension without a window. It draws the icon, saves and removes pages, and
-// opens the app in a tab. The app itself is the same as on the phone; how the two talk is
-// described in apps/mobile/src/utils/extensionBridge.js.
+// The part of the extension without a window. It draws the icon, saves and removes pages for
+// the panel (apps/mobile/src/popup), and opens the app in a tab. The app itself is the same as
+// on the phone; how they talk is described in apps/mobile/src/utils/extensionBridge.js.
+//
+// It asks the server only when there is a reason: when the browser starts and when the panel
+// is opened. Nothing runs on a clock. A page saved elsewhere may look unsaved for a while;
+// saving it again does no harm.
 //
 // It has to work in three situations: alone (pages wait in the inbox until the app is
 // opened), with the app open (it takes them at once), and signed in to a server (pages go
@@ -9,12 +13,16 @@
 // Browsers stop this script whenever it is idle. Nothing may live in variables only.
 
 import { ServerSession } from '@quell-feed/core/server.js'
-import { removeFromServer, saveToServer, syncWithServer } from '@quell-feed/core/serverSync.js'
+import {
+  changeOnServer,
+  removeFromServer,
+  saveToServer,
+  syncWithServer,
+} from '@quell-feed/core/serverSync.js'
 
-const { action, alarms, contextMenus, i18n, pageAction, runtime, scripting, storage, tabs } = chrome
+const { action, contextMenus, i18n, pageAction, runtime, scripting, storage, tabs, windows } = chrome
 
 const INBOX = 'inbox:'
-const CHECK_EVERY_MINUTES = 30
 
 const isPage = url => /^https?:/.test(url || '')
 const addressOf = url => url.split('#')[0]
@@ -32,7 +40,7 @@ async function draw(tab) {
   if (!isPage(tab.url)) return
   const isSaved = Boolean(await findSaved(tab.url))
   const name = isSaved ? 'saved' : 'unsaved'
-  const title = { tabId: tab.id, title: i18n.getMessage(isSaved ? 'remove' : 'save') }
+  const title = { tabId: tab.id, title: i18n.getMessage(isSaved ? 'saved' : 'save') }
   // Firefox has a place for this in the address bar, next to the star. Chrome has not, there
   // it is the extension's button.
   const button = pageAction || action
@@ -52,8 +60,9 @@ async function drawAll() {
 let queue = Promise.resolve()
 /** One after the other: two quick clicks must not work on the same list at once. */
 function run(step) {
-  queue = queue.then(step).catch(err => console.warn('[quell]', err.message))
-  return queue
+  const result = queue.then(step)
+  queue = result.catch(err => console.warn('[quell]', err.message))
+  return result
 }
 
 async function setSaved(url, isSaved) {
@@ -76,21 +85,48 @@ async function capture(tab) {
   return { url, title: tab.title || url, source: new URL(url).hostname.replace(/^www\./, '') }
 }
 
-async function toggle(tab) {
-  const known = await findSaved(tab.url)
-  const entry = known ? { url: known, removed: true } : { page: await capture(tab) }
+const putInInbox = entry => storage.local.set({ [`${INBOX}${Date.now()}`]: entry })
 
-  if (entry.page) {
-    const address = addressOf(tab.url)
-    if (entry.page.url !== address) {
-      const { aliases = {} } = await storage.local.get('aliases')
-      await storage.local.set({ aliases: { ...aliases, [address]: entry.page.url } })
-    }
+/** What the panel shows after a step. */
+async function stateOf(url) {
+  const { saved = [], archived = [] } = await storage.local.get(['saved', 'archived'])
+  if (!saved.includes(url)) return 'removed'
+  return archived.includes(url) ? 'archived' : 'saved'
+}
+
+/** The page of a tab goes on the list, unless it is there already. */
+async function save(tab) {
+  const known = await findSaved(tab.url)
+  const page = await capture(tab)
+  if (known) return { page: { ...page, url: known }, state: await stateOf(known) }
+
+  const address = addressOf(tab.url)
+  if (page.url !== address) {
+    const { aliases = {} } = await storage.local.get('aliases')
+    await storage.local.set({ aliases: { ...aliases, [address]: page.url } })
   }
-  const key = `${INBOX}${Date.now()}`
-  await storage.local.set({ [key]: entry })
-  await setSaved(known || entry.page.url, !known)
-  await deliver()
+  // The address the page names for itself may be on the list, too.
+  if ((await stateOf(page.url)) === 'removed') {
+    await putInInbox({ page })
+    await setSaved(page.url, true)
+  }
+  return { page, state: await stateOf(page.url) }
+}
+
+async function remove(url) {
+  await putInInbox({ url, removed: true })
+  await setSaved(url, false)
+  return { state: 'removed' }
+}
+
+async function change(url, changes) {
+  await putInInbox({ url, changes })
+  if ('isArchived' in changes) {
+    const { archived = [] } = await storage.local.get('archived')
+    const others = archived.filter(address => address !== url)
+    await storage.local.set({ archived: changes.isArchived ? [...others, url] : others })
+  }
+  return { state: await stateOf(url) }
 }
 
 /** Takes what is in the inbox to the server, if there is one. */
@@ -104,6 +140,7 @@ async function deliver() {
 
   for (const [key, entry] of entries) {
     if (entry.removed) await removeFromServer(session, entry.url)
+    else if (entry.changes) await changeOnServer(session, entry.url, entry.changes)
     else {
       const { html, ...article } = entry.page
       // The text first: as soon as the article is there, another device may ask for it.
@@ -121,38 +158,63 @@ async function checkServer() {
   if (!server) return
   await deliver()
   const { articles } = await syncWithServer({}, new ServerSession(server))
-  await storage.local.set({ saved: articles.filter(article => article.isSaved).map(article => article.url) })
+  const addresses = list => list.map(article => article.url)
+  await storage.local.set({
+    saved: addresses(articles.filter(article => article.isSaved)),
+    archived: addresses(articles.filter(article => article.isArchived)),
+  })
 }
 
 // ── The app ─────────────────────────────────────────────────────────────────
 
-async function openApp() {
+/**
+ * One tab is enough: two would write over each other's list. It may be in another window, so
+ * that has to come to the front as well.
+ */
+async function openApp(article) {
+  if (article) await storage.local.set({ show: article })
   const url = runtime.getURL('/index.html')
   const [open] = (await tabs.query({})).filter(tab => tab.url?.startsWith(url))
-  if (open) await tabs.update(open.id, { active: true })
-  else await tabs.create({ url })
+  if (!open) return tabs.create({ url })
+  await tabs.update(open.id, { active: true })
+  await windows.update(open.windowId, { focused: true })
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────
 
-if (pageAction) {
-  pageAction.onClicked.addListener(tab => run(() => toggle(tab)))
-  action.onClicked.addListener(openApp)
-} else {
-  action.onClicked.addListener(tab => (isPage(tab.url) ? run(() => toggle(tab)) : openApp()))
+const STEPS = {
+  save: async ({ tabId }) => save(await tabs.get(tabId)),
+  remove: ({ url }) => remove(url),
+  change: ({ url, changes }) => change(url, changes),
 }
+
+runtime.onMessage.addListener((message, _, answer) => {
+  if (message.what === 'open') {
+    openApp(message.url).then(() => answer({}))
+    return true
+  }
+  const step = STEPS[message.what]
+  if (!step) return false
+  run(() => step(message)).then(answer, () => answer({ state: 'failed' }))
+  // After the answer: the panel does not wait for the network.
+  run(message.what === 'save' ? checkServer : deliver).catch(() => {})
+  // The answer comes later.
+  return true
+})
+
+// In Firefox the button in the toolbar opens the app, the icon in the address bar has the
+// panel. Chrome has one button for both, so there the panel leads to the app.
+if (pageAction) action.onClicked.addListener(() => openApp())
 
 runtime.onInstalled.addListener(() => {
   contextMenus.create({ id: 'open', title: i18n.getMessage('open'), contexts: ['action'] }, () => {
     // Exists already after an update.
     void runtime.lastError
   })
-  alarms.create('check', { periodInMinutes: CHECK_EVERY_MINUTES })
   drawAll()
 })
-contextMenus.onClicked.addListener(openApp)
-runtime.onStartup.addListener(() => run(checkServer))
-alarms.onAlarm.addListener(() => run(checkServer))
+contextMenus.onClicked.addListener(() => openApp())
+runtime.onStartup.addListener(() => run(checkServer).catch(() => {}))
 
 tabs.onUpdated.addListener((_, change, tab) => {
   if (change.url || change.status) draw(tab)

@@ -16,8 +16,6 @@
         <f7-list-input
           v-if="!isWebApp"
           type="url"
-          outline
-          floating-label
           :label="$t('settings.server.baseUrl')"
           :placeholder="$t('settings.server.baseUrlPlaceholder')"
           :value="baseUrl"
@@ -29,8 +27,6 @@
         <f7-list-input
           type="email"
           name="email"
-          outline
-          floating-label
           :label="$t('settings.server.email')"
           :value="email"
           autocomplete="username"

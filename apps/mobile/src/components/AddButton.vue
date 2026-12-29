@@ -3,10 +3,10 @@
        navbar. Same button, same two gestures: tap adds what this tab is about, hold
        offers both ways in. -->
   <f7-fab v-if="fab" ref="button" position="right-bottom" class="add-fab" @click="onAdd">
-    <AppIcon name="add-outline" :label="$t('add.title')" />
+    <AppIcon name="plus" :label="$t('add.title')" />
   </f7-fab>
   <f7-link v-else ref="button" class="nav-icon-link" @click="onAdd">
-    <AppIcon name="add-outline" :label="$t('add.title')" />
+    <AppIcon name="plus" :label="$t('add.title')" />
   </f7-link>
 </template>
 

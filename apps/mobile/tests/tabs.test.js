@@ -19,7 +19,9 @@ describe('the tab bar', () => {
   const app = read('App.vue')
 
   it('has exactly three tabs, the reading list first', () => {
-    const tabs = [...app.matchAll(/\{ id: '([\w-]+)', icon: '[\w-]+', label: '([\w.]+)' \}/g)]
+    const tabs = [
+      ...app.matchAll(/\{ id: '([\w-]+)', icon: '[\w-]+', activeIcon: '[\w-]+', label: '([\w.]+)' \}/g),
+    ]
     expect(tabs.map(m => m[1])).toEqual(['view-saved', 'view-feed', 'view-settings'])
     expect(tabs.map(m => m[2])).toEqual(['nav.saved', 'nav.feed', 'nav.settings'])
   })

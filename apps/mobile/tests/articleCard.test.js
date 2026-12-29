@@ -75,7 +75,7 @@ describe('the leading swipe (swipe right) shares everywhere', () => {
       const host = mount({ article: props, context })
       const button = leadingButton(host)
 
-      expect(button.querySelector('appicon').getAttribute('name')).toBe('share-outline')
+      expect(button.querySelector('appicon').getAttribute('name')).toBe('share-2')
 
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       expect(shareArticle).toHaveBeenCalledTimes(1)
@@ -104,16 +104,16 @@ describe('the trailing swipe (swipe left) stays as it was', () => {
 
   it('saves in the feed', () => {
     const host = mount({ article: article(), context: 'feed' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('bookmark-outline')
+    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('bookmark')
   })
 
   it('archives in the saved list', () => {
     const host = mount({ article: article({ isSaved: true }), context: 'saved' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('archive-outline')
+    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('archive')
   })
 
   it('restores in the archive', () => {
     const host = mount({ article: article({ isSaved: true, isArchived: true }), context: 'archive' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('arrow-undo-outline')
+    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('arrow-back-up')
   })
 })

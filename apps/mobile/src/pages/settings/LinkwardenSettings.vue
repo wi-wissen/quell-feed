@@ -24,8 +24,6 @@
     <f7-list strong inset dividers form @submit.prevent>
       <f7-list-input
         type="url"
-        outline
-        floating-label
         :label="$t('settings.linkwarden.baseUrl')"
         :placeholder="$t('settings.linkwarden.baseUrlPlaceholder')"
         :value="settings.baseUrl"
@@ -44,8 +42,6 @@
 
       <f7-list-input
         type="text"
-        outline
-        floating-label
         :label="$t('settings.linkwarden.collection')"
         :value="settings.collectionName"
         clear-button

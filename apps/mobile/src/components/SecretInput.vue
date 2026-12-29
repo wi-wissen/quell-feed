@@ -11,8 +11,6 @@
   <f7-list-input
     class="secret-input"
     :type="revealed ? 'text' : 'password'"
-    outline
-    floating-label
     :label="label"
     :placeholder="placeholder"
     :value="value"
@@ -29,7 +27,7 @@
         :aria-pressed="revealed ? 'true' : 'false'"
         @click="revealed = !revealed"
       >
-        <AppIcon :name="revealed ? 'eye-off-outline' : 'eye-outline'" />
+        <AppIcon :name="revealed ? 'eye-off' : 'eye'" />
       </button>
     </template>
   </f7-list-input>

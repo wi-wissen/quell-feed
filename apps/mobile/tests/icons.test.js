@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, h } from 'vue'
-import { ICONS, getIconSvg } from '../src/utils/icons.js'
+import { ICONS, getIconSvg } from '@quell-feed/core/icons.js'
 import AppIcon from '../src/components/AppIcon.vue'
 
 const SRC = join(import.meta.dirname, '..', 'src')
@@ -61,13 +61,7 @@ describe('Icon-Registry', () => {
     // ArticleCard.saveActionIcon und der Archiv-Umschalter in der
     // ReadingView-Navbar — die Stellen, an denen ein Iconname aus einer
     // Bedingung entsteht statt aus einem statischen Attribut.
-    const conditional = [
-      'bookmark',
-      'bookmark-outline',
-      'trash-bin-outline',
-      'archive-outline',
-      'arrow-undo-outline',
-    ]
+    const conditional = ['bookmark', 'bookmark-filled', 'trash', 'archive', 'arrow-back-up']
     for (const name of conditional) {
       expect(ICONS[name], name).toBeTruthy()
     }
@@ -75,7 +69,7 @@ describe('Icon-Registry', () => {
 
   it('warnt bei unbekanntem Icon, statt still nichts zu rendern', () => {
     expect(getIconSvg('gibt-es-nicht')).toBe('')
-    expect(getIconSvg('logo-rss')).toMatch(/^<svg\b/)
+    expect(getIconSvg('rss')).toMatch(/^<svg\b/)
   })
 })
 
@@ -88,7 +82,7 @@ describe('AppIcon rendert', () => {
   }
 
   it('legt ein echtes <svg> in den DOM — kein leeres Element wie in der ersten APK', () => {
-    const el = mount({ name: 'logo-rss' })
+    const el = mount({ name: 'rss' })
 
     const svg = el.querySelector('svg')
     expect(svg).not.toBeNull()
@@ -97,9 +91,9 @@ describe('AppIcon rendert', () => {
   })
 
   it('beschriftet nur mit label, sonst versteckt vor Screenreadern', () => {
-    expect(mount({ name: 'logo-rss' }).getAttribute('aria-hidden')).toBe('true')
+    expect(mount({ name: 'rss' }).getAttribute('aria-hidden')).toBe('true')
 
-    const labelled = mount({ name: 'arrow-back-outline', label: 'Zurück' })
+    const labelled = mount({ name: 'arrow-left', label: 'Zurück' })
     expect(labelled.getAttribute('aria-label')).toBe('Zurück')
     expect(labelled.getAttribute('role')).toBe('img')
     expect(labelled.getAttribute('aria-hidden')).toBeNull()
@@ -110,26 +104,17 @@ describe('AppIcon rendert', () => {
   })
 })
 
-describe('Kein lazy geladenes Icon-Webcomponent', () => {
-  // Der Bug, der in der ersten APK JEDES Icon verschwinden ließ: Stencil lädt das
-  // <ion-icon>-Element per `import('./p-xxxx.entry.js')` und markiert den Aufruf mit
-  // @vite-ignore. Vite emittiert die Chunks deshalb nie — im Dev-Server fällt das nicht
-  // auf, weil der relative Pfad dort nach node_modules auflöst, im Build ist es ein 404.
-  // Diese beiden Tests sind der Grund, warum das nicht wiederkommen kann.
-  it('lädt den ionicons-Loader nirgends', () => {
-    for (const file of sourceFiles) {
-      expect(read(file), file).not.toContain('ionicons/loader')
+describe('Eine Icon-Familie', () => {
+  it('kommt ausschließlich von Tabler und liegt im Bundle', () => {
+    const registry = read(join(import.meta.dirname, '../../../packages/core/src/icons.js'))
+    const sources = [...registry.matchAll(/^import .* from '(.*)'$/gm)].map(match => match[1])
+    expect(sources.length).toBe(Object.keys(ICONS).length)
+    for (const source of sources) {
+      expect(source).toMatch(/^@tabler\/icons\/(outline|filled)\/[a-z0-9-]+\.svg\?raw$/)
     }
   })
 
-  it('rendert kein <ion-icon> mehr', () => {
-    for (const file of sourceFiles) {
-      expect(read(file), file).not.toContain('<ion-icon')
-    }
-  })
-
-  it('bezieht die Icon-Daten nur aus ionicons/icons', () => {
-    const registry = read(join(SRC, 'utils', 'icons.js'))
-    expect(registry).toContain("from 'ionicons/icons'")
+  it('wird nirgends umgangen', () => {
+    for (const file of sourceFiles) expect(read(file), file).not.toMatch(/<ion-icon|ionicons/)
   })
 })

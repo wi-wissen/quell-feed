@@ -2,7 +2,7 @@
   <f7-page name="settings-sync" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.sync.title') }}</f7-nav-title>
     </f7-navbar>
@@ -51,7 +51,7 @@ export default {
       const server = {
         id: 'server',
         route: '/settings/sync/server/',
-        icon: 'sync-outline',
+        icon: 'server-2',
         enabled: this.$store.serverConnected,
       }
       // A website may not talk to other servers; there the own one is the only choice.
@@ -61,19 +61,19 @@ export default {
         {
           id: 'webdav',
           route: '/settings/sync/webdav/',
-          icon: 'cloud-outline',
+          icon: 'cloud',
           enabled: this.$store.settings.webdav.enabled,
         },
         {
           id: 'karakeep',
           route: '/settings/sync/karakeep/',
-          icon: 'bookmark-outline',
+          icon: 'bookmark',
           enabled: this.$store.settings.karakeep.enabled,
         },
         {
           id: 'linkwarden',
           route: '/settings/sync/linkwarden/',
-          icon: 'link-outline',
+          icon: 'link',
           enabled: this.$store.settings.linkwarden.enabled,
         },
       ]

@@ -2,7 +2,7 @@
   <f7-page name="settings-ai" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.ai.title') }}</f7-nav-title>
     </f7-navbar>
@@ -27,8 +27,6 @@
       <!-- Editable for every preset: the presets are a starting point, not a cage. -->
       <f7-list-input
         type="text"
-        outline
-        floating-label
         :label="$t('settings.ai.model')"
         :placeholder="$t('settings.ai.modelPlaceholder')"
         :value="ai.model"
@@ -41,8 +39,6 @@
       <f7-list-input
         v-if="isCustom"
         type="url"
-        outline
-        floating-label
         :label="$t('settings.ai.baseUrl')"
         :placeholder="$t('settings.ai.baseUrlPlaceholder')"
         :value="ai.baseUrl"

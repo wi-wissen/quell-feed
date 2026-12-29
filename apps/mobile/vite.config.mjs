@@ -7,6 +7,8 @@ import { join, normalize } from 'node:path'
 
 const { version } = createRequire(import.meta.url)('./package.json')
 
+const fromHere = name => fileURLToPath(new URL(name, import.meta.url))
+
 const DEV_PROXY_PATH = '/__proxy'
 const WEBDAV_PROXY_PATH = '/__dav'
 
@@ -166,7 +168,7 @@ function webAppCsp() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), devProxy(), devConfigs(), webAppCsp()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
@@ -176,4 +178,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-})
+  build: {
+    // The extension has a second page: the panel behind its icon.
+    rollupOptions: mode === 'extension' ? { input: ['index.html', 'popup.html'].map(fromHere) } : {},
+  },
+}))

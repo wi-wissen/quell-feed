@@ -2,7 +2,7 @@
   <f7-page name="settings-appearance" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.appearance.title') }}</f7-nav-title>
     </f7-navbar>

@@ -2,6 +2,11 @@
   <f7-app v-bind="f7params">
     <f7-views tabs class="safe-areas">
       <f7-toolbar tabbar icons bottom>
+        <!-- Only in a wide window, where the tab bar is a sidebar. -->
+        <div class="sidebar-brand">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          Quell Feed
+        </div>
         <f7-toolbar-pane>
           <f7-link
             v-for="tab in tabs"
@@ -11,8 +16,8 @@
             class="tab-link-stacked"
           >
             <span class="tab-icon-stack" aria-hidden="true">
-              <AppIcon :name="`${tab.icon}-outline`" class="tab-icon tab-icon--outline" />
-              <AppIcon :name="tab.icon" class="tab-icon tab-icon--filled" />
+              <AppIcon :name="tab.icon" class="tab-icon tab-icon--outline" />
+              <AppIcon :name="tab.activeIcon" class="tab-icon tab-icon--filled" />
             </span>
             <span class="tabbar-label">{{ $t(tab.label) }}</span>
           </f7-link>
@@ -21,14 +26,14 @@
              the field on top of the list instead; app.css hides this one there. -->
         <f7-toolbar-pane class="search-pane">
           <f7-link @click="toggleSearch">
-            <AppIcon name="search-outline" :label="$t('list.search')" />
+            <AppIcon name="search" :label="$t('list.search')" />
           </f7-link>
         </f7-toolbar-pane>
       </f7-toolbar>
 
       <f7-view id="view-saved" tab main tab-active url="/saved/"></f7-view>
       <f7-view id="view-feed" tab url="/"></f7-view>
-      <f7-view id="view-settings" tab url="/settings/"></f7-view>
+      <f7-view id="view-settings" tab url="/settings/" :master-detail-breakpoint="wideFrom"></f7-view>
     </f7-views>
   </f7-app>
 </template>
@@ -41,6 +46,7 @@ import routes from './routes.js'
 import { consumePendingShares, listenForSharedLinks } from './utils/shareTarget.js'
 import { parseSetupLink, describeSetupConfig } from '@quell-feed/core/setupLink.js'
 import { storageGet, storageSet } from './utils/storage.js'
+import { WIDE_FROM } from './utils/layout.js'
 import { listSearch } from './utils/listSearch.js'
 import { isExtension, isWebApp } from './utils/target.js'
 
@@ -58,10 +64,11 @@ export default {
 
   data() {
     return {
+      wideFrom: WIDE_FROM,
       tabs: [
-        { id: 'view-saved', icon: 'bookmark', label: 'nav.saved' },
-        { id: 'view-feed', icon: 'newspaper', label: 'nav.feed' },
-        { id: 'view-settings', icon: 'options', label: 'nav.settings' },
+        { id: 'view-saved', icon: 'bookmark', activeIcon: 'bookmark-filled', label: 'nav.saved' },
+        { id: 'view-feed', icon: 'rss', activeIcon: 'rss', label: 'nav.feed' },
+        { id: 'view-settings', icon: 'settings', activeIcon: 'settings-filled', label: 'nav.settings' },
       ],
       f7params: {
         name: 'Quell Feed',
@@ -99,7 +106,7 @@ export default {
     if (isWebApp) this.welcomeToWebApp()
     if (isExtension) {
       const { startExtensionBridge } = await import('./utils/extensionBridge.js')
-      this.stopExtensionBridge = await startExtensionBridge(this.$store)
+      this.stopExtensionBridge = await startExtensionBridge(this.$store, this.showArticle)
     }
     await this.$store.initRemote()
     document.addEventListener('visibilitychange', this.onVisibilityChange)
@@ -138,6 +145,16 @@ export default {
   },
 
   methods: {
+    /** Opens an article from the extension's panel in the reading view. */
+    showArticle(article) {
+      f7.tab.show('#view-saved', false)
+      f7.views.get('#view-saved').router.navigate('/article/', {
+        props: { articleId: article.id },
+        animate: false,
+        ignoreCache: true,
+      })
+    },
+
     /** Opens the search field of the list on screen; from the settings, of the reading list. */
     toggleSearch() {
       if (document.querySelector('#view-settings.tab-active')) {

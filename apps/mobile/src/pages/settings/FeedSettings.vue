@@ -2,7 +2,7 @@
   <f7-page name="settings-feeds" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.feeds.title') }}</f7-nav-title>
     </f7-navbar>
@@ -10,7 +10,7 @@
     <f7-list strong inset dividers>
       <f7-list-item link="/add-feed/" :title="$t('add.feed')">
         <template #media>
-          <AppIcon name="add-circle-outline" class="color-accent" />
+          <AppIcon name="circle-plus" />
         </template>
       </f7-list-item>
     </f7-list>
@@ -34,7 +34,7 @@
         :title="feed.title"
       >
         <template #media>
-          <AppIcon name="logo-rss" class="color-warning" />
+          <AppIcon name="rss" class="color-warning" />
         </template>
         <template #subtitle>
           <span class="feed-item-url">{{ feed.url }}</span>

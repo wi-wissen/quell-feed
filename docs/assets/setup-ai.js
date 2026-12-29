@@ -16,9 +16,9 @@
 
   // Mirrors AI_PRESETS in the app (packages/core/src/ai.js) — keep in step.
   const PRESETS = {
-    'openrouter-deepseek': { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' },
+    'openrouter-deepseek': { provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' },
     'openrouter-free': { provider: 'openrouter', model: 'openrouter/free' },
-    'openai-nano': { provider: 'openai', model: 'gpt-5.4-nano' },
+    'openai-luna': { provider: 'openai', model: 'gpt-6-luna' },
     custom: { provider: 'custom', model: '' },
   }
 

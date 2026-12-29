@@ -2,7 +2,7 @@
   <f7-page name="settings-paywall" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.paywall.title') }}</f7-nav-title>
     </f7-navbar>
@@ -17,8 +17,6 @@
       <f7-list strong inset dividers form @submit.prevent>
         <f7-list-input
           type="url"
-          outline
-          floating-label
           :label="$t('settings.paywall.loginUrl')"
           :placeholder="$t('settings.paywall.loginUrlPlaceholder')"
           :value="loginUrl"
@@ -57,7 +55,7 @@
           :footer="lastLoginLabel(site)"
         >
           <template #media>
-            <AppIcon name="lock-open-outline" class="color-accent" />
+            <AppIcon name="lock-open" />
           </template>
           <template #after>
             <f7-link
@@ -65,14 +63,14 @@
               :aria-label="$t('settings.paywall.signIn')"
               @click.stop="openLogin(site)"
             >
-              <AppIcon name="log-in-outline" class="color-accent" />
+              <AppIcon name="login" />
             </f7-link>
             <f7-link
               class="feed-delete-link"
               :aria-label="$t('settings.paywall.remove')"
               @click.stop="removeSite(site)"
             >
-              <AppIcon name="trash-bin-outline" class="color-danger" />
+              <AppIcon name="trash" class="color-danger" />
             </f7-link>
           </template>
         </f7-list-item>

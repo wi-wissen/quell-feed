@@ -2,7 +2,7 @@
   <f7-page name="settings-advanced" @page:beforein="onPageIn" @page:beforeout="onPageOut">
     <f7-navbar>
       <f7-nav-left>
-        <BackLink />
+        <BackLink to-settings />
       </f7-nav-left>
       <f7-nav-title>{{ $t('settings.sections.advanced.title') }}</f7-nav-title>
     </f7-navbar>
@@ -11,8 +11,6 @@
     <f7-list strong inset dividers form @submit.prevent>
       <f7-list-input
         type="url"
-        outline
-        floating-label
         :label="$t('settings.domainConfigBaseUrl')"
         :placeholder="$t('settings.domainConfigPlaceholder')"
         :value="domainConfigBaseUrl"
@@ -34,7 +32,7 @@
         @click="resetDomainConfigBaseUrl"
       >
         <template #media>
-          <AppIcon name="refresh-outline" class="color-accent" />
+          <AppIcon name="refresh" />
         </template>
       </f7-list-item>
     </f7-list>
@@ -44,7 +42,7 @@
     <f7-list strong inset dividers>
       <f7-list-item class="settings-action-item" :title="$t('settings.clearCache')" @click="clearCaches">
         <template #media>
-          <AppIcon name="trash-bin-outline" class="color-danger" />
+          <AppIcon name="trash" class="color-danger" />
         </template>
       </f7-list-item>
     </f7-list>

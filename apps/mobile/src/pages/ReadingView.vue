@@ -15,17 +15,44 @@
       <!-- What belongs to the page sits up here, what you do with the article sits at the
            bottom, in reach of the thumb. -->
       <f7-nav-right>
+        <!-- With a mouse there is no thumb to reach for: in a wide window everything is up
+             here, and nothing floats over the text. -->
+        <template v-if="layout.wide && iframeDoc && !loading && !error">
+          <f7-link class="nav-icon-link nav-primary" :title="primaryActionLabel" @click="onPrimaryAction">
+            <AppIcon :name="primaryActionIcon" />
+            <span>{{ primaryActionLabel }}</span>
+          </f7-link>
+          <f7-link
+            v-if="speechAvailable"
+            class="nav-icon-link"
+            :title="$t('article.speak')"
+            @click="openSpeech"
+          >
+            <AppIcon name="headphones" :label="$t('article.speak')" />
+          </f7-link>
+          <f7-link
+            v-if="translateInToolbar"
+            class="nav-icon-link"
+            :title="translateLabel"
+            @click="toggleTranslation"
+          >
+            <f7-preloader v-if="translating" size="20"></f7-preloader>
+            <AppIcon
+              v-else
+              name="language"
+              :class="showTranslation && 'color-accent'"
+              :label="translateLabel"
+            />
+          </f7-link>
+        </template>
         <f7-link v-if="article" class="nav-icon-link" @click="displayOpened = true">
-          <AppIcon name="text-outline" :label="$t('settings.appearance')" />
+          <AppIcon name="letter-case" :label="$t('settings.appearance')" />
         </f7-link>
         <f7-link v-if="article" class="nav-icon-link" @click="shareArticle">
-          <AppIcon :name="material ? 'share-social-outline' : 'share-outline'" :label="$t('article.share')" />
+          <AppIcon :name="material ? 'share' : 'share-2'" :label="$t('article.share')" />
         </f7-link>
         <f7-link v-if="article" class="nav-icon-link" @click="openMoreMenu">
-          <AppIcon
-            :name="material ? 'ellipsis-vertical-outline' : 'ellipsis-horizontal-outline'"
-            :label="$t('article.more')"
-          />
+          <AppIcon :name="material ? 'dots-vertical' : 'dots'" :label="$t('article.more')" />
         </f7-link>
       </f7-nav-right>
     </f7-navbar>
@@ -38,7 +65,7 @@
 
     <div v-else-if="error" class="empty-state">
       <div class="empty-state__icon">
-        <AppIcon name="alert-circle-outline" size="xl" />
+        <AppIcon name="alert-circle" size="xl" />
       </div>
       <p class="empty-state__text">{{ $t('article.loadError') }}</p>
       <f7-button :href="article && article.url" external>
@@ -56,28 +83,17 @@
           {{ displayedTitle }}
         </h1>
 
-        <!-- Before the article, because a TL;DR is what you read to decide whether to
-             read at all. Empty until asked for — nobody's key gets spent by accident. -->
-        <template v-if="aiReady">
-          <section
-            v-if="summary || summarizing"
-            class="summary-card"
-            aria-live="polite"
-            :aria-busy="summarizing"
-          >
-            <p class="summary-card__label">
-              <f7-preloader v-if="summarizing" size="16"></f7-preloader>
-              <AppIcon v-else name="sparkles-outline" size="inline" />
-              {{ $t(summarizing ? 'article.summarizing' : 'article.summary') }}
-            </p>
-            <!-- The reader's chosen article typeface — the TL;DR is article, not UI. -->
-            <p v-if="summary" class="summary-card__text" :style="summaryTextStyle">{{ summary }}</p>
-          </section>
-          <button v-else type="button" class="summary-action" @click="summarize">
-            <AppIcon name="sparkles-outline" size="inline" />
-            {{ $t('article.summarize') }}
-          </button>
-        </template>
+        <!-- Before the article, because it is what you read to decide whether to read at
+             all. Nothing runs until asked for — nobody's key gets spent by accident. -->
+        <ArticleSummary
+          v-if="aiReady || summary"
+          :text="summary || ''"
+          :busy="summarizing"
+          :text-style="summaryTextStyle"
+          @start="summarize"
+          @stop="stopSummary"
+          @copy="copySummary"
+        />
       </header>
 
       <div v-if="translationNote" class="reading-note">
@@ -109,11 +125,11 @@
             :disabled="speechIndex <= 0"
             @click="speechPrevious"
           >
-            <AppIcon name="play-skip-back" :label="$t('article.player.previous')" />
+            <AppIcon name="player-skip-back-filled" :label="$t('article.player.previous')" />
           </button>
           <button type="button" class="reading-bar__button speech-player__main" @click="togglePlayback">
             <AppIcon
-              :name="speaking ? 'pause' : 'play'"
+              :name="speaking ? 'player-pause-filled' : 'player-play-filled'"
               :label="
                 speaking
                   ? $t('article.player.pause')
@@ -124,7 +140,7 @@
             />
           </button>
           <button type="button" class="reading-bar__button" @click="speechNext">
-            <AppIcon name="play-skip-forward" :label="$t('article.player.next')" />
+            <AppIcon name="player-skip-forward-filled" :label="$t('article.player.next')" />
           </button>
 
           <div class="speech-player__status">
@@ -137,15 +153,15 @@
           </div>
 
           <button type="button" class="reading-bar__button" @click="closeSpeech">
-            <AppIcon name="close-outline" :label="$t('article.player.stop')" />
+            <AppIcon name="x" :label="$t('article.player.stop')" />
           </button>
         </div>
       </div>
 
-      <div v-else-if="iframeDoc && !loading && !error" class="reading-bar">
+      <div v-else-if="!layout.wide && iframeDoc && !loading && !error" class="reading-bar">
         <div v-if="speechAvailable || translateInToolbar" class="reading-bar__pane">
           <button v-if="speechAvailable" type="button" class="reading-bar__button" @click="openSpeech">
-            <AppIcon name="volume-high-outline" :label="$t('article.speak')" />
+            <AppIcon name="headphones" :label="$t('article.speak')" />
           </button>
           <!-- Prominent only when the article does not (verifiably) speak the app
                language — a German article in a German UI keeps the slot free and the
@@ -160,9 +176,9 @@
             <f7-preloader v-if="translating" size="20"></f7-preloader>
             <AppIcon
               v-else
-              name="language-outline"
+              name="language"
               :class="showTranslation && 'color-accent'"
-              :label="$t(showTranslation ? 'article.showOriginal' : 'article.translate')"
+              :label="translateLabel"
             />
           </button>
         </div>
@@ -207,7 +223,10 @@ import { sanitizeArticleHtml } from '@quell-feed/core/sanitize.js'
 import { primaryLifecycleAction } from '@quell-feed/core/articleLifecycle.js'
 import { toggleArchiveWithUndo } from '../utils/archiveUndo.js'
 import { readingMinutes } from '@quell-feed/core/readingTime.js'
+import { aiErrorKey } from '../utils/aiErrors.js'
 import { isMaterial } from '../utils/platform.js'
+import { layout } from '../utils/layout.js'
+import ArticleSummary from '../components/ArticleSummary.vue'
 import ReadingDisplaySheet from '../components/ReadingDisplaySheet.vue'
 
 function htmlToText(html) {
@@ -264,20 +283,6 @@ function containsHeadline(html, title) {
 /** Where the highlighted paragraph should come to rest, in px from the top. */
 const SCROLL_ANCHOR = 120
 
-// ai.js throws snake_case codes; i18n uses camelCase keys.
-const AI_ERROR_KEYS = {
-  not_configured: 'notConfigured',
-  no_content: 'noContent',
-  unauthorized: 'unauthorized',
-  insufficient_credits: 'insufficientCredits',
-  rate_limited: 'rateLimited',
-  server_error: 'serverError',
-  request_failed: 'requestFailed',
-  network_error: 'networkError',
-  aborted: 'aborted',
-  empty_response: 'emptyResponse',
-}
-
 function resolveLoadingState(article, forceRefresh = false) {
   if (!forceRefresh && article?.isSaved && article?.cachedHtml) return 'cache'
   return getHttpTransport()
@@ -296,7 +301,7 @@ function buildArticleDebugMeta(article) {
 export default {
   name: 'ReadingView',
 
-  components: { ReadingDisplaySheet },
+  components: { ArticleSummary, ReadingDisplaySheet },
 
   props: {
     articleId: {
@@ -309,6 +314,7 @@ export default {
 
   data() {
     return {
+      layout,
       material: isMaterial(),
       displayOpened: false,
       loading: true,
@@ -348,14 +354,17 @@ export default {
     isLink() {
       return Boolean(this.article) && !this.article.feedId
     },
+    translateLabel() {
+      return this.$t(this.showTranslation ? 'article.showOriginal' : 'article.translate')
+    },
     primaryAction() {
       return primaryLifecycleAction(this.article)
     },
     primaryActionIcon() {
       return {
-        save: 'bookmark-outline',
-        archive: 'archive-outline',
-        restore: 'arrow-undo-outline',
+        save: 'bookmark',
+        archive: 'archive',
+        restore: 'arrow-back-up',
       }[this.primaryAction]
     },
     primaryActionLabel() {
@@ -413,7 +422,8 @@ export default {
     readingHeaderStyle() {
       return {
         fontFamily: this.readingFontStack,
-        fontSize: `${this.readingPrefs.fontSizeEm}em`,
+        // rem: the frame below starts from the browser's own size, too.
+        fontSize: `${this.readingPrefs.fontSizeEm}rem`,
         maxWidth: this.readingPrefs.widthValue,
       }
     },
@@ -455,6 +465,9 @@ export default {
       this.rerenderIfLoaded()
     },
     'readingPrefs.fontSize'() {
+      this.rerenderIfLoaded()
+    },
+    'layout.wide'() {
       this.rerenderIfLoaded()
     },
     'readingPrefs.width'() {
@@ -521,6 +534,7 @@ export default {
     // that is no longer on screen, and the notification outlives its article.
     this.media?.release()
     this.speech?.stop()
+    this.stopSummary()
   },
 
   methods: {
@@ -549,6 +563,7 @@ export default {
           font: this.readingPrefs.font,
           fontSize: this.readingPrefs.fontSize,
           width: this.readingPrefs.width,
+          wide: layout.wide,
         },
       })
     },
@@ -1023,7 +1038,10 @@ export default {
     async summarize() {
       if (this.summarizing) return
 
+      const previous = this.summary
+      this.summary = null
       this.summarizing = true
+      this.summaryAbort = new AbortController()
       try {
         this.summary = await summarizeArticle(
           { title: this.article.title, text: htmlToText(this.articleHtml) },
@@ -1031,6 +1049,7 @@ export default {
           // The app language — the summary is FOR the reader, whatever the article speaks.
           {
             language: this.uiLanguage,
+            signal: this.summaryAbort.signal,
             onText: text => {
               this.summary = text
             },
@@ -1039,10 +1058,23 @@ export default {
         await this.$store.setSummary(this.article.id, this.summary)
       } catch (err) {
         // Half a summary is not a summary, and it was never stored.
-        this.summary = null
-        this.showAiError(err)
+        this.summary = previous
+        if (err.message !== 'aborted') this.showAiError(err)
       } finally {
         this.summarizing = false
+      }
+    },
+
+    stopSummary() {
+      this.summaryAbort?.abort()
+    },
+
+    async copySummary() {
+      try {
+        await Clipboard.write({ string: this.summary })
+        f7.toast.show({ text: this.$t('article.copied'), closeTimeout: 2000 })
+      } catch {
+        f7.toast.show({ text: this.$t('article.copyFailed'), closeTimeout: 2500 })
       }
     },
 
@@ -1221,7 +1253,7 @@ export default {
       if (err.message === 'aborted') return
       console.error('[ReadingView] AI request failed:', err.message)
 
-      const key = `settings.ai.errors.${AI_ERROR_KEYS[err.message] || 'requestFailed'}`
+      const key = aiErrorKey(err)
       f7.toast.show({ text: this.$t(key), closeTimeout: 3500 })
     },
 

@@ -320,6 +320,16 @@ describe('READING_WIDTHS', () => {
     }
   })
 
+  it('makes letters and column bigger in a wide window, in every setting', () => {
+    for (const width of ['narrow', 'normal', 'wide']) {
+      const phone = resolveReadingPrefs({ width })
+      const desktop = resolveReadingPrefs({ width, wide: true })
+      expect(desktop.fontSizeEm).toBeGreaterThan(phone.fontSizeEm)
+      expect(desktop.widthCh).toBeGreaterThan(phone.widthCh)
+      expect(desktop.width).toBe(width)
+    }
+  })
+
   it('stays inside the 45–75 characters-per-line rule of thumb', () => {
     for (const width of READING_WIDTHS) {
       expect(width.ch, width.id).toBeGreaterThanOrEqual(45)

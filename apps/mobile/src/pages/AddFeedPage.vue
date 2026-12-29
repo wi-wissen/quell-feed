@@ -10,8 +10,6 @@
     <f7-list strong inset dividers form @submit.prevent="searchFeeds">
       <f7-list-input
         type="url"
-        outline
-        floating-label
         :label="$t('addFeed.label')"
         :placeholder="$t('addFeed.placeholder')"
         :value="url"
@@ -51,7 +49,7 @@
           @click="addFeed(candidate.url)"
         >
           <template #media>
-            <AppIcon name="logo-rss" class="color-warning" />
+            <AppIcon name="rss" class="color-warning" />
           </template>
         </f7-list-item>
       </f7-list>

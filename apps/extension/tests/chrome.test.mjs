@@ -26,11 +26,31 @@ function prepareExtension() {
   return dir
 }
 
-const click = page =>
-  worker.evaluate(async url => {
-    const tab = (await chrome.tabs.query({})).find(candidate => candidate.url === url)
-    chrome.action.onClicked.dispatch(tab)
-  }, page.url())
+/**
+ * The panel, opened in a tab, because a test cannot open the real one. The page is told that
+ * the given tab is still the one in front.
+ */
+async function openPanel(page) {
+  const tab = await worker.evaluate(
+    async url => (await chrome.tabs.query({})).find(candidate => candidate.url === url),
+    page.url(),
+  )
+  const panel = await context.newPage()
+  panel.on('pageerror', err => problems.push(err.message))
+  await panel.addInitScript(active => {
+    const query = chrome.tabs.query.bind(chrome.tabs)
+    chrome.tabs.query = async filter => (filter.active ? [active] : query(filter))
+  }, tab)
+  await panel.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`)
+  return panel
+}
+
+/** Opening the panel is what saves a page. */
+async function save(page) {
+  const panel = await openPanel(page)
+  await panel.getByText('On your reading list').waitFor()
+  await panel.close()
+}
 
 const titleOf = page =>
   worker.evaluate(async url => {
@@ -38,7 +58,7 @@ const titleOf = page =>
     return chrome.action.getTitle({ tabId: tab.id })
   }, page.url())
 
-const isFilled = async page => (await titleOf(page)) === 'Remove from Quell Feed'
+const isFilled = async page => (await titleOf(page)) === 'Saved in Quell Feed'
 const stored = key => worker.evaluate(name => chrome.storage.local.get(name), key)
 
 async function visit(pathname) {
@@ -87,7 +107,7 @@ describe('without a server', () => {
     const page = await visit('/story/harbour?utm_source=mail#top')
     await until(async () => (await titleOf(page)) === 'Save to Quell Feed', 'the outlined icon')
 
-    await click(page)
+    await save(page)
     await until(() => isFilled(page), 'the filled icon')
     const inbox = Object.entries(await stored(null)).find(([key]) => key.startsWith('inbox:'))[1]
     expect(inbox.page.url).toBe(`${site.url}/story/harbour`)
@@ -104,16 +124,54 @@ describe('without a server', () => {
       'an empty inbox',
     )
 
-    await click(page)
+    // Archived in the panel, then taken off the list.
+    const panel = await openPanel(page)
+    await panel.getByText('min read').waitFor()
+    await panel.getByRole('button', { name: 'Archive', exact: true }).click()
+    await panel.getByText('Archived', { exact: true }).waitFor()
+    await until(async () => (await stored('archived')).archived.length === 1, 'the archive')
+    await until(() => isFilled(page), 'the icon, still filled')
+    await panel.getByRole('button', { name: 'Remove' }).click()
     await until(async () => !(await isFilled(page)), 'the outlined icon')
     await until(async () => (await stored('saved')).saved.length === 0, 'an empty list')
     expect(problems).toEqual([])
   })
 
+  it('goes from the panel to the article, in the tab that is open already', async () => {
+    const app = await openApp()
+    const page = await visit('/story/harbour')
+    const panel = await openPanel(page)
+    await panel.getByText('On your reading list').waitFor()
+    await panel.getByTitle('Open in the reading view').click()
+    await app.frameLocator('iframe').getByText('Please subscribe to read on.').first().waitFor()
+    expect(context.pages().filter(candidate => candidate.url().endsWith('/index.html'))).toHaveLength(1)
+  })
+
+  it('summarizes in the panel, and the app has the same summary', async () => {
+    await context.route('https://openrouter.ai/**', route => {
+      const chunk = { choices: [{ delta: { content: 'The sea was calm.\n- Boats lay still.' } }] }
+      return route.fulfill({
+        contentType: 'text/event-stream',
+        body: `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`,
+      })
+    })
+    const page = await visit('/story/harbour')
+    const ai = { provider: 'openrouter', apiKey: 'key', model: 'some/model' }
+    await worker.evaluate(value => chrome.storage.local.set({ ai: value }), ai)
+    const panel = await openPanel(page)
+    await panel.getByRole('button', { name: 'Summarize' }).click()
+    await panel.getByText('Boats lay still.').waitFor()
+    await panel.close()
+
+    const app = await openApp()
+    await app.getByText('Story harbour').first().click()
+    await app.getByText('Boats lay still.').waitFor()
+  })
+
   it('reads feeds in the tab', async () => {
     const app = await openApp()
     await app.locator('.tab-link', { hasText: 'Feed' }).first().click()
-    await app.locator('#view-feed .fab a').click()
+    await app.locator('#view-feed .list-add').click()
     await app.locator('[data-name=add-feed] input').fill(`${site.url}/feed`)
     await app.locator('[data-name=add-feed] input').press('Enter')
     await app.getByText('Feed story 1').first().waitFor()
@@ -141,7 +199,7 @@ describe('with a server', () => {
 
     await (await visit('/login')).close()
     const page = await visit('/story/quay')
-    await click(page)
+    await save(page)
     const url = `${site.url}/story/quay`
     const library = await until(async () => {
       const state = await phone.pullLibrary()
@@ -153,13 +211,14 @@ describe('with a server', () => {
     // Saved on the phone: filled here after the next look at the server.
     await saveToServer(phone, { url: `${site.url}/story/pier`, title: 'Pier' })
     await removeFromServer(phone, url)
-    await worker.evaluate(() => chrome.alarms.onAlarm.dispatch({ name: 'check' }))
+    await worker.evaluate(() => chrome.runtime.onStartup.dispatch())
     const pier = await visit('/story/pier')
     await until(() => isFilled(pier), 'the filled icon')
     await until(async () => !(await isFilled(page)), 'the outlined icon')
 
     // Removed here: gone on the phone.
-    await click(pier)
+    const panel = await openPanel(pier)
+    await panel.getByRole('button', { name: 'Remove' }).click()
     await until(
       async () => (await phone.pullLibrary()).items.find(item => item.url === pier.url())?.deleted,
       'the grave',
@@ -179,13 +238,13 @@ describe('with a server', () => {
       baseUrl: 'http://127.0.0.1:9',
     })
     const page = await visit('/story/dock')
-    await click(page)
+    await save(page)
     await until(() => isFilled(page), 'the filled icon')
     const waiting = async () => Object.keys(await stored(null)).filter(key => key.startsWith('inbox:')).length
     expect(await waiting()).toBe(1)
 
     await worker.evaluate(state => chrome.storage.local.set({ server: state }), login)
-    await worker.evaluate(() => chrome.alarms.onAlarm.dispatch({ name: 'check' }))
+    await worker.evaluate(() => chrome.runtime.onStartup.dispatch())
     await until(async () => (await waiting()) === 0, 'an empty inbox')
     expect(await isFilled(page)).toBe(true)
   })

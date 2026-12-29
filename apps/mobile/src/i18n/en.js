@@ -24,7 +24,21 @@ export default {
   add: {
     title: 'Add',
     feed: 'Subscribe to feed',
-    link: 'Save link',
+    link: 'Save links',
+  },
+  // The panel of the browser extension.
+  popup: {
+    saving: 'Saving …',
+    saved: 'On your reading list',
+    archived: 'Archived',
+    removed: 'Not saved',
+    failed: 'That did not work',
+    save: 'Save',
+    remove: 'Remove',
+    archive: 'Archive',
+    restore: 'Back to the list',
+    read: 'Open in the reading view',
+    openList: 'Open reading list',
   },
   share: {
     title: 'Share',
@@ -74,7 +88,10 @@ export default {
     updated: 'Article updated.',
     summarize: 'Summarize',
     summarizing: 'Summarizing…',
-    summary: 'Summary',
+    summary: 'In short',
+    summaryNote: 'Written by AI, may contain mistakes.',
+    summaryCopy: 'Copy summary',
+    summaryAgain: 'Summarize again',
     openInBrowser: 'Open in browser',
     speak: 'Read aloud',
     speakStop: 'Stop reading',
@@ -396,15 +413,15 @@ export default {
           subtitle: 'No key of your own needed. The operator provides the AI.',
         },
         'openrouter-deepseek': {
-          title: 'OpenRouter · DeepSeek V4 Flash',
+          title: 'OpenRouter · DeepSeek V4.1 Flash',
           subtitle: 'Fast and very cheap — about 8 cents per million tokens.',
         },
         'openrouter-free': {
           title: 'OpenRouter · Free Models Router',
           subtitle: 'Free models, all you need is your own key.',
         },
-        'openai-nano': {
-          title: 'OpenAI · GPT-5.4 nano',
+        'openai-luna': {
+          title: 'OpenAI · GPT-6 Luna',
           subtitle: 'Straight from OpenAI, their cheapest chat model.',
         },
         custom: {
@@ -413,7 +430,7 @@ export default {
         },
       },
       model: 'Model',
-      modelPlaceholder: 'e.g. deepseek/deepseek-v4-flash',
+      modelPlaceholder: 'e.g. deepseek/deepseek-v4.1-flash',
       features: 'What the AI does',
       featuresHint:
         'Summarize: a TL;DR at the top of an article, on request. Translate: the language icon in the article bar translates the whole text into your app language. Both only run when you ask — your credit is never spent unprompted.',
@@ -481,12 +498,17 @@ export default {
     invalid: 'This setup link is damaged or invalid.',
   },
   addLink: {
-    title: 'Save link',
-    label: 'Article URL',
-    placeholder: 'e.g. kuketz-blog.de/my-article',
+    title: 'Save links',
+    label: 'One or more addresses',
+    placeholder: 'https://…',
     add: 'Save',
-    hint: 'Saves a single article without subscribing to the whole site. It goes straight to "Saved".',
-    loading: 'Loading article metadata…',
+    addMany: 'Save {n} links',
+    addAnyway: 'Save anyway',
+    progress: '{done} of {total}',
+    addedMany: '{n} saved, {known} were there already.',
+    someFailed: '{added} saved. {n} addresses did not answer and are still in the field.',
+    unreachable: 'This address does not answer right now.',
+    hint: 'Moving from another app? Paste the whole list, or what is in its export file. Quell Feed picks out the addresses.',
     added: 'Saved "{title}".',
     addedShort: 'Article saved.',
     imported: 'Shared article imported. | {n} shared articles imported.',
@@ -495,6 +517,7 @@ export default {
     error: 'Error saving link.',
   },
   refresh: {
+    now: 'Refresh feeds',
     offline: 'No internet connection.',
     updated: 'Feed updated.',
     error: 'Error updating feed.',
