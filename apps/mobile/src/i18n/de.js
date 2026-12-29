@@ -76,7 +76,7 @@ export default {
     unsave: 'Nicht mehr speichern',
     removeFromList: 'Aus Leseliste löschen',
     archive: 'Archivieren',
-    unarchive: 'Wiederherstellen',
+    unarchive: 'Zurückholen',
     quelled: 'Unterdrückt',
     unquell: 'Nicht mehr unterdrücken',
     delete: 'Link löschen',
@@ -95,7 +95,7 @@ export default {
     summaryCopy: 'Zusammenfassung kopieren',
     summaryAgain: 'Neu zusammenfassen',
     openInBrowser: 'Im Browser öffnen',
-    speak: 'Vorlesen',
+    speak: 'Anhören',
     speakStop: 'Vorlesen beenden',
     speaking: 'Liest vor… ({done}/{total})',
     player: {

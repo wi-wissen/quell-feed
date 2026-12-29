@@ -128,14 +128,27 @@
 
         <div
           v-else
-          class="pointer-events-auto flex h-13 items-center rounded-full border bg-raised px-1 shadow-lg"
+          class="pointer-events-auto flex h-13 max-w-full items-center rounded-full border bg-raised px-1 shadow-lg"
         >
-          <IconButton
-            v-if="speechAvailable"
-            icon="headphones"
-            :label="$t('article.speak')"
-            @click="openSpeech"
-          />
+          <!-- Two actions stand side by side as equals, both with their name. A third one
+               needs the room, so then listening is a sign again. -->
+          <template v-if="speechAvailable">
+            <IconButton
+              v-if="translateInToolbar"
+              icon="headphones"
+              :label="$t('article.speak')"
+              @click="openSpeech"
+            />
+            <button
+              v-else
+              type="button"
+              class="flex h-11 items-center gap-2 rounded-full px-4 font-semibold active:bg-ink/10 max-[22rem]:px-2.5"
+              @click="openSpeech"
+            >
+              <AppIcon name="headphones" />
+              {{ $t('article.speak') }}
+            </button>
+          </template>
           <!-- Only when the article does not (verifiably) speak the app language. A German
                article in a German app has this in the menu. -->
           <IconButton
@@ -152,14 +165,19 @@
               :label="translateLabel"
             />
           </IconButton>
+          <span
+            v-if="speechAvailable || translateInToolbar"
+            class="mx-0.5 h-5 w-px flex-none bg-line"
+            aria-hidden="true"
+          ></span>
           <!-- save -> archive -> restore, one verb per stage (articleLifecycle.js). -->
           <button
             type="button"
-            class="flex h-11 items-center gap-2 rounded-full px-4 font-semibold active:bg-ink/10"
+            class="flex h-11 min-w-0 items-center gap-2 rounded-full px-4 font-semibold active:bg-ink/10 max-[22rem]:px-2.5"
             @click="onPrimaryAction"
           >
             <AppIcon :name="primaryActionIcon" />
-            {{ primaryActionLabel }}
+            <span class="truncate">{{ primaryActionLabel }}</span>
           </button>
         </div>
       </div>
