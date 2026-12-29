@@ -1,67 +1,41 @@
 <template>
-  <f7-page name="settings-advanced" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink to-settings />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.sections.advanced.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <f7-block-title>{{ $t('settings.domainConfigs') }}</f7-block-title>
-    <f7-list strong inset dividers form @submit.prevent>
-      <f7-list-input
+  <AppPage beside-list :title="$t('settings.sections.advanced.title')">
+    <SettingsGroup :title="$t('settings.domainConfigs')" :hint="$t('settings.domainConfigHint')">
+      <FormField
+        v-model="domainConfigBaseUrl"
         type="url"
         :label="$t('settings.domainConfigBaseUrl')"
         :placeholder="$t('settings.domainConfigPlaceholder')"
-        :value="domainConfigBaseUrl"
-        clear-button
-        inputmode="url"
-        autocapitalize="off"
-        autocorrect="off"
-        @input="domainConfigBaseUrl = $event.target.value"
         @keyup.enter="saveDomainConfigBaseUrl"
         @blur="saveDomainConfigBaseUrl"
-      ></f7-list-input>
-      <!-- Clearing the URL turns remote configs off entirely (a feature) — which makes
-           the way BACK essential: nobody remembers the default address by heart. -->
-      <f7-list-item
+      />
+      <!-- Without an address there are no rules at all (a feature), so the way back is
+           needed: nobody knows the default address by heart. -->
+      <SettingsRow
         v-if="showReset"
-        class="settings-action-item"
+        icon="refresh"
         :title="$t('settings.domainConfigReset')"
-        :footer="defaultConfigBaseUrl"
+        :text="defaultConfigBaseUrl"
         @click="resetDomainConfigBaseUrl"
-      >
-        <template #media>
-          <AppIcon name="refresh" />
-        </template>
-      </f7-list-item>
-    </f7-list>
-    <f7-block-footer>{{ $t('settings.domainConfigHint') }}</f7-block-footer>
+      />
+    </SettingsGroup>
 
-    <f7-block-title>{{ $t('settings.cache') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item class="settings-action-item" :title="$t('settings.clearCache')" @click="clearCaches">
-        <template #media>
-          <AppIcon name="trash" class="color-danger" />
-        </template>
-      </f7-list-item>
-    </f7-list>
-    <f7-block-footer>{{ $t('settings.cacheHint') }}</f7-block-footer>
-  </f7-page>
+    <SettingsGroup :title="$t('settings.cache')" :hint="$t('settings.cacheHint')">
+      <SettingsRow icon="trash" :title="$t('settings.clearCache')" @click="clearCaches" />
+    </SettingsGroup>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { askUser, showToast } from '../../utils/ui.js'
 import { getDefaultConfigBaseUrl } from '../../utils/domainConfig.js'
 
 export default {
   name: 'AdvancedSettings',
 
-  mixins: [hidesTabbar],
-
   data() {
     return {
-      domainConfigBaseUrl: '',
+      domainConfigBaseUrl: this.$store.settings.domainConfigBaseUrl,
     }
   },
 
@@ -79,13 +53,11 @@ export default {
     },
   },
 
+  beforeUnmount() {
+    this.saveDomainConfigBaseUrl()
+  },
+
   methods: {
-    onPageInExtra() {
-      this.domainConfigBaseUrl = this.$store.settings.domainConfigBaseUrl
-    },
-    onPageOutExtra() {
-      this.saveDomainConfigBaseUrl()
-    },
     async saveDomainConfigBaseUrl() {
       const normalized = String(this.domainConfigBaseUrl || '')
         .trim()
@@ -100,24 +72,20 @@ export default {
       await this.saveDomainConfigBaseUrl()
     },
     async clearCaches() {
-      const confirmed = await new Promise(resolve => {
-        this.$f7.dialog.confirm(
-          this.$t('settings.clearCacheConfirm'),
-          this.$t('settings.clearCache'),
-          () => resolve(true),
-          () => resolve(false),
-        )
+      const confirmed = await askUser({
+        title: this.$t('settings.clearCache'),
+        text: this.$t('settings.clearCacheConfirm'),
+        danger: true,
       })
       if (!confirmed) return
 
       const { clearedArticleCount, clearedDomainConfigCount } = await this.$store.clearCaches()
-      this.$f7.toast.show({
-        text: this.$t('settings.clearCacheDone', {
+      showToast(
+        this.$t('settings.clearCacheDone', {
           articles: clearedArticleCount,
           configs: clearedDomainConfigCount,
         }),
-        closeTimeout: 2500,
-      })
+      )
     },
   },
 }

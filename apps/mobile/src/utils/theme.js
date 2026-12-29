@@ -1,37 +1,22 @@
 import { resolveReadingPrefs } from './fonts.js'
 
 /**
- * One palette per theme, and every palette defines the SAME keys — tests/theme.test.js
- * enforces that, because a key missing from one palette does not fall back to a sane
- * default: it falls back to whatever the previous theme left on the root element, or to
- * a hardcoded Framework7 colour.
+ * One palette per theme, and every palette defines the SAME keys (tests/theme.test.js): a key
+ * missing from one would keep whatever the previous theme left on the root element.
  *
- * `q-accent` is the app's ONE primary colour. Everything that says "this is active,
- * interactive or ours" is painted from it: the tab bar's active tab
- * (--f7-tabbar-link-active-color), focused inputs, links in the reading view, the saved
- * marker, the summary. It is therefore the one token that must never be a shade of
- * `q-text` — an active tab painted in the text colour is not readable as active at all.
+ * `q-accent` is the app's one primary colour: the open tab, links, the focus, a switch that is
+ * on. Never a shade of `q-text`, or an open tab would look like a label. So sepia, which tints
+ * the paper, has the light theme's accent; the dark themes have a light tint of the same hue.
  *
- * Sepia once had a brown accent sitting between q-text and q-text-muted, and its selected
- * tab looked like plain label text. So sepia carries the light theme's accent — it tints
- * the *paper*, not the primary. Dark and slate use a light tint of the same hue purely for
- * contrast, which is why text ON the accent is a token of its own, `q-on-accent`.
+ * `q-fill` is ink, the colour of the text: the few solid buttons. They are recognisable by
+ * being solid, and the accent stays rare enough to mean something.
  *
- * `q-fill` is ink, the colour of the text: the few solid buttons (archive, add, play). They
- * are recognisable by being solid, so they need no colour of their own — and the accent
- * stays rare enough to mean something. Text on them is `q-on-fill`.
- *
- * `q-surface` is the quiet fill (grouped lists, chips, search field), `q-surface-elevated`
- * what floats above the page (sheets, bars, the active half of a switch).
- *
- * `q-accent-rgb` is the accent's channels for --f7-theme-color-rgb, which Framework7 uses
- * wherever it needs the theme colour at partial alpha (ripples, highlights). It used to be
- * a hardcoded colour in app.css and stayed the same in every theme.
+ * `q-surface` is the quiet fill (fields, chips), `q-surface-elevated` what lies above the page
+ * (menus, sheets). app.css turns all of them into Tailwind's colours.
  */
 const THEME_PALETTES = {
   light: {
     'q-accent': '#1f4f8f',
-    'q-accent-rgb': '31, 79, 143',
     'q-on-accent': '#ffffff',
     'q-fill': '#17181a',
     'q-on-fill': '#ffffff',
@@ -41,10 +26,6 @@ const THEME_PALETTES = {
     'q-surface': '#f3f3f5',
     'q-surface-elevated': '#ffffff',
     'q-border': '#e6e6e9',
-    'q-bar-bg': '#ffffff',
-    'q-bar-border': '#e6e6e9',
-    'q-input-bg': '#f3f3f5',
-    'q-shadow': '0 18px 40px rgba(23, 32, 51, 0.05)',
     'q-danger': '#b42318',
     'q-warning': '#d97706',
     'q-success': '#11795a',
@@ -52,7 +33,6 @@ const THEME_PALETTES = {
   },
   dark: {
     'q-accent': '#8db8f5',
-    'q-accent-rgb': '141, 184, 245',
     'q-on-accent': '#101318',
     'q-fill': '#f3f3f5',
     'q-on-fill': '#17181a',
@@ -62,10 +42,6 @@ const THEME_PALETTES = {
     'q-surface': '#17181a',
     'q-surface-elevated': '#17181a',
     'q-border': '#232428',
-    'q-bar-bg': '#000000',
-    'q-bar-border': '#232428',
-    'q-input-bg': '#17181a',
-    'q-shadow': '0 16px 36px rgba(0, 0, 0, 0.58)',
     'q-danger': '#ff8f7a',
     'q-warning': '#f5a524',
     'q-success': '#67d6b3',
@@ -73,7 +49,6 @@ const THEME_PALETTES = {
   },
   sepia: {
     'q-accent': '#1f4f8f',
-    'q-accent-rgb': '31, 79, 143',
     'q-on-accent': '#ffffff',
     'q-fill': '#3b2b1e',
     'q-on-fill': '#fffaf0',
@@ -83,10 +58,6 @@ const THEME_PALETTES = {
     'q-surface': '#efe4cf',
     'q-surface-elevated': '#fffaf0',
     'q-border': '#e4d6bd',
-    'q-bar-bg': '#f8f1e3',
-    'q-bar-border': '#e4d6bd',
-    'q-input-bg': '#efe4cf',
-    'q-shadow': '0 24px 58px rgba(122, 94, 61, 0.12)',
     'q-danger': '#b14a2e',
     'q-warning': '#b45309',
     'q-success': '#6c7a2a',
@@ -94,7 +65,6 @@ const THEME_PALETTES = {
   },
   slate: {
     'q-accent': '#8db8f5',
-    'q-accent-rgb': '141, 184, 245',
     'q-on-accent': '#101318',
     'q-fill': '#f3f3f5',
     'q-on-fill': '#17181a',
@@ -104,10 +74,6 @@ const THEME_PALETTES = {
     'q-surface': '#2a2c30',
     'q-surface-elevated': '#2a2c30',
     'q-border': '#33353a',
-    'q-bar-bg': '#1b1c1f',
-    'q-bar-border': '#33353a',
-    'q-input-bg': '#2a2c30',
-    'q-shadow': '0 24px 60px rgba(0, 0, 0, 0.36)',
     'q-danger': '#ff9b7c',
     'q-warning': '#f0b357',
     'q-success': '#76d8b0',
@@ -140,8 +106,7 @@ export function setSystemAccent(accent) {
 function withSystemAccent(palette) {
   const accent = systemAccent?.[palette['color-scheme']]
   if (!/^#[0-9a-f]{6}$/i.test(accent || '')) return palette
-  const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16)).join(', ')
-  return { ...palette, 'q-accent': accent, 'q-accent-rgb': rgb }
+  return { ...palette, 'q-accent': accent }
 }
 
 export function getThemeState(choice = 'system') {
@@ -158,12 +123,6 @@ export function applyTheme(choice = 'system', root = document.documentElement) {
 
   root.dataset.themeChoice = choice
   root.dataset.theme = state.resolved
-
-  // Framework7 does not read our data-theme. It switches its own dark variants on a
-  // plain `.dark` class (bundle: 4544-4546 for segmented, and dozens of others), and
-  // for the components where it hardcodes #000/#fff — segmented, sheets, pickers —
-  // that class is the ONLY way in. Without it they stay light in a dark theme.
-  root.classList.toggle('dark', state.palette['color-scheme'] === 'dark')
 
   Object.entries(state.palette).forEach(([token, value]) => {
     if (token === 'color-scheme') {

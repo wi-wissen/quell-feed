@@ -7,6 +7,7 @@ export default {
     hideSecret: 'Wieder verbergen',
   },
   nav: {
+    label: 'Hauptmenü',
     feed: 'Feeds',
     saved: 'Leseliste',
     settings: 'Einstellungen',
@@ -44,11 +45,11 @@ export default {
     title: 'Teilen',
     copy: 'Link kopieren',
     copied: 'Link kopiert.',
-    openInBrowser: 'Im Browser öffnen',
+    close: 'Schließen',
     scanHint: 'Mit dem Handy scannen, um den Artikel dort zu öffnen.',
   },
   feed: {
-    empty: 'Noch kein Feed abonniert. Tippe auf {plus} um einen hinzuzufügen.',
+    empty: 'Noch kein Feed abonniert. Oben rechts kannst du einen hinzufügen.',
     noArticles: 'Hier ist gerade nichts Neues. Zieh nach unten, um zu aktualisieren.',
     quelledCount:
       '{n} Artikel hat dein KI-Filter ausgeblendet. | {n} Artikel hat dein KI-Filter ausgeblendet.',
@@ -495,7 +496,8 @@ export default {
   },
   setupLink: {
     title: 'KI-Konfiguration übernehmen?',
-    body: 'Anbieter: {provider}<br>Server: {baseUrl}<br>Modell: {model}<br>API-Key endet auf {keyEnding}<br><br>Nur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    body: 'Anbieter: {provider}\nServer: {baseUrl}\nModell: {model}\nAPI-Key endet auf {keyEnding}\n\nNur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    apply: 'Übernehmen',
     applied: 'KI-Konfiguration gespeichert.',
     invalid: 'Dieser Einrichtungs-Link ist beschädigt oder ungültig.',
   },

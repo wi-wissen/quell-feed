@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -169,7 +170,7 @@ function webAppCsp() {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [vue(), devProxy(), devConfigs(), webAppCsp()],
+  plugins: [vue(), tailwindcss(), devProxy(), devConfigs(), webAppCsp()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

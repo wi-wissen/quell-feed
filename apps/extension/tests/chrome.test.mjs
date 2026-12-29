@@ -144,7 +144,7 @@ describe('without a server', () => {
     await panel.getByText('On your reading list').waitFor()
     await panel.getByTitle('Open in the reading view').click()
     await app.frameLocator('iframe').getByText('Please subscribe to read on.').first().waitFor()
-    expect(context.pages().filter(candidate => candidate.url().endsWith('/index.html'))).toHaveLength(1)
+    expect(context.pages().filter(candidate => candidate.url().includes('/index.html'))).toHaveLength(1)
   })
 
   it('summarizes in the panel, and the app has the same summary', async () => {
@@ -170,23 +170,23 @@ describe('without a server', () => {
 
   it('reads feeds in the tab', async () => {
     const app = await openApp()
-    await app.locator('.tab-link', { hasText: 'Feed' }).first().click()
-    await app.locator('#view-feed .list-add').click()
-    await app.locator('[data-name=add-feed] input').fill(`${site.url}/feed`)
-    await app.locator('[data-name=add-feed] input').press('Enter')
+    await app.getByRole('link', { name: 'Feeds', exact: true }).click()
+    await app.locator('a[href="#/add/feed"]').click()
+    await app.locator('input[name=feed]').fill(`${site.url}/feed`)
+    await app.locator('input[name=feed]').press('Enter')
     await app.getByText('Feed story 1').first().waitFor()
   })
 })
 
 describe('with a server', () => {
   async function signIn(app, email) {
-    await app.locator('.tab-link', { hasText: 'Settings' }).click()
-    await app.locator('#view-settings').locator('a[href="/settings/sync/"]').click()
-    await app.locator('#view-settings').locator('a[href="/settings/sync/server/"]').click()
+    await app.getByRole('link', { name: 'Settings', exact: true }).click()
+    await app.locator('a[href="#/settings/sync"]').click()
+    await app.locator('a[href="#/settings/sync/server"]').click()
     await app.locator('.server-form input[type=url]').fill(server.baseUrl)
     await app.locator('.server-form input[type=email]').fill(email)
     await app.locator('.server-form input[type=password]').fill(PASSWORD)
-    await app.locator('[data-name=settings-server]').getByText('Sign in', { exact: true }).click()
+    await app.getByRole('button', { name: 'Sign in', exact: true }).click()
     await app.getByText('Changes go to the server by themselves.').waitFor()
   }
 

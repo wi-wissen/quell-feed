@@ -183,6 +183,7 @@ export default {
 }
 
 .summary__text ul {
+  list-style: disc;
   display: grid;
   gap: 8px;
   margin: 12px 0 0;

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { buildIframeDoc } from '../src/utils/articleParser.js'
 import { applyTheme } from '../src/utils/theme.js'
 
@@ -66,32 +66,18 @@ describe('the reading view CSP lets our own fonts through', () => {
   })
 })
 
-describe('applyTheme tells Framework7 about dark themes', () => {
-  afterEach(() => {
-    document.documentElement.classList.remove('dark')
-  })
-
-  // F7 hardcodes #000/#fff for segmented buttons, sheets and pickers and swaps them
-  // only on a plain `.dark` class (bundle: 4536-4546). It never reads our data-theme,
-  // so without this class those controls stay light in a dark theme.
-  it('sets the .dark class for dark and slate', () => {
-    applyTheme('dark')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-
-    applyTheme('slate')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('removes it again for light and sepia', () => {
-    applyTheme('dark')
-
-    applyTheme('light')
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
-
-    // Sepia is a *light* scheme with a warm background — F7's dark variants would be
-    // wrong there.
-    applyTheme('sepia')
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
+describe('applyTheme tells the browser about dark themes', () => {
+  // Scrollbars, the cursor and the native fields follow it. Sepia is a light scheme.
+  it('sets the colour scheme of the root element', () => {
+    for (const [theme, scheme] of [
+      ['dark', 'dark'],
+      ['light', 'light'],
+      ['slate', 'dark'],
+      ['sepia', 'light'],
+    ]) {
+      applyTheme(theme)
+      expect(document.documentElement.style.getPropertyValue('color-scheme')).toBe(scheme)
+    }
   })
 })
 

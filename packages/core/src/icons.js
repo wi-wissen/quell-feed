@@ -12,12 +12,11 @@ import arrowLeft from '@tabler/icons/outline/arrow-left.svg?raw'
 import bookmark from '@tabler/icons/outline/bookmark.svg?raw'
 import check from '@tabler/icons/outline/check.svg?raw'
 import chevronDown from '@tabler/icons/outline/chevron-down.svg?raw'
-import chevronLeft from '@tabler/icons/outline/chevron-left.svg?raw'
-import circlePlus from '@tabler/icons/outline/circle-plus.svg?raw'
+import chevronRight from '@tabler/icons/outline/chevron-right.svg?raw'
+import circleDot from '@tabler/icons/outline/circle-dot.svg?raw'
 import cloud from '@tabler/icons/outline/cloud.svg?raw'
 import copy from '@tabler/icons/outline/copy.svg?raw'
 import dots from '@tabler/icons/outline/dots.svg?raw'
-import dotsVertical from '@tabler/icons/outline/dots-vertical.svg?raw'
 import externalLink from '@tabler/icons/outline/external-link.svg?raw'
 import eye from '@tabler/icons/outline/eye.svg?raw'
 import eyeOff from '@tabler/icons/outline/eye-off.svg?raw'
@@ -36,7 +35,6 @@ import rss from '@tabler/icons/outline/rss.svg?raw'
 import search from '@tabler/icons/outline/search.svg?raw'
 import server2 from '@tabler/icons/outline/server-2.svg?raw'
 import settings from '@tabler/icons/outline/settings.svg?raw'
-import share from '@tabler/icons/outline/share.svg?raw'
 import share2 from '@tabler/icons/outline/share-2.svg?raw'
 import sparkles from '@tabler/icons/outline/sparkles.svg?raw'
 import tool from '@tabler/icons/outline/tool.svg?raw'
@@ -58,12 +56,11 @@ export const ICONS = {
   bookmark,
   check,
   'chevron-down': chevronDown,
-  'chevron-left': chevronLeft,
-  'circle-plus': circlePlus,
+  'chevron-right': chevronRight,
+  'circle-dot': circleDot,
   cloud,
   copy,
   dots,
-  'dots-vertical': dotsVertical,
   'external-link': externalLink,
   eye,
   'eye-off': eyeOff,
@@ -82,7 +79,6 @@ export const ICONS = {
   search,
   'server-2': server2,
   settings,
-  share,
   'share-2': share2,
   sparkles,
   tool,

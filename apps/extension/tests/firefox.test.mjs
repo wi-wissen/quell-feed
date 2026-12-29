@@ -155,7 +155,7 @@ it('saves with the icon in the address bar and shows the page in the app', async
   await until(
     () =>
       inBrowser(`const front = Services.wm.getMostRecentWindow('navigator:browser')
-        return front.gBrowser.currentURI.spec.endsWith('/index.html')`),
+        return front.gBrowser.currentURI.spec.includes('/index.html')`),
     'the app in front',
   )
   await call('DELETE', '/window')

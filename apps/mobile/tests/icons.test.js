@@ -58,8 +58,8 @@ describe('Icon-Registry', () => {
   })
 
   it('kennt auch die Icons, die aus Bedingungen kommen', () => {
-    // ArticleCard.saveActionIcon und der Archiv-Umschalter in der
-    // ReadingView-Navbar — die Stellen, an denen ein Iconname aus einer
+    // ArticleCard.quickAction und der Archiv-Umschalter der
+    // ReadingView — die Stellen, an denen ein Iconname aus einer
     // Bedingung entsteht statt aus einem statischen Attribut.
     const conditional = ['bookmark', 'bookmark-filled', 'trash', 'archive', 'arrow-back-up']
     for (const name of conditional) {

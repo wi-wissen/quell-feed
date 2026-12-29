@@ -7,6 +7,7 @@ export default {
     hideSecret: 'Hide again',
   },
   nav: {
+    label: 'Main menu',
     feed: 'Feeds',
     saved: 'Saved',
     settings: 'Settings',
@@ -44,11 +45,11 @@ export default {
     title: 'Share',
     copy: 'Copy link',
     copied: 'Link copied.',
-    openInBrowser: 'Open in browser',
+    close: 'Close',
     scanHint: 'Scan with your phone to open the article there.',
   },
   feed: {
-    empty: 'No feeds yet. Tap {plus} to add one.',
+    empty: 'No feeds yet. Add one at the top right.',
     noArticles: 'Nothing new here right now. Pull down to refresh.',
     quelledCount: 'Your AI filter hid {n} article. | Your AI filter hid {n} articles.',
     showQuelled: 'Show',
@@ -493,7 +494,8 @@ export default {
   },
   setupLink: {
     title: 'Apply AI configuration?',
-    body: 'Provider: {provider}<br>Server: {baseUrl}<br>Model: {model}<br>API key ending in {keyEnding}<br><br>Only apply this if you created the code yourself.',
+    body: 'Provider: {provider}\nServer: {baseUrl}\nModel: {model}\nAPI key ending in {keyEnding}\n\nOnly apply this if you created the code yourself.',
+    apply: 'Use it',
     applied: 'AI configuration saved.',
     invalid: 'This setup link is damaged or invalid.',
   },

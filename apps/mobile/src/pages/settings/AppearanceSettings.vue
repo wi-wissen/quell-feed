@@ -1,147 +1,118 @@
 <template>
-  <f7-page name="settings-appearance" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink to-settings />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.sections.appearance.title') }}</f7-nav-title>
-    </f7-navbar>
+  <AppPage beside-list :title="$t('settings.sections.appearance.title')">
+    <SettingsGroup :title="$t('settings.theme')">
+      <div
+        class="grid grid-cols-3 gap-3 pt-2 pb-1 wide:grid-cols-5"
+        role="radiogroup"
+        :aria-label="$t('settings.theme')"
+      >
+        <button
+          v-for="id in ['system', 'light', 'sepia', 'slate', 'dark']"
+          :key="id"
+          type="button"
+          role="radio"
+          :aria-checked="$store.settings.theme === id"
+          class="group text-center text-sm"
+          @click="$store.setTheme(id)"
+        >
+          <span
+            :class="[
+              'mb-1.5 flex h-16 overflow-hidden rounded-2xl border',
+              $store.settings.theme === id && 'outline-2 outline-offset-2 outline-accent',
+            ]"
+            aria-hidden="true"
+          >
+            <span
+              v-for="paper in papersOf(id)"
+              :key="paper"
+              class="grid flex-1 place-items-center text-lg font-semibold"
+              :style="{ background: getThemePalette(paper)['q-bg'], color: getThemePalette(paper)['q-text'] }"
+              >Aa</span
+            >
+          </span>
+          {{ $t(`settings.themeOptions.${id}`) }}
+        </button>
+      </div>
+    </SettingsGroup>
 
-    <f7-block-title>{{ $t('settings.theme') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item
-        v-for="option in themeOptions"
-        :key="option.value"
-        radio
-        name="theme"
-        :value="option.value"
-        :checked="theme === option.value"
-        :title="$t(`settings.themeOptions.${option.value}`)"
-        @change="$store.setTheme(option.value)"
-      ></f7-list-item>
-    </f7-list>
+    <SettingsGroup v-if="$store.systemAccent" :hint="$t('settings.systemColorHint')">
+      <ChoiceRow
+        :title="$t('settings.systemColor')"
+        :model-value="$store.settings.systemColor"
+        @update:model-value="$store.setSystemColor($event)"
+      />
+    </SettingsGroup>
 
-    <template v-if="$store.systemAccent">
-      <f7-list strong inset dividers>
-        <f7-list-item :title="$t('settings.systemColor')">
-          <template #after>
-            <f7-toggle
-              :checked="$store.settings.systemColor"
-              @change="$store.setSystemColor($event.target.checked)"
-            ></f7-toggle>
-          </template>
-        </f7-list-item>
-      </f7-list>
-      <f7-block-footer>{{ $t('settings.systemColorHint') }}</f7-block-footer>
-    </template>
+    <SettingsGroup
+      :title="$t('settings.readingFontSize')"
+      :hint="$t('settings.readingFontSizeHint', { percent: Math.round($store.readingPrefs.fontScale * 100) })"
+    >
+      <SegmentedControl
+        class="mt-2"
+        :label="$t('settings.readingFontSize')"
+        :model-value="$store.readingPrefs.fontScale"
+        :options="sizes"
+        @update:model-value="$store.setReadingFontSize($event)"
+      />
+    </SettingsGroup>
 
-    <!-- Every font renders in itself — a name set in the system font tells you
-         nothing about what you are picking. -->
-    <f7-block-title>{{ $t('settings.readingFont') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item
-        v-for="font in readingFonts"
+    <SettingsGroup :title="$t('settings.readingWidth')">
+      <SegmentedControl
+        class="mt-2"
+        :label="$t('settings.readingWidth')"
+        :model-value="$store.readingPrefs.width"
+        :options="READING_WIDTHS.map(({ id }) => ({ value: id, label: $t(`settings.readingWidths.${id}`) }))"
+        @update:model-value="$store.setReadingWidth($event)"
+      />
+    </SettingsGroup>
+
+    <!-- Every font in itself: a name set in the system font tells nothing. -->
+    <SettingsGroup :title="$t('settings.readingFont')">
+      <ChoiceRow
+        v-for="font in READING_FONTS"
         :key="font.id"
-        radio
         name="reading-font"
-        :value="font.id"
-        :checked="readingFont === font.id"
-        @change="$store.setReadingFont(font.id)"
-      >
-        <template #title>
-          <span :style="fontRowStyle(font)">{{ font.label }}</span>
-        </template>
-      </f7-list-item>
-    </f7-list>
-
-    <f7-block-title>{{ $t('settings.readingFontSize') }}</f7-block-title>
-    <f7-segmented strong class="reading-segmented">
-      <f7-button
-        v-for="step in readingFontScales"
-        :key="step.value"
-        :active="readingFontScale === step.value"
-        :style="{ fontSize: `calc(0.55rem + ${step.value} * 0.6rem)` }"
-        :aria-label="`${step.percent} %`"
-        @click="$store.setReadingFontSize(step.value)"
-      >
-        A
-      </f7-button>
-    </f7-segmented>
-    <f7-block-footer>
-      {{ $t('settings.readingFontSizeHint', { percent: readingFontPercent }) }}
-    </f7-block-footer>
-
-    <f7-block-title>{{ $t('settings.readingWidth') }}</f7-block-title>
-    <f7-segmented strong class="reading-segmented">
-      <f7-button
-        v-for="width in readingWidths"
-        :key="width.id"
-        :active="readingWidth === width.id"
-        @click="$store.setReadingWidth(width.id)"
-      >
-        {{ $t(`settings.readingWidths.${width.id}`) }}
-      </f7-button>
-    </f7-segmented>
-  </f7-page>
+        :title="font.label"
+        :title-style="{
+          fontFamily: font.stack,
+          fontSize: `calc(1rem * ${font.sizeFactor})`,
+          lineHeight: 1.4,
+        }"
+        :model-value="$store.readingPrefs.font === font.id"
+        @update:model-value="$store.setReadingFont(font.id)"
+      />
+    </SettingsGroup>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
 import { READING_FONTS, READING_FONT_SCALES, READING_WIDTHS, injectReadingFonts } from '../../utils/fonts.js'
+import { getThemePalette } from '../../utils/theme.js'
 
 export default {
   name: 'AppearanceSettings',
 
-  mixins: [hidesTabbar],
-
-  data() {
-    return {
-      readingFonts: READING_FONTS,
-      readingFontScales: READING_FONT_SCALES,
-      readingWidths: READING_WIDTHS,
-      themeOptions: [
-        { value: 'system' },
-        { value: 'light' },
-        { value: 'dark' },
-        { value: 'slate' },
-        { value: 'sepia' },
-      ],
-    }
-  },
-
-  computed: {
-    theme() {
-      return this.$store.settings.theme
-    },
-    readingFont() {
-      return this.$store.readingPrefs.font
-    },
-    readingFontScale() {
-      return this.$store.readingPrefs.fontScale
-    },
-    readingFontPercent() {
-      return Math.round(this.readingFontScale * 100)
-    },
-    readingWidth() {
-      return this.$store.readingPrefs.width
-    },
+  created() {
+    this.READING_FONTS = READING_FONTS
+    this.READING_WIDTHS = READING_WIDTHS
+    this.sizes = READING_FONT_SCALES.map(({ value, percent }) => ({
+      value,
+      label: 'A',
+      name: `${percent} %`,
+      style: { fontSize: `calc(0.55rem + ${value} * 0.6rem)`, paddingInline: 0 },
+    }))
   },
 
   mounted() {
-    // Puts every reading font's @font-face into the app document so the list can
-    // render each name in its own typeface. Idempotent, local, no network.
+    // The fonts are only known inside the reading view otherwise. Local, no network.
     injectReadingFonts()
   },
 
   methods: {
-    // Playwrite is small-bodied, OpenDyslexic is oversized — without the per-font
-    // factor the list would be a row of unreadable extremes.
-    fontRowStyle(font) {
-      return {
-        fontFamily: font.stack,
-        fontSize: `calc(1rem * ${font.sizeFactor})`,
-        lineHeight: 1.4,
-      }
+    getThemePalette,
+    /** "Like the system" is one of two. */
+    papersOf(id) {
+      return id === 'system' ? ['light', 'dark'] : [id]
     },
   },
 }

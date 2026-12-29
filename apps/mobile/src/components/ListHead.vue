@@ -1,0 +1,94 @@
+<!--
+  The top of a list: its name, the search, adding something. All in one line. On a phone the
+  search field takes that line over while it is open.
+-->
+<template>
+  <div class="mx-auto flex h-16 w-full max-w-3xl items-center gap-1 pr-3 pl-5 wide:h-20 wide:gap-2 wide:px-5">
+    <h1
+      v-if="layout.wide || !isSearching"
+      class="mr-auto truncate text-2xl font-bold tracking-tight wide:text-3xl"
+    >
+      {{ title }}
+    </h1>
+    <label
+      v-if="layout.wide || isSearching"
+      class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-4 wide:max-w-64 focus-within:outline-2 focus-within:outline-accent"
+    >
+      <AppIcon name="search" class="text-xl text-muted" />
+      <input
+        ref="input"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        class="h-full min-w-0 flex-1 outline-none placeholder:text-muted"
+        :value="query"
+        :placeholder="placeholder"
+        :aria-label="placeholder"
+        @input="$emit('update:query', $event.target.value)"
+        @keydown.enter="$event.target.blur()"
+        @keydown.esc="closeSearch"
+      />
+    </label>
+    <IconButton
+      v-if="!layout.wide && !isSearching"
+      icon="search"
+      :label="$t('list.search')"
+      @click="openSearch"
+    />
+    <IconButton
+      v-if="isSearching && (query || !layout.wide)"
+      icon="x"
+      :label="$t('list.clearSearch')"
+      @click="closeSearch"
+    />
+    <slot></slot>
+    <RouterLink
+      :to="addPath"
+      class="ml-1 flex h-10 flex-none items-center gap-1.5 rounded-full bg-fill px-2.5 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 wide:pr-4.5"
+      :title="$t('add.title')"
+    >
+      <AppIcon name="plus" class="text-xl" />
+      <span class="sr-only text-[0.9375rem] wide:not-sr-only">{{ $t('add.title') }}</span>
+    </RouterLink>
+  </div>
+</template>
+
+<script>
+import { layout } from '../utils/layout.js'
+
+export default {
+  name: 'ListHead',
+
+  props: {
+    title: { type: String, required: true },
+    query: { type: String, default: '' },
+    placeholder: { type: String, required: true },
+    addPath: { type: String, required: true },
+  },
+
+  emits: ['update:query'],
+
+  data() {
+    return { layout, isOpen: false }
+  },
+
+  computed: {
+    isSearching() {
+      return this.isOpen || Boolean(this.query)
+    },
+  },
+
+  methods: {
+    async openSearch() {
+      this.isOpen = true
+      await this.$nextTick()
+      this.$refs.input.focus()
+    },
+    /** With its text: a filter nobody sees would hide articles. */
+    closeSearch() {
+      this.isOpen = false
+      this.$emit('update:query', '')
+    },
+  },
+}
+</script>

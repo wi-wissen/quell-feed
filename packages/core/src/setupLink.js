@@ -76,9 +76,8 @@ export function parseSetupLink(url) {
 
   if (!KNOWN_PROVIDERS.includes(provider)) throw new Error('invalid_setup_link')
   if (!apiKey) throw new Error('invalid_setup_link')
-  // These strings end up inside a Framework7 dialog, and F7 dialogs render HTML — so the
-  // charsets are restricted to what the values legitimately need, and the dialog escapes
-  // them again on top (defence in depth, not either-or).
+  // Someone else may have written the link: the charsets are restricted to what the values
+  // legitimately need, although the dialog shows them as plain text.
   if (!/^[\w./:@-]*$/.test(model) || model.length > 120) throw new Error('invalid_setup_link')
   // A preset provider carries its own base URL; only `custom` needs one, and it must be
   // something a fetch can actually talk to.
@@ -101,26 +100,17 @@ export function parseSetupLink(url) {
  * What the confirmation dialog shows. The key is masked down to its last four
  * characters — enough to recognise, useless to steal from a screenshot. A key of four
  * characters or fewer is shown whole: it is no real secret, and "ends in …" with
- * nothing after the dots reads like a rendering bug. Everything is HTML-escaped here
- * because Framework7 dialogs render their text as HTML.
+ * nothing after the dots reads like a rendering bug.
  */
 export function describeSetupConfig(ai) {
   const provider = AI_PROVIDERS.find(p => p.id === ai.provider)
   const key = ai.apiKey || ''
   return {
-    provider: escapeHtml(provider?.label || ai.provider),
+    provider: provider?.label || ai.provider,
     // For `custom` this is the whole point of the dialog: the user must SEE where their
     // article texts would be sent before agreeing.
-    baseUrl: escapeHtml(ai.baseUrl || provider?.baseUrl || ''),
-    model: escapeHtml(ai.model),
-    keyEnding: `…${escapeHtml(key.slice(-4))}`,
+    baseUrl: ai.baseUrl || provider?.baseUrl || '',
+    model: ai.model,
+    keyEnding: `…${key.slice(-4)}`,
   }
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 }

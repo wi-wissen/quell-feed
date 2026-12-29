@@ -1,115 +1,54 @@
 <template>
-  <f7-page name="settings-data" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink to-settings />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.sections.data.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <!-- Feeds -->
-    <f7-block-title>OPML · {{ $t('settings.feeds') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item class="settings-action-item" :title="$t('settings.importOpml')" @click="importOpml">
-        <template #media>
-          <AppIcon name="file-import" />
-        </template>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
+  <AppPage beside-list :title="$t('settings.sections.data.title')">
+    <SettingsGroup :title="`OPML · ${$t('settings.feeds')}`">
+      <SettingsRow icon="file-import" :title="$t('settings.importOpml')" @click="importOpml" />
+      <SettingsRow
+        icon="file-export"
         :title="$t('settings.exportOpml')"
-        :footer="feedCount === 0 ? $t('settings.noFeeds') : $t('settings.feedCount', { n: feedCount })"
+        :text="feedCount === 0 ? $t('settings.noFeeds') : $t('settings.feedCount', { n: feedCount })"
         @click="exportOpmlFile"
-      >
-        <template #media>
-          <AppIcon name="file-export" />
-        </template>
-      </f7-list-item>
-    </f7-list>
+      />
+    </SettingsGroup>
 
-    <!-- Reading list -->
-    <f7-block-title>{{ $t('settings.bookmarks') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item
-        class="settings-action-item"
-        :title="$t('settings.importBookmarks')"
-        @click="importBookmarks"
-      >
-        <template #media>
-          <AppIcon name="file-import" />
-        </template>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
+    <SettingsGroup :title="$t('settings.bookmarks')">
+      <SettingsRow icon="file-import" :title="$t('settings.importBookmarks')" @click="importBookmarks" />
+      <SettingsRow
+        icon="file-export"
         :title="$t('settings.exportBookmarks')"
-        :footer="
+        :text="
           savedCount === 0 ? $t('settings.noBookmarks') : $t('settings.bookmarkCount', { n: savedCount })
         "
         @click="exportBookmarksFile"
-      >
-        <template #media>
-          <AppIcon name="file-export" />
-        </template>
-      </f7-list-item>
-    </f7-list>
+      />
+    </SettingsGroup>
 
     <!-- Archive — the same bookmark format, its own file: a round trip restores
          each article onto the shelf it came from. -->
-    <f7-block-title>{{ $t('list.archive') }}</f7-block-title>
-    <f7-list strong inset dividers>
-      <f7-list-item class="settings-action-item" :title="$t('settings.importArchive')" @click="importArchive">
-        <template #media>
-          <AppIcon name="file-import" />
-        </template>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
+    <SettingsGroup :title="$t('list.archive')" :hint="$t('settings.bookmarksHint')">
+      <SettingsRow icon="file-import" :title="$t('settings.importArchive')" @click="importArchive" />
+      <SettingsRow
+        icon="file-export"
         :title="$t('settings.exportArchive')"
-        :footer="
+        :text="
           archiveCount === 0 ? $t('settings.noArchive') : $t('settings.archiveCount', { n: archiveCount })
         "
         @click="exportArchiveFile"
-      >
-        <template #media>
-          <AppIcon name="file-export" />
-        </template>
-      </f7-list-item>
-    </f7-list>
-    <f7-block-footer>{{ $t('settings.bookmarksHint') }}</f7-block-footer>
+      />
+    </SettingsGroup>
 
-    <input
-      ref="opmlInput"
-      type="file"
-      accept=".opml,application/xml,text/xml"
-      style="display: none"
-      @change="onOpmlFile"
-    />
-    <input
-      ref="bookmarksInput"
-      type="file"
-      accept=".html,.htm,text/html"
-      style="display: none"
-      @change="onBookmarksFile"
-    />
-    <input
-      ref="archiveInput"
-      type="file"
-      accept=".html,.htm,text/html"
-      style="display: none"
-      @change="onArchiveFile"
-    />
-  </f7-page>
+    <input ref="opmlInput" type="file" accept=".opml,application/xml,text/xml" hidden @change="onOpmlFile" />
+    <input ref="bookmarksInput" type="file" accept=".html,.htm,text/html" hidden @change="onBookmarksFile" />
+    <input ref="archiveInput" type="file" accept=".html,.htm,text/html" hidden @change="onArchiveFile" />
+  </AppPage>
 </template>
 
 <script>
 import { Share } from '@capacitor/share'
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { showToast } from '../../utils/ui.js'
 import { exportOpml, parseOpml } from '@quell-feed/core/opml.js'
 
 export default {
   name: 'DataSettings',
-
-  mixins: [hidesTabbar],
 
   computed: {
     feedCount() {
@@ -202,7 +141,7 @@ export default {
       }
     },
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 2500 })
+      showToast(text, { timeout: 2500 })
     },
   },
 }

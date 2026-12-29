@@ -1,70 +1,56 @@
 <template>
-  <f7-page name="add-link" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('addLink.title') }}</f7-nav-title>
-    </f7-navbar>
+  <form class="mt-4" @submit.prevent="save">
+    <FormField
+      :model-value="text"
+      :label="$t('addLink.label')"
+      :placeholder="$t('addLink.placeholder')"
+      :lines="4"
+      name="links"
+      inputmode="url"
+      autocomplete="off"
+      spellcheck="false"
+      :disabled="loading"
+      @update:model-value="onInput"
+      @keydown.enter="onEnter"
+    />
+    <p v-if="errorMsg" class="text-sm text-danger" role="alert">{{ errorMsg }}</p>
+    <p v-else class="text-sm text-muted">{{ $t('addLink.hint') }}</p>
 
-    <f7-list strong inset>
-      <f7-list-input
-        type="textarea"
-        class="link-input"
-        resizable
-        :label="$t('addLink.label')"
-        :placeholder="$t('addLink.placeholder')"
-        :value="text"
-        inputmode="url"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        :disabled="loading"
-        @input="onInput"
-        @keydown.enter="onEnter"
-      ></f7-list-input>
-    </f7-list>
-
-    <f7-block-footer v-if="errorMsg" class="form-error" role="alert">{{ errorMsg }}</f7-block-footer>
-    <f7-block-footer v-else>{{ $t('addLink.hint') }}</f7-block-footer>
-
-    <f7-block class="form-actions">
-      <f7-button fill large :disabled="!text.trim() || loading" @click="save">
-        <template v-if="loading && links.length > 1">
-          {{ $t('addLink.progress', { done, total: links.length }) }}
-        </template>
-        <f7-preloader v-else-if="loading" color="white" size="20"></f7-preloader>
-        <template v-else>{{
-          links.length > 1 ? $t('addLink.addMany', { n: links.length }) : $t('addLink.add')
-        }}</template>
-      </f7-button>
-      <f7-button v-if="failed.length && !loading" tonal large @click="saveAnyway">
-        {{ $t('addLink.addAnyway') }}
-      </f7-button>
-    </f7-block>
-
-    <f7-progressbar v-if="loading && links.length > 1" :progress="(done / links.length) * 100" />
-  </f7-page>
+    <div class="mt-6 grid gap-2">
+      <AppButton
+        type="submit"
+        look="fill"
+        :disabled="!text.trim() || loading"
+        :busy="loading && links.length < 2"
+      >
+        <template v-if="loading">{{ $t('addLink.progress', { done, total: links.length }) }}</template>
+        <template v-else-if="links.length > 1">{{ $t('addLink.addMany', { n: links.length }) }}</template>
+        <template v-else>{{ $t('addLink.add') }}</template>
+      </AppButton>
+      <AppButton v-if="failed.length && !loading" @click="saveAnyway">{{
+        $t('addLink.addAnyway')
+      }}</AppButton>
+    </div>
+    <progress
+      v-if="loading && links.length > 1"
+      class="mt-4 h-1 w-full accent-accent"
+      :value="done"
+      :max="links.length"
+    ></progress>
+  </form>
 </template>
 
 <script>
 import { extractLinks } from '@quell-feed/core/links.js'
 import { mapSettledWithLimit } from '@quell-feed/core/concurrency.js'
 import { askForWebAccess } from '../utils/target.js'
-import { hidesTabbar } from '../utils/tabbar.js'
+import { showToast } from '../utils/ui.js'
+import { goBack } from '../router.js'
 
 const AT_ONCE = 4
 
 export default {
-  name: 'AddLinkPage',
-
-  mixins: [hidesTabbar],
-
-  props: {
-    f7router: Object,
-    f7route: Object,
-  },
+  name: 'AddLinks',
 
   data() {
     return {
@@ -84,8 +70,8 @@ export default {
   },
 
   methods: {
-    onInput(event) {
-      this.text = event.target.value
+    onInput(text) {
+      this.text = text
       this.errorMsg = null
       this.failed = []
     },
@@ -158,8 +144,8 @@ export default {
     },
 
     leave(text) {
-      this.$f7.toast.show({ text, closeTimeout: 2500 })
-      this.f7router.back()
+      showToast(text)
+      goBack()
     },
   },
 }
