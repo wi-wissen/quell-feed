@@ -137,7 +137,7 @@ export default {
   },
   settings: {
     title: 'Einstellungen',
-    tagline: 'Deine Quellen. Deine Ruhe.',
+    tagline: 'Das ist eine gute Quelle.',
     sections: {
       appearance: { title: 'Darstellung', subtitle: 'Farbschema, Schrift, Größe, Lesebreite' },
       feeds: { title: 'Feeds', subtitle: 'Abonnierte Feeds verwalten' },
