@@ -4,7 +4,7 @@
 use trailbase_wasm::http::{HttpError, Request, Response, StatusCode};
 use url::Url;
 use wstd::future::FutureExt;
-use wstd::http::{Body, Client, Request as Outgoing, Response as Incoming};
+use wstd::http::{Body, Client, Request as Outgoing};
 use wstd::time::Duration;
 
 use crate::settings::Settings;
@@ -13,7 +13,6 @@ use crate::{access, fail, guard, internal};
 const MAX_REDIRECTS: usize = 5;
 const MAX_PAGE: usize = 8 * 1024 * 1024;
 const TIMEOUT_SECS: u64 = 20;
-const MAX_ATTEMPTS: usize = 3;
 
 pub async fn page(req: Request) -> Result<Response, HttpError> {
   access::admitted(&req).await?;
@@ -28,7 +27,20 @@ pub async fn page(req: Request) -> Result<Response, HttpError> {
       return Err(fail(StatusCode::FORBIDDEN, "blocked_address"));
     }
 
-    let answer = ask(&url, &req).await?;
+    let mut outgoing = Outgoing::get(url.as_str())
+      .header("user-agent", "Mozilla/5.0 (compatible; QuellFeed/1.0; +https://quellfeed.de)");
+    for name in ["accept", "accept-language"] {
+      if let Some(value) = req.header(name) {
+        outgoing = outgoing.header(name, value);
+      }
+    }
+    let outgoing = outgoing.body(nothing()).map_err(|_| fail(StatusCode::BAD_REQUEST, "invalid_url"))?;
+    let answer = Client::new()
+      .send(outgoing)
+      .timeout(Duration::from_secs(TIMEOUT_SECS))
+      .await
+      .map_err(|_| fail(StatusCode::GATEWAY_TIMEOUT, "timeout"))?
+      .map_err(|_| fail(StatusCode::BAD_GATEWAY, "unreachable"))?;
 
     let header = |name: &str| answer.headers().get(name).and_then(|v| v.to_str().ok()).map(String::from);
     if answer.status().is_redirection()
@@ -64,29 +76,11 @@ pub async fn page(req: Request) -> Result<Response, HttpError> {
   Err(fail(StatusCode::BAD_GATEWAY, "too_many_redirects"))
 }
 
-/// Asks a website for one address. A connection can break before the answer arrives, now and then
-/// even when nothing is wrong with the website. Reading twice does no harm, so ask again, as
-/// browsers do. A website that is merely slow is not asked again.
-async fn ask(url: &Url, req: &Request) -> Result<Incoming<Body>, HttpError> {
-  for _ in 0..MAX_ATTEMPTS {
-    let mut outgoing = Outgoing::get(url.as_str())
-      .header("user-agent", "Mozilla/5.0 (compatible; QuellFeed/1.0; +https://quellfeed.de)");
-    for name in ["accept", "accept-language"] {
-      if let Some(value) = req.header(name) {
-        outgoing = outgoing.header(name, value);
-      }
-    }
-    let outgoing = outgoing.body(()).map_err(|_| fail(StatusCode::BAD_REQUEST, "invalid_url"))?;
-    let answer = Client::new()
-      .send(outgoing)
-      .timeout(Duration::from_secs(TIMEOUT_SECS))
-      .await
-      .map_err(|_| fail(StatusCode::GATEWAY_TIMEOUT, "timeout"))?;
-    if let Ok(answer) = answer {
-      return Ok(answer);
-    }
-  }
-  Err(fail(StatusCode::BAD_GATEWAY, "unreachable"))
+/// The body of a request without a body. `()` would do, but wstd then still writes zero bytes. On
+/// a busy machine the request is already through by then, and the write fails with "connection
+/// reset" although the answer is on its way.
+fn nothing() -> Body {
+  Body::from_http_body(Body::empty().into_boxed_body())
 }
 
 async fn read(body: Body) -> Result<Vec<u8>, HttpError> {

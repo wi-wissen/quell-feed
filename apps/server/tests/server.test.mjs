@@ -44,7 +44,6 @@ describe('an open server', () => {
   let anna
   let ben
   const asked = []
-  let hiccups = 0
 
   beforeAll(async () => {
     provider = await startSite(async (req, res) => {
@@ -64,8 +63,6 @@ describe('an open server', () => {
       res.end('data: [DONE]\n\n')
     })
     site = await startSite((req, res) => {
-      if (req.url === '/broken') return req.socket.destroy()
-      if (req.url === '/hiccup' && !hiccups++) return req.socket.destroy()
       if (req.url === '/moved') return res.writeHead(302, { location: '/page' }).end()
       if (req.url === '/loop') return res.writeHead(302, { location: '/loop' }).end()
       if (req.url === '/image') return res.writeHead(200, { 'content-type': 'image/png' }).end('x')
@@ -306,18 +303,14 @@ describe('an open server', () => {
     expect(page.status).toBe(200)
     expect(page.data).toContain('Größe')
     expect(page.data).toContain('"accept":"text/html"')
+    // Some websites turn down a GET that announces a body.
+    expect(page.data.toLowerCase()).not.toMatch(/transfer-encoding|content-length/)
     // Who asked stays here.
     expect(page.data.toLowerCase()).not.toMatch(/authorization|bearer|cookie/)
     expect((await anna.fetchPage(`${site.url}/gone`)).status).toBe(410)
     for (const path of ['/loop', '/huge'])
       expect(await code(anna.fetchPage(site.url + path))).toBe('server_error')
     expect(await code(anna.fetchPage(`${site.url}/image`))).toBe('request_failed')
-  })
-
-  it('asks again when the connection to a website breaks', async () => {
-    expect((await anna.fetchPage(`${site.url}/hiccup`)).status).toBe(200)
-    expect(hiccups).toBe(2)
-    expect(await code(anna.fetchPage(`${site.url}/broken`))).toBe('server_error')
   })
 
   it('hands out fetched pages so that they cannot run as ours', async () => {
