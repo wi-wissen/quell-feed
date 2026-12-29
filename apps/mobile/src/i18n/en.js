@@ -94,7 +94,7 @@ export default {
     summaryCopy: 'Copy summary',
     summaryAgain: 'Summarize again',
     openInBrowser: 'Open in browser',
-    speak: 'Read aloud',
+    speak: 'Listen',
     speakStop: 'Stop reading',
     speaking: 'Reading aloud… ({done}/{total})',
     player: {

@@ -4,7 +4,7 @@
 use trailbase_wasm::http::{HttpError, Request, Response, StatusCode};
 use url::Url;
 use wstd::future::FutureExt;
-use wstd::http::{Client, Request as Outgoing};
+use wstd::http::{Body, Client, Request as Outgoing};
 use wstd::time::Duration;
 
 use crate::settings::Settings;
@@ -34,7 +34,7 @@ pub async fn page(req: Request) -> Result<Response, HttpError> {
         outgoing = outgoing.header(name, value);
       }
     }
-    let outgoing = outgoing.body(()).map_err(|_| fail(StatusCode::BAD_REQUEST, "invalid_url"))?;
+    let outgoing = outgoing.body(nothing()).map_err(|_| fail(StatusCode::BAD_REQUEST, "invalid_url"))?;
     let answer = Client::new()
       .send(outgoing)
       .timeout(Duration::from_secs(TIMEOUT_SECS))
@@ -76,7 +76,14 @@ pub async fn page(req: Request) -> Result<Response, HttpError> {
   Err(fail(StatusCode::BAD_GATEWAY, "too_many_redirects"))
 }
 
-async fn read(body: wstd::http::Body) -> Result<Vec<u8>, HttpError> {
+/// The body of a request without a body. `()` would do, but wstd then still writes zero bytes. On
+/// a busy machine the request is already through by then, and the write fails with "connection
+/// reset" although the answer is on its way.
+fn nothing() -> Body {
+  Body::from_http_body(Body::empty().into_boxed_body())
+}
+
+async fn read(body: Body) -> Result<Vec<u8>, HttpError> {
   use wstd::http::BodyExt;
   let mut body = body.into_boxed_body();
   let mut page = Vec::new();

@@ -303,6 +303,8 @@ describe('an open server', () => {
     expect(page.status).toBe(200)
     expect(page.data).toContain('Größe')
     expect(page.data).toContain('"accept":"text/html"')
+    // Some websites turn down a GET that announces a body.
+    expect(page.data.toLowerCase()).not.toMatch(/transfer-encoding|content-length/)
     // Who asked stays here.
     expect(page.data.toLowerCase()).not.toMatch(/authorization|bearer|cookie/)
     expect((await anna.fetchPage(`${site.url}/gone`)).status).toBe(410)
