@@ -1,88 +1,91 @@
 <template>
-  <f7-page name="feed" class="article-list" :ptr="!isOffline" @ptr:refresh="onPullRefresh">
-    <f7-navbar v-if="!material" class="root-navbar" inner-class="navbar-inner-left-title">
-      <f7-nav-title>{{ $t('nav.feed') }}</f7-nav-title>
-      <f7-nav-right>
-        <AddButton tab="feed" :f7router="f7router" />
-      </f7-nav-right>
-    </f7-navbar>
-
-    <div class="list-head">
-      <ListSearch v-model="query" :placeholder="$t('list.searchFeeds')" />
-      <div v-if="$store.feeds.length > 1" class="list-chips" role="group" :aria-label="$t('nav.feed')">
-        <button type="button" :aria-pressed="activeFeedId === null" @click="feedId = null">
-          {{ $t('list.all') }}
-        </button>
-        <button
-          v-for="feed in $store.feeds"
-          :key="feed.id"
-          type="button"
-          :aria-pressed="activeFeedId === feed.id"
-          @click="feedId = feed.id"
+  <AppPage is-root is-bare width="max-w-3xl" :refresh="refresh">
+    <template #head>
+      <ListHead
+        v-model:query="query"
+        :title="$t('nav.feed')"
+        :placeholder="$t('list.searchFeeds')"
+        add-path="/add/feed"
+      >
+        <!-- Nobody pulls down with a mouse. -->
+        <IconButton
+          v-if="layout.wide"
+          :label="$t('refresh.now')"
+          :disabled="$store.refreshing"
+          @click="refresh"
         >
-          {{ feed.title }}
-        </button>
-      </div>
+          <AppSpinner v-if="$store.refreshing" />
+          <AppIcon v-else name="refresh" :label="$t('refresh.now')" />
+        </IconButton>
+      </ListHead>
+    </template>
+
+    <div
+      v-if="$store.feeds.length > 1"
+      class="mb-1 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] wide:flex-wrap"
+      role="group"
+      :aria-label="$t('nav.feed')"
+    >
+      <button
+        v-for="feed in [{ id: null, title: $t('list.all') }, ...$store.feeds]"
+        :key="feed.id"
+        type="button"
+        :aria-pressed="activeFeedId === feed.id"
+        :class="[
+          'h-9 flex-none rounded-full px-4 text-[0.9375rem]',
+          activeFeedId === feed.id ? 'bg-fill font-semibold text-on-fill' : 'bg-surface text-muted',
+        ]"
+        @click="feedId = feed.id"
+      >
+        {{ feed.title }}
+      </button>
     </div>
 
-    <div v-if="articles.length === 0 && !$store.refreshing" class="empty-state">
-      <div class="empty-state__icon">
-        <AppIcon :name="$store.feeds.length ? 'newspaper-outline' : 'logo-rss'" size="xl" />
-      </div>
-      <p class="empty-state__text">{{ emptyText }}</p>
-    </div>
-
-    <f7-list v-else media-list no-hairlines class="no-margin-top">
+    <EmptyState
+      v-if="articles.length === 0 && !$store.refreshing"
+      :icon="$store.feeds.length ? 'news' : 'rss'"
+      :text="emptyText"
+    />
+    <div v-else class="divide-y">
       <ArticleCard
         v-for="article in articles"
         :key="article.id"
         :article="article"
         :source-label="$store.getSourceLabel(article)"
         :quelled="Boolean(article.isQuelled)"
-        @tap="openArticle"
-        @toggle-save="toggleSave"
-        @toggle-read="toggleRead"
-        @remove="removeArticle"
-        @unquell="unquellArticle"
       />
-    </f7-list>
+    </div>
 
     <!-- The filter hides articles, so the list says that it did — and lets you look. -->
-    <p v-if="$store.quelledCount > 0" class="quelled-note">
+    <p v-if="$store.quelledCount > 0" class="p-6 text-center text-sm text-muted">
       {{ $t('feed.quelledCount', $store.quelledCount) }}
-      <button type="button" @click="$store.setShowQuelled(!$store.settings.showQuelled)">
+      <button
+        type="button"
+        class="px-2 py-3 font-semibold text-accent"
+        @click="$store.setShowQuelled(!$store.settings.showQuelled)"
+      >
         {{ $t($store.settings.showQuelled ? 'feed.hideQuelled' : 'feed.showQuelled') }}
       </button>
     </p>
-
-    <template #fixed>
-      <AddButton v-if="material" fab tab="feed" :f7router="f7router" />
-    </template>
-  </f7-page>
+  </AppPage>
 </template>
 
 <script>
-import { f7 } from 'framework7-vue'
 import ArticleCard from '../components/ArticleCard.vue'
-import AddButton from '../components/AddButton.vue'
-import ListSearch from '../components/ListSearch.vue'
-import { isMaterial } from '../utils/platform.js'
+import EmptyState from '../components/EmptyState.vue'
+import ListHead from '../components/ListHead.vue'
+import { layout } from '../utils/layout.js'
 import { matchesQuery } from '../utils/listSearch.js'
+import { showToast } from '../utils/ui.js'
 
 export default {
   name: 'FeedPage',
 
-  components: { ArticleCard, AddButton, ListSearch },
-
-  props: {
-    f7router: Object,
-    f7route: Object,
-  },
+  components: { ArticleCard, EmptyState, ListHead },
 
   data() {
     return {
-      isOffline: !navigator.onLine,
-      material: isMaterial(),
+      layout,
       query: '',
       // The feed the list is narrowed to; null shows all of them.
       feedId: null,
@@ -103,56 +106,21 @@ export default {
     },
     emptyText() {
       if (this.query) return this.$t('list.noResults')
-      if (this.$store.feeds.length) return this.$t('feed.noArticles')
-      return this.$t('feed.empty', { plus: '+' })
+      return this.$t(this.$store.feeds.length ? 'feed.noArticles' : 'feed.empty')
     },
   },
 
-  mounted() {
-    window.addEventListener('online', this.updateOnlineStatus)
-    window.addEventListener('offline', this.updateOnlineStatus)
-  },
-
-  beforeUnmount() {
-    window.removeEventListener('online', this.updateOnlineStatus)
-    window.removeEventListener('offline', this.updateOnlineStatus)
-  },
-
   methods: {
-    async onPullRefresh(done) {
-      if (this.isOffline) {
-        f7.toast.show({ text: this.$t('refresh.offline'), closeTimeout: 2000 })
-        done()
+    async refresh() {
+      if (!navigator.onLine) {
+        showToast(this.$t('refresh.offline'))
         return
       }
       try {
         await this.$store.refreshAll()
       } catch {
-        f7.toast.show({ text: this.$t('refresh.error'), closeTimeout: 2000 })
-      } finally {
-        done()
+        showToast(this.$t('refresh.error'))
       }
-    },
-    openArticle(article) {
-      this.f7router.navigate('/article/', { props: { articleId: article.id } })
-    },
-    async toggleSave(articleId) {
-      await this.$store.toggleSave(articleId)
-    },
-    async toggleRead(articleId) {
-      const article = this.$store.getArticleById(articleId)
-      if (!article) return
-      if (article.isRead) await this.$store.markUnread(articleId)
-      else await this.$store.markRead(articleId)
-    },
-    async removeArticle(articleId) {
-      await this.$store.removeArticle(articleId)
-    },
-    async unquellArticle(articleId) {
-      await this.$store.unquellArticle(articleId)
-    },
-    updateOnlineStatus() {
-      this.isOffline = !navigator.onLine
     },
   },
 }

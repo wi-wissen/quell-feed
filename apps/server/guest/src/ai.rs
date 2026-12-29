@@ -52,7 +52,12 @@ pub async fn relay(mut req: Request) -> Result<Response, HttpError> {
   if base.contains("openrouter.ai") {
     body["reasoning"] = json!({ "effort": "none" });
   } else if base.contains("api.openai.com") {
-    body["reasoning_effort"] = json!("minimal");
+    body["reasoning_effort"] = json!("none");
+    body["max_completion_tokens"] = body["max_tokens"].take();
+    if let Some(fields) = body.as_object_mut() {
+      fields.remove("max_tokens");
+      fields.remove("temperature");
+    }
   }
 
   let outgoing = Outgoing::post(format!("{base}/chat/completions"))

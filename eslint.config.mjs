@@ -26,13 +26,13 @@ export default [
       globals: { ...globals.browser, __APP_VERSION__: 'readonly' },
     },
     rules: {
-      // Framework7 page components are named by the router, not by a component name.
+      // Vue's rule against clashing with HTML elements; `App` is the one short name here.
       'vue/multi-word-component-names': 'off',
       // AppIcon renders inline SVG markup from our own bundle — never foreign data.
       'vue/no-v-html': 'off',
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
-      // Framework7 always injects f7router/f7route into page components.
+      // A prop without a default is one that may be missing.
       'vue/require-default-prop': 'off',
       // Deliberate: the sync and AI modules rethrow a bare error code and DROP the
       // transport error, whose message may echo the request — API key included.

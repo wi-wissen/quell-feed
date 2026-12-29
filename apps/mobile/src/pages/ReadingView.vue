@@ -1,188 +1,176 @@
 <template>
-  <f7-page
-    name="article"
-    class="reading-page"
-    :ptr="!isOffline"
-    hide-navbar-on-scroll
-    @page:beforein="onPageIn"
-    @page:beforeout="onPageOut"
-    @ptr:refresh="onPullRefresh"
-  >
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <!-- What belongs to the page sits up here, what you do with the article sits at the
-           bottom, in reach of the thumb. -->
-      <f7-nav-right>
-        <f7-link v-if="article" class="nav-icon-link" @click="displayOpened = true">
-          <AppIcon name="text-outline" :label="$t('settings.appearance')" />
-        </f7-link>
-        <f7-link v-if="article" class="nav-icon-link" @click="shareArticle">
-          <AppIcon :name="material ? 'share-social-outline' : 'share-outline'" :label="$t('article.share')" />
-        </f7-link>
-        <f7-link v-if="article" class="nav-icon-link" @click="openMoreMenu">
-          <AppIcon
-            :name="material ? 'ellipsis-vertical-outline' : 'ellipsis-horizontal-outline'"
-            :label="$t('article.more')"
-          />
-        </f7-link>
-      </f7-nav-right>
-    </f7-navbar>
+  <AppPage ref="page" hides-head :refresh="isOffline ? null : refresh" is-bare width="">
+    <!-- What belongs to the page sits up here, what you do with the article sits at the
+         bottom, in reach of the thumb. With a mouse there is no thumb to reach for: in a wide
+         window everything is up here, and nothing floats over the text. -->
+    <template #actions>
+      <template v-if="layout.wide && isShown">
+        <AppButton class="mr-1 min-h-10" @click="onPrimaryAction">
+          <AppIcon :name="primaryActionIcon" class="text-xl" />
+          {{ primaryActionLabel }}
+        </AppButton>
+        <IconButton
+          v-if="speechAvailable"
+          icon="headphones"
+          :label="$t('article.speak')"
+          @click="openSpeech"
+        />
+        <IconButton v-if="translateInToolbar" :label="translateLabel" @click="toggleTranslation">
+          <AppSpinner v-if="translating" />
+          <AppIcon v-else name="language" :class="showTranslation && 'text-accent'" :label="translateLabel" />
+        </IconButton>
+      </template>
+      <template v-if="article">
+        <IconButton icon="letter-case" :label="$t('settings.appearance')" @click="openDisplay" />
+        <IconButton icon="share-2" :label="$t('article.share')" @click="shareArticle" />
+        <IconButton icon="dots" :label="$t('article.more')" @click="openMoreMenu" />
+      </template>
+    </template>
 
-    <div v-if="loading" class="empty-state">
-      <f7-preloader></f7-preloader>
-      <p class="empty-state__text">{{ loadingLabel }}</p>
-      <p class="empty-state__text empty-state__text--subtle">{{ loadingHint }}</p>
-    </div>
+    <EmptyState v-if="loading" :text="loadingLabel" :hint="loadingHint">
+      <AppSpinner class="size-8 text-muted" />
+    </EmptyState>
 
-    <div v-else-if="error" class="empty-state">
-      <div class="empty-state__icon">
-        <AppIcon name="alert-circle-outline" size="xl" />
-      </div>
-      <p class="empty-state__text">{{ $t('article.loadError') }}</p>
-      <f7-button :href="article && article.url" external>
-        {{ $t('article.openInBrowser') }}
-      </f7-button>
-    </div>
+    <EmptyState v-else-if="error" icon="alert-circle" :text="$t('article.loadError')">
+      <a
+        v-if="article"
+        :href="article.url"
+        target="_blank"
+        rel="noopener"
+        class="mt-2 rounded-xl bg-surface px-5 py-3 font-semibold"
+        >{{ $t('article.openInBrowser') }}</a
+      >
+    </EmptyState>
 
-    <template v-else-if="iframeDoc">
-      <header class="reading-header" :style="readingHeaderStyle">
-        <p class="reading-header__meta">
+    <article v-else-if="iframeDoc && article" class="pb-16">
+      <!-- The width is that of the line, as in the frame below: one left edge for both. -->
+      <header class="is-readable mx-auto box-content px-5 pt-3 pb-4 wide:pt-8" :style="readingHeaderStyle">
+        <p class="mb-2.5 font-sans text-sm text-muted">
           {{ $store.getSourceLabel(article)
           }}<template v-if="minutes"> · {{ $t('article.minutes', { n: minutes }) }}</template>
         </p>
-        <h1 v-if="showsTitle" class="reading-header__title">
+        <h1
+          v-if="showsTitle"
+          class="mb-5 text-[clamp(1.7em,1.5em+1vw,2.4em)] leading-[1.16] font-bold tracking-tight text-pretty wrap-break-word"
+        >
           {{ displayedTitle }}
         </h1>
 
-        <!-- Before the article, because a TL;DR is what you read to decide whether to
-             read at all. Empty until asked for — nobody's key gets spent by accident. -->
-        <template v-if="aiReady">
-          <section
-            v-if="summary || summarizing"
-            class="summary-card"
-            aria-live="polite"
-            :aria-busy="summarizing"
-          >
-            <p class="summary-card__label">
-              <f7-preloader v-if="summarizing" size="16"></f7-preloader>
-              <AppIcon v-else name="sparkles-outline" size="inline" />
-              {{ $t(summarizing ? 'article.summarizing' : 'article.summary') }}
-            </p>
-            <!-- The reader's chosen article typeface — the TL;DR is article, not UI. -->
-            <p v-if="summary" class="summary-card__text" :style="summaryTextStyle">{{ summary }}</p>
-          </section>
-          <button v-else type="button" class="summary-action" @click="summarize">
-            <AppIcon name="sparkles-outline" size="inline" />
-            {{ $t('article.summarize') }}
-          </button>
-        </template>
+        <!-- Before the article, because it is what you read to decide whether to read at
+             all. Nothing runs until asked for — nobody's key gets spent by accident. -->
+        <ArticleSummary
+          v-if="aiReady || summary"
+          :text="summary || ''"
+          :busy="summarizing"
+          :text-style="summaryTextStyle"
+          @start="summarize"
+          @stop="stopSummary"
+          @copy="copySummary"
+        />
       </header>
 
-      <div v-if="translationNote" class="reading-note">
-        {{ translationNote }}
-      </div>
+      <p v-if="translationNote" class="px-5 py-2 text-center text-sm text-muted">{{ translationNote }}</p>
 
+      <!-- A new frame for every document: loading a second one into the same frame would put
+           a step into the browser's history that leads nowhere. -->
       <iframe
-        class="reading-iframe"
+        :key="iframeDoc"
+        class="block w-full"
         sandbox="allow-same-origin"
+        :title="displayedTitle"
         :srcdoc="iframeDoc"
         :style="{ height: iframeHeight }"
         @load="onIframeLoad"
       ></iframe>
-    </template>
+    </article>
 
     <template #fixed>
-      <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
-           we are. It takes the place of the action bar while something is being read. -->
       <div
-        v-if="speechActive"
-        class="reading-bar speech-player"
-        role="group"
-        :aria-label="$t('article.speak')"
+        v-if="speechActive || (isShown && !layout.wide)"
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
-        <div class="reading-bar__pane speech-player__pane">
-          <button
-            type="button"
-            class="reading-bar__button"
+        <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
+             we are. It takes the place of the action bar while something is being read. -->
+        <div
+          v-if="speechActive"
+          class="pointer-events-auto flex h-14 w-full max-w-md items-center gap-1 rounded-full border bg-raised px-1.5 shadow-lg"
+          role="group"
+          :aria-label="$t('article.speak')"
+        >
+          <IconButton
+            icon="player-skip-back-filled"
+            :label="$t('article.player.previous')"
             :disabled="speechIndex <= 0"
             @click="speechPrevious"
-          >
-            <AppIcon name="play-skip-back" :label="$t('article.player.previous')" />
-          </button>
-          <button type="button" class="reading-bar__button speech-player__main" @click="togglePlayback">
-            <AppIcon
-              :name="speaking ? 'pause' : 'play'"
-              :label="
-                speaking
-                  ? $t('article.player.pause')
-                  : speechPaused
-                    ? $t('article.player.resume')
-                    : $t('article.player.play')
-              "
-            />
-          </button>
-          <button type="button" class="reading-bar__button" @click="speechNext">
-            <AppIcon name="play-skip-forward" :label="$t('article.player.next')" />
-          </button>
-
-          <div class="speech-player__status">
-            <span class="speech-player__position">
-              {{ $t('article.player.position', { index: speechIndex + 1, total: speechTotal }) }}
-            </span>
-            <span class="speech-player__track">
-              <span class="speech-player__fill" :style="{ width: speechPercent }"></span>
-            </span>
+          />
+          <IconButton
+            class="bg-fill text-on-fill hover:bg-fill"
+            :icon="speaking ? 'player-pause-filled' : 'player-play-filled'"
+            :label="playLabel"
+            @click="togglePlayback"
+          />
+          <IconButton
+            icon="player-skip-forward-filled"
+            :label="$t('article.player.next')"
+            @click="speechNext"
+          />
+          <div class="min-w-0 flex-1 px-2 text-xs text-muted">
+            {{ $t('article.player.position', { index: speechIndex + 1, total: speechTotal }) }}
+            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/12">
+              <div
+                class="h-full rounded-full bg-accent transition-[width]"
+                :style="{ width: speechPercent }"
+              ></div>
+            </div>
           </div>
-
-          <button type="button" class="reading-bar__button" @click="closeSpeech">
-            <AppIcon name="close-outline" :label="$t('article.player.stop')" />
-          </button>
+          <IconButton icon="x" :label="$t('article.player.stop')" @click="closeSpeech" />
         </div>
-      </div>
 
-      <div v-else-if="iframeDoc && !loading && !error" class="reading-bar">
-        <div v-if="speechAvailable || translateInToolbar" class="reading-bar__pane">
-          <button v-if="speechAvailable" type="button" class="reading-bar__button" @click="openSpeech">
-            <AppIcon name="volume-high-outline" :label="$t('article.speak')" />
-          </button>
-          <!-- Prominent only when the article does not (verifiably) speak the app
-               language — a German article in a German UI keeps the slot free and the
-               action moves into the More menu. -->
-          <button
+        <div
+          v-else
+          class="pointer-events-auto flex h-13 items-center rounded-full border bg-raised px-1 shadow-lg"
+        >
+          <IconButton
+            v-if="speechAvailable"
+            icon="headphones"
+            :label="$t('article.speak')"
+            @click="openSpeech"
+          />
+          <!-- Only when the article does not (verifiably) speak the app language. A German
+               article in a German app has this in the menu. -->
+          <IconButton
             v-if="translateInToolbar"
-            type="button"
-            class="reading-bar__button"
+            :label="translateLabel"
             :aria-pressed="showTranslation"
             @click="toggleTranslation"
           >
-            <f7-preloader v-if="translating" size="20"></f7-preloader>
+            <AppSpinner v-if="translating" />
             <AppIcon
               v-else
-              name="language-outline"
-              :class="showTranslation && 'color-accent'"
-              :label="$t(showTranslation ? 'article.showOriginal' : 'article.translate')"
+              name="language"
+              :class="showTranslation && 'text-accent'"
+              :label="translateLabel"
             />
+          </IconButton>
+          <!-- save -> archive -> restore, one verb per stage (articleLifecycle.js). -->
+          <button
+            type="button"
+            class="flex h-11 items-center gap-2 rounded-full px-4 font-semibold active:bg-ink/10"
+            @click="onPrimaryAction"
+          >
+            <AppIcon :name="primaryActionIcon" />
+            {{ primaryActionLabel }}
           </button>
         </div>
-        <!-- The lifecycle button: save -> archive -> restore, one verb per stage
-             (src/utils/articleLifecycle.js). An unsaved article offers SAVE here —
-             showing "archive" before the reader ever kept the article was a bug. -->
-        <button type="button" class="reading-bar__primary" @click="onPrimaryAction">
-          <AppIcon :name="primaryActionIcon" />
-          {{ primaryActionLabel }}
-        </button>
       </div>
 
-      <ReadingDisplaySheet v-model:opened="displayOpened" />
+      <ReadingDisplaySheet :open="displayOpened" :anchor="displayAnchor" @close="displayOpened = false" />
     </template>
-  </f7-page>
+  </AppPage>
 </template>
 
 <script>
 import { debug } from '@quell-feed/core/log.js'
-import { f7 } from 'framework7-vue'
 import { Clipboard } from '@capacitor/clipboard'
 import { shareArticle as shareArticleTo } from '../utils/share.js'
 import {
@@ -207,7 +195,12 @@ import { sanitizeArticleHtml } from '@quell-feed/core/sanitize.js'
 import { primaryLifecycleAction } from '@quell-feed/core/articleLifecycle.js'
 import { toggleArchiveWithUndo } from '../utils/archiveUndo.js'
 import { readingMinutes } from '@quell-feed/core/readingTime.js'
-import { isMaterial } from '../utils/platform.js'
+import { aiErrorKey } from '../utils/aiErrors.js'
+import { anchorOf, openMenu, showToast } from '../utils/ui.js'
+import { goBack } from '../router.js'
+import { layout } from '../utils/layout.js'
+import ArticleSummary from '../components/ArticleSummary.vue'
+import EmptyState from '../components/EmptyState.vue'
 import ReadingDisplaySheet from '../components/ReadingDisplaySheet.vue'
 
 function htmlToText(html) {
@@ -264,20 +257,6 @@ function containsHeadline(html, title) {
 /** Where the highlighted paragraph should come to rest, in px from the top. */
 const SCROLL_ANCHOR = 120
 
-// ai.js throws snake_case codes; i18n uses camelCase keys.
-const AI_ERROR_KEYS = {
-  not_configured: 'notConfigured',
-  no_content: 'noContent',
-  unauthorized: 'unauthorized',
-  insufficient_credits: 'insufficientCredits',
-  rate_limited: 'rateLimited',
-  server_error: 'serverError',
-  request_failed: 'requestFailed',
-  network_error: 'networkError',
-  aborted: 'aborted',
-  empty_response: 'emptyResponse',
-}
-
 function resolveLoadingState(article, forceRefresh = false) {
   if (!forceRefresh && article?.isSaved && article?.cachedHtml) return 'cache'
   return getHttpTransport()
@@ -296,21 +275,20 @@ function buildArticleDebugMeta(article) {
 export default {
   name: 'ReadingView',
 
-  components: { ReadingDisplaySheet },
+  components: { ArticleSummary, EmptyState, ReadingDisplaySheet },
 
   props: {
     articleId: {
       type: String,
       default: null,
     },
-    f7router: Object,
-    f7route: Object,
   },
 
   data() {
     return {
-      material: isMaterial(),
+      layout,
       displayOpened: false,
+      displayAnchor: null,
       loading: true,
       loadingState: 'network',
       error: false,
@@ -345,17 +323,23 @@ export default {
     article() {
       return this.articleId ? this.$store.getArticleById(this.articleId) : null
     },
+    isShown() {
+      return Boolean(this.iframeDoc) && !this.loading && !this.error
+    },
     isLink() {
       return Boolean(this.article) && !this.article.feedId
+    },
+    translateLabel() {
+      return this.$t(this.showTranslation ? 'article.showOriginal' : 'article.translate')
     },
     primaryAction() {
       return primaryLifecycleAction(this.article)
     },
     primaryActionIcon() {
       return {
-        save: 'bookmark-outline',
-        archive: 'archive-outline',
-        restore: 'arrow-undo-outline',
+        save: 'bookmark',
+        archive: 'archive',
+        restore: 'arrow-back-up',
       }[this.primaryAction]
     },
     primaryActionLabel() {
@@ -364,6 +348,10 @@ export default {
         archive: this.$t('article.archive'),
         restore: this.$t('article.unarchive'),
       }[this.primaryAction]
+    },
+    playLabel() {
+      if (this.speaking) return this.$t('article.player.pause')
+      return this.$t(this.speechPaused ? 'article.player.resume' : 'article.player.play')
     },
     loadingLabel() {
       return this.$t(`article.loadingStates.${this.loadingState}`)
@@ -413,7 +401,8 @@ export default {
     readingHeaderStyle() {
       return {
         fontFamily: this.readingFontStack,
-        fontSize: `${this.readingPrefs.fontSizeEm}em`,
+        // rem: the frame below starts from the browser's own size, too.
+        fontSize: `${this.readingPrefs.fontSizeEm}rem`,
         maxWidth: this.readingPrefs.widthValue,
       }
     },
@@ -455,6 +444,9 @@ export default {
       this.rerenderIfLoaded()
     },
     'readingPrefs.fontSize'() {
+      this.rerenderIfLoaded()
+    },
+    'layout.wide'() {
       this.rerenderIfLoaded()
     },
     'readingPrefs.width'() {
@@ -521,16 +513,13 @@ export default {
     // that is no longer on screen, and the notification outlives its article.
     this.media?.release()
     this.speech?.stop()
+    this.stopSummary()
   },
 
   methods: {
-    onPageIn() {
-      const tabbar = document.querySelector('.tabbar')
-      if (tabbar) f7.toolbar.hide(tabbar, false)
-    },
-    onPageOut() {
-      const tabbar = document.querySelector('.tabbar')
-      if (tabbar) f7.toolbar.show(tabbar, false)
+    openDisplay(event) {
+      this.displayAnchor = anchorOf(event.currentTarget)
+      this.displayOpened = true
     },
     rerenderIfLoaded() {
       if (!this.articleHtml) return
@@ -549,6 +538,7 @@ export default {
           font: this.readingPrefs.font,
           fontSize: this.readingPrefs.fontSize,
           width: this.readingPrefs.width,
+          wide: layout.wide,
         },
       })
     },
@@ -667,32 +657,19 @@ export default {
     },
     async reloadArticle() {
       if (this.isOffline) {
-        f7.toast.show({ text: this.$t('refresh.offline'), closeTimeout: 2000 })
+        showToast(this.$t('refresh.offline'), { timeout: 2000 })
         return
       }
 
       await this.loadArticle({ forceRefresh: true })
 
       if (!this.error) {
-        f7.toast.show({ text: this.$t('article.updated'), closeTimeout: 2000 })
+        showToast(this.$t('article.updated'), { timeout: 2000 })
       }
     },
-    // Reloads THIS article only (fresh fetch of its page) — it never touches the
-    // feed. The toast says so; it used to borrow the feed's wording.
-    async onPullRefresh(done) {
-      try {
-        if (this.isOffline) {
-          f7.toast.show({ text: this.$t('refresh.offline'), closeTimeout: 2000 })
-          return
-        }
-
-        await this.loadArticle({ forceRefresh: true })
-        if (!this.error) {
-          f7.toast.show({ text: this.$t('article.updated'), closeTimeout: 2000 })
-        }
-      } finally {
-        done()
-      }
+    /** Pulled down: this article anew, not its feed. */
+    refresh() {
+      return this.reloadArticle()
     },
     async toggleSave() {
       const articleId = this.article.id
@@ -700,7 +677,7 @@ export default {
       // For a link this deletes the article, so leave the view before it vanishes.
       if (this.isLink) {
         await this.$store.toggleSave(articleId)
-        this.f7router.back()
+        goBack()
         return
       }
 
@@ -708,46 +685,28 @@ export default {
       // the store then has no reason to re-download what is already on screen.
       await this.$store.toggleSave(articleId, { html: this.articleHtml || undefined })
     },
-    openMoreMenu() {
-      // Removing from the reading list is destructive from the reader's point of view
-      // — it is called what it does and shown in red. An UNSAVED article gets no such
-      // entry: the navbar's lifecycle button already offers "save", and there is
-      // nothing to remove yet. No cancel row: tapping outside (or the back gesture)
-      // closes the sheet, which is the platform's own way.
-      const removal = this.isLink
-        ? [{ text: this.$t('article.delete'), color: 'red', onClick: () => this.toggleSave() }]
-        : this.article.isSaved
-          ? [{ text: this.$t('article.removeFromList'), color: 'red', onClick: () => this.toggleSave() }]
-          : []
-
-      // When the article already speaks the app language, translate lives here
-      // instead of occupying a navbar slot.
-      const translate = this.translateInToolbar
-        ? []
-        : [
-            {
-              text: this.showTranslation ? this.$t('article.showOriginal') : this.$t('article.translate'),
-              onClick: () => this.toggleTranslation(),
-            },
-          ]
-
-      f7.actions
-        .create({
-          buttons: [
-            [
-              { text: this.$t('article.copy'), onClick: () => this.openCopyMenu() },
-              { text: this.$t('article.reload'), onClick: () => this.reloadArticle() },
-              { text: this.$t('article.markUnread'), onClick: () => this.markUnread() },
-              ...translate,
-              {
-                text: this.$t('article.openInBrowser'),
-                onClick: () => window.open(this.article.url, '_blank'),
-              },
-            ],
-            ...(removal.length ? [removal] : []),
-          ],
-        })
-        .open()
+    openMoreMenu(event) {
+      const anchor = event.currentTarget
+      const items = [
+        { label: this.$t('article.copy'), icon: 'copy', run: () => this.openCopyMenu(anchor) },
+        { label: this.$t('article.reload'), icon: 'refresh', run: () => this.reloadArticle() },
+        { label: this.$t('article.markUnread'), icon: 'circle-dot', run: () => this.markUnread() },
+        {
+          label: this.$t('article.openInBrowser'),
+          icon: 'external-link',
+          run: () => window.open(this.article.url, '_blank'),
+        },
+      ]
+      // An article that speaks the app's language has no translate button in the bar.
+      if (!this.translateInToolbar) {
+        items.push({ label: this.translateLabel, icon: 'language', run: () => this.toggleTranslation() })
+      }
+      // Called what it does, and red. An unsaved article has nothing to remove yet.
+      if (this.isLink || this.article.isSaved) {
+        const label = this.$t(this.isLink ? 'article.delete' : 'article.removeFromList')
+        items.push(null, { label, icon: 'trash', danger: true, run: () => this.toggleSave() })
+      }
+      openMenu({ items, anchor })
     },
 
     /**
@@ -768,7 +727,7 @@ export default {
       if (this.articleHtml && !this.article.cachedHtml) {
         await this.$store.cacheHtml(articleId, this.articleHtml)
       }
-      this.f7router.back()
+      goBack()
     },
 
     /** The lifecycle button: which verb depends on the stage the article is in. */
@@ -780,21 +739,16 @@ export default {
       await this.toggleArchive()
     },
 
-    // A native action sheet, not a hand-built modal — it is the platform's own
-    // "pick one of these" control and needs no design of ours.
-    openCopyMenu() {
-      f7.actions
-        .create({
-          buttons: [
-            [{ text: this.$t('article.copyTitle'), label: true }],
-            [
-              { text: this.$t('article.copyPlain'), onClick: () => this.copy('plain') },
-              { text: this.$t('article.copyRich'), onClick: () => this.copy('rich') },
-              { text: this.$t('article.copyLink'), onClick: () => this.copy('link') },
-            ],
-          ],
-        })
-        .open()
+    openCopyMenu(anchor) {
+      openMenu({
+        title: this.$t('article.copyTitle'),
+        anchor,
+        items: [
+          { label: this.$t('article.copyPlain'), icon: 'copy', run: () => this.copy('plain') },
+          { label: this.$t('article.copyRich'), icon: 'letter-case', run: () => this.copy('rich') },
+          { label: this.$t('article.copyLink'), icon: 'link', run: () => this.copy('link') },
+        ],
+      })
     },
 
     async copy(variant) {
@@ -808,10 +762,10 @@ export default {
 
       try {
         await Clipboard.write({ string: text })
-        f7.toast.show({ text: this.$t('article.copied'), closeTimeout: 2000 })
+        showToast(this.$t('article.copied'), { timeout: 2000 })
       } catch (err) {
         console.error('[ReadingView] copy failed:', err?.message)
-        f7.toast.show({ text: this.$t('article.copyFailed'), closeTimeout: 2500 })
+        showToast(this.$t('article.copyFailed'), { timeout: 2500 })
       }
     },
 
@@ -946,22 +900,19 @@ export default {
     },
 
     /**
-     * The iframe is sized to its own content, so its document never scrolls — the f7
+     * The iframe is sized to its own content, so its document never scrolls, the
      * page does. An element's rect inside the iframe is therefore already in the outer
      * viewport once the iframe's own offset is added.
      */
     scrollBlockIntoView(element) {
-      const pageContent = this.$el?.querySelector?.('.page-content')
-      if (!pageContent || !this.iframeEl) return
+      const { page } = this.$refs
+      if (!page || !this.iframeEl) return
 
       const top = element.getBoundingClientRect().top + this.iframeEl.getBoundingClientRect().top
       const comfortable = top >= 72 && top <= window.innerHeight * 0.6
       if (comfortable) return // already in sight — do not yank the page around
 
-      pageContent.scrollTo({
-        top: Math.max(0, pageContent.scrollTop + top - SCROLL_ANCHOR),
-        behavior: 'smooth',
-      })
+      page.scrollTo(Math.max(0, page.$el.scrollTop + top - SCROLL_ANCHOR))
     },
 
     /**
@@ -1017,13 +968,16 @@ export default {
       console.error('[ReadingView] speech failed:', err?.message)
 
       const key = SPEECH_ERROR_KEYS[err?.message] || 'speakFailed'
-      f7.toast.show({ text: this.$t(`article.${key}`), closeTimeout: 3000 })
+      showToast(this.$t(`article.${key}`), { timeout: 3000 })
     },
 
     async summarize() {
       if (this.summarizing) return
 
+      const previous = this.summary
+      this.summary = null
       this.summarizing = true
+      this.summaryAbort = new AbortController()
       try {
         this.summary = await summarizeArticle(
           { title: this.article.title, text: htmlToText(this.articleHtml) },
@@ -1031,6 +985,7 @@ export default {
           // The app language — the summary is FOR the reader, whatever the article speaks.
           {
             language: this.uiLanguage,
+            signal: this.summaryAbort.signal,
             onText: text => {
               this.summary = text
             },
@@ -1039,10 +994,23 @@ export default {
         await this.$store.setSummary(this.article.id, this.summary)
       } catch (err) {
         // Half a summary is not a summary, and it was never stored.
-        this.summary = null
-        this.showAiError(err)
+        this.summary = previous
+        if (err.message !== 'aborted') this.showAiError(err)
       } finally {
         this.summarizing = false
+      }
+    },
+
+    stopSummary() {
+      this.summaryAbort?.abort()
+    },
+
+    async copySummary() {
+      try {
+        await Clipboard.write({ string: this.summary })
+        showToast(this.$t('article.copied'), { timeout: 2000 })
+      } catch {
+        showToast(this.$t('article.copyFailed'), { timeout: 2500 })
       }
     },
 
@@ -1058,7 +1026,7 @@ export default {
       }
 
       if (!this.aiReady) {
-        f7.toast.show({ text: this.$t('settings.ai.errors.notConfigured'), closeTimeout: 3000 })
+        showToast(this.$t('settings.ai.errors.notConfigured'), { timeout: 3000 })
         return
       }
 
@@ -1221,16 +1189,16 @@ export default {
       if (err.message === 'aborted') return
       console.error('[ReadingView] AI request failed:', err.message)
 
-      const key = `settings.ai.errors.${AI_ERROR_KEYS[err.message] || 'requestFailed'}`
-      f7.toast.show({ text: this.$t(key), closeTimeout: 3500 })
+      const key = aiErrorKey(err)
+      showToast(this.$t(key), { timeout: 3500 })
     },
 
     async shareArticle() {
-      await shareArticleTo(this.article, this.$t.bind(this))
+      await shareArticleTo(this.article)
     },
     async markUnread() {
       await this.$store.markUnread(this.article.id)
-      this.f7router.back()
+      goBack()
     },
     onIframeLoad(event) {
       this.iframeEl = event.target

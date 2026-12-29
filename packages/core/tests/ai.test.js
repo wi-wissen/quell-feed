@@ -16,7 +16,7 @@ const openRouterSettings = {
   provider: 'openrouter',
   baseUrl: '',
   apiKey: API_KEY,
-  model: 'deepseek/deepseek-v4-flash',
+  model: 'deepseek/deepseek-v4.1-flash',
 }
 
 function mockJsonResponse(body, status = 200) {
@@ -69,7 +69,7 @@ describe('resolveAiConfig', () => {
     const config = resolveAiConfig(openRouterSettings)
 
     expect(config.baseUrl).toBe('https://openrouter.ai/api/v1')
-    expect(config.model).toBe('deepseek/deepseek-v4-flash')
+    expect(config.model).toBe('deepseek/deepseek-v4.1-flash')
   })
 
   it('resolves the openai preset', () => {
@@ -112,7 +112,7 @@ describe('resolveAiConfig', () => {
 
     expect(config.provider).toBe('openrouter')
     expect(config.baseUrl).toBe('https://openrouter.ai/api/v1')
-    expect(config.model).toBe('deepseek/deepseek-v4-flash')
+    expect(config.model).toBe('deepseek/deepseek-v4.1-flash')
   })
 
   it('keeps a custom model on a preset provider', () => {
@@ -210,7 +210,7 @@ describe('summarizeArticle', () => {
     expect(init.headers['Content-Type']).toBe('application/json')
 
     const body = JSON.parse(init.body)
-    expect(body.model).toBe('deepseek/deepseek-v4-flash')
+    expect(body.model).toBe('deepseek/deepseek-v4.1-flash')
     expect(body.messages.at(-1).content).toContain('Titel')
     expect(body.stream).toBe(false)
   })

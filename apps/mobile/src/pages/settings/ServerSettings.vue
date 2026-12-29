@@ -1,112 +1,81 @@
 <template>
-  <f7-page name="settings-server" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.server.title') }}</f7-nav-title>
-    </f7-navbar>
-
+  <AppPage :title="$t('settings.server.title')">
     <template v-if="!$store.serverConnected">
-      <f7-block-header>{{
-        $t(isWebApp ? 'settings.server.hintWeb' : 'settings.server.hint')
-      }}</f7-block-header>
-
-      <f7-list strong inset dividers form class="server-form" @submit.prevent="signIn">
-        <f7-list-input
+      <p class="mt-2 mb-3 text-muted">
+        {{ $t(isWebApp ? 'settings.server.hintWeb' : 'settings.server.hint') }}
+      </p>
+      <form class="server-form" @submit.prevent="signIn">
+        <FormField
           v-if="!isWebApp"
+          v-model="baseUrl"
           type="url"
-          outline
-          floating-label
+          name="url"
           :label="$t('settings.server.baseUrl')"
           :placeholder="$t('settings.server.baseUrlPlaceholder')"
-          :value="baseUrl"
-          inputmode="url"
-          autocapitalize="off"
-          autocorrect="off"
-          @input="baseUrl = $event.target.value"
-        ></f7-list-input>
-        <f7-list-input
+        />
+        <FormField
+          v-model="email"
           type="email"
           name="email"
-          outline
-          floating-label
-          :label="$t('settings.server.email')"
-          :value="email"
           autocomplete="username"
-          autocapitalize="off"
-          autocorrect="off"
-          @input="email = $event.target.value"
-        ></f7-list-input>
-        <SecretInput
+          :label="$t('settings.server.email')"
+        />
+        <FormField
+          v-model="password"
+          type="password"
+          name="password"
+          autocomplete="current-password"
           :label="$t('settings.server.password')"
-          :value="password"
-          @input="password = $event"
-        ></SecretInput>
-        <template #after-list>
-          <!-- Without a submit button of its own, a form with several fields ignores Enter. -->
-          <input type="submit" hidden />
-        </template>
-      </f7-list>
-
-      <f7-block-footer v-if="notice" class="server-notice" role="status">{{ notice }}</f7-block-footer>
-
-      <f7-block class="sync-actions">
-        <f7-button fill large :disabled="busy || !complete" @click="signIn">
-          <f7-preloader v-if="busy" color="white" size="20"></f7-preloader>
-          <span v-else>{{ $t('settings.server.signIn') }}</span>
-        </f7-button>
-        <f7-button outline large :disabled="busy || !complete" @click="signUp">
-          {{ $t('settings.server.signUp') }}
-        </f7-button>
-        <f7-button
-          class="sync-actions__wide"
-          large
-          :disabled="busy || !email || !normalizedUrl"
-          @click="forgotPassword"
-        >
-          {{ $t('settings.server.forgot') }}
-        </f7-button>
-      </f7-block>
+        />
+        <p v-if="notice" class="mt-2 rounded-xl bg-surface px-4 py-3" role="status">{{ notice }}</p>
+        <div class="mt-5 grid grid-cols-2 gap-2">
+          <AppButton type="submit" look="fill" :busy="busy" :disabled="busy || !complete">
+            {{ $t('settings.server.signIn') }}
+          </AppButton>
+          <AppButton :disabled="busy || !complete" @click="signUp">{{
+            $t('settings.server.signUp')
+          }}</AppButton>
+          <AppButton
+            look="plain"
+            class="col-span-2"
+            :disabled="busy || !email || !normalizedUrl"
+            @click="forgotPassword"
+          >
+            {{ $t('settings.server.forgot') }}
+          </AppButton>
+        </div>
+      </form>
     </template>
 
     <template v-else>
-      <f7-list strong inset dividers>
-        <f7-list-item :title="$t('settings.server.account')" :after="server.email"></f7-list-item>
-        <f7-list-item :title="$t('settings.server.address')" :after="host"></f7-list-item>
-        <f7-list-item
-          v-if="server.approved"
-          :title="$t('settings.server.lastSync')"
-          :after="lastSyncLabel"
-        ></f7-list-item>
-        <f7-list-item v-if="server.approved && server.ai" :title="$t('settings.server.useAi')">
-          <template #after>
-            <f7-toggle :checked="usesServerAi" @change="setServerAi($event.target.checked)"></f7-toggle>
-          </template>
-        </f7-list-item>
-      </f7-list>
-      <f7-block-footer>
-        {{ $t(server.approved ? 'settings.server.connectedHint' : 'settings.server.waiting') }}
-      </f7-block-footer>
-
-      <f7-block class="sync-actions">
-        <f7-button v-if="server.approved" fill large :disabled="busy" @click="syncNow">
-          <f7-preloader v-if="busy" color="white" size="20"></f7-preloader>
-          <span v-else>{{ $t('settings.server.syncNow') }}</span>
-        </f7-button>
-        <f7-button v-else fill large :disabled="busy" @click="checkAgain">
+      <SettingsGroup
+        :hint="$t(server.approved ? 'settings.server.connectedHint' : 'settings.server.waiting')"
+      >
+        <SettingsRow :title="$t('settings.server.account')" :value="server.email" />
+        <SettingsRow :title="$t('settings.server.address')" :value="host" />
+        <SettingsRow v-if="server.approved" :title="$t('settings.server.lastSync')" :value="lastSyncLabel" />
+        <ChoiceRow
+          v-if="server.approved && server.ai"
+          :title="$t('settings.server.useAi')"
+          :model-value="usesServerAi"
+          @update:model-value="setServerAi"
+        />
+      </SettingsGroup>
+      <div class="mt-6 grid grid-cols-2 gap-2">
+        <AppButton v-if="server.approved" look="fill" :busy="busy" :disabled="busy" @click="syncNow">
+          {{ $t('settings.server.syncNow') }}
+        </AppButton>
+        <AppButton v-else look="fill" :disabled="busy" @click="checkAgain">
           {{ $t('settings.server.checkAgain') }}
-        </f7-button>
-        <f7-button outline large :disabled="busy" @click="signOut">
-          {{ $t('settings.server.signOut') }}
-        </f7-button>
-      </f7-block>
+        </AppButton>
+        <AppButton :disabled="busy" @click="signOut">{{ $t('settings.server.signOut') }}</AppButton>
+      </div>
     </template>
-  </f7-page>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { showToast } from '../../utils/ui.js'
 import { askForWebAccess, isWebApp } from '../../utils/target.js'
 import { getServerInfo, normalizeServerUrl, register, requestPasswordReset } from '@quell-feed/core/server.js'
 import { DEFAULT_AI_SETTINGS, SERVER_AI_PRESET } from '@quell-feed/core/ai.js'
@@ -114,8 +83,6 @@ import { SERVER_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 export default {
   name: 'ServerSettings',
-
-  mixins: [hidesTabbar],
 
   data() {
     const { baseUrl, email } = this.$store.settings.server
@@ -168,7 +135,8 @@ export default {
       } catch (err) {
         console.error('[Server] failed:', err.message)
         this.notice = this.$t(`settings.server.errors.${SERVER_ERROR_KEYS[err.message] || 'serverError'}`)
-        this.toast(this.notice)
+        // The form shows it itself; once connected there is no form.
+        if (this.$store.serverConnected) this.toast(this.notice)
       } finally {
         this.busy = false
       }
@@ -234,7 +202,7 @@ export default {
     },
 
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 3000 })
+      showToast(text, { timeout: 3000 })
     },
   },
 }

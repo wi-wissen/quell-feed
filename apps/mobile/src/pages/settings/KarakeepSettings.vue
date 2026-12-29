@@ -1,97 +1,62 @@
 <template>
-  <f7-page name="settings-karakeep" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.karakeep.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <!-- Every string on this page comes from settings.karakeep.*. It used to borrow the
-         labels, toasts and errors from settings.sync.*, which is the WebDAV section — so
-         an unconfigured KaraKeep server said "No WebDAV server set up yet", and a rejected
-         API key was reported as a rejected username and password. -->
-    <f7-block-header>{{ $t('settings.karakeep.hint') }}</f7-block-header>
-
-    <!-- Said up front: KaraKeep's `archived` used to carry the read state; now it is the
-         archive, and the read state stays local (WebDAV still syncs it). -->
-    <f7-block-header class="settings-warning">
-      {{ $t('settings.karakeep.noReadState') }}
-    </f7-block-header>
-
-    <f7-list strong inset dividers form @submit.prevent>
-      <f7-list-input
+  <AppPage :title="$t('settings.karakeep.title')">
+    <p class="mt-2 text-muted">{{ $t('settings.karakeep.hint') }}</p>
+    <!-- Said up front: KaraKeep keeps the archive, but not what has been read. -->
+    <div class="mt-4 grid gap-2 rounded-xl bg-warning/10 px-4 py-3 text-sm">
+      <p>{{ $t('settings.karakeep.noReadState') }}</p>
+    </div>
+    <form class="mt-4" @submit.prevent>
+      <FormField
         type="url"
-        outline
-        floating-label
-        :label="$t('settings.karakeep.baseUrl')"
         :placeholder="$t('settings.karakeep.baseUrlPlaceholder')"
-        :value="settings.baseUrl"
-        clear-button
-        inputmode="url"
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('baseUrl', $event.target.value)"
-      ></f7-list-input>
-
-      <SecretInput
+        :label="$t('settings.karakeep.baseUrl')"
+        :model-value="settings.baseUrl"
+        @update:model-value="onChange('baseUrl', $event)"
+      />
+      <FormField
+        type="password"
+        autocomplete="off"
         :label="$t('settings.karakeep.apiKey')"
-        :value="settings.apiKey"
-        @input="onChange('apiKey', $event)"
-      ></SecretInput>
-    </f7-list>
+        :model-value="settings.apiKey"
+        @update:model-value="onChange('apiKey', $event)"
+      />
+    </form>
+    <div class="mt-2 grid gap-2 text-sm text-muted">
+      <p>{{ $t('settings.karakeep.apiKeyHint') }}</p>
+    </div>
 
-    <f7-block-footer>{{ $t('settings.karakeep.apiKeyHint') }}</f7-block-footer>
+    <SettingsGroup>
+      <ChoiceRow
+        :title="$t('settings.karakeep.favouritesOnly')"
+        :text="$t('settings.karakeep.favouritesOnlyHint')"
+        :model-value="settings.favouritesOnly"
+        @update:model-value="onChange('favouritesOnly', $event)"
+      />
+      <ChoiceRow
+        :title="$t('settings.karakeep.enabled')"
+        :model-value="settings.enabled"
+        @update:model-value="onChange('enabled', $event)"
+      />
+      <SettingsRow :title="$t('settings.karakeep.lastSync')" :value="lastSyncLabel" />
+    </SettingsGroup>
 
-    <f7-list strong inset dividers>
-      <f7-list-item>
-        <span>{{ $t('settings.karakeep.favouritesOnly') }}</span>
-        <f7-toggle
-          :checked="settings.favouritesOnly"
-          @change="onChange('favouritesOnly', $event.target.checked)"
-        ></f7-toggle>
-      </f7-list-item>
-      <f7-list-item>
-        <span>{{ $t('settings.karakeep.enabled') }}</span>
-        <f7-toggle
-          :checked="settings.enabled"
-          @change="onChange('enabled', $event.target.checked)"
-        ></f7-toggle>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
-        :title="$t('settings.karakeep.lastSync')"
-        :after="lastSyncLabel"
-      ></f7-list-item>
-    </f7-list>
-
-    <f7-block-footer>{{ $t('settings.karakeep.favouritesOnlyHint') }}</f7-block-footer>
-
-    <f7-block class="sync-actions">
-      <f7-button outline large :disabled="busy || !configured" @click="test">
-        {{ $t('settings.karakeep.test') }}
-      </f7-button>
-      <f7-button fill large :disabled="busy || !configured" @click="syncNow">
-        <f7-preloader v-if="syncing" color="white" size="20"></f7-preloader>
-        <span v-else>{{ $t('settings.karakeep.syncNow') }}</span>
-      </f7-button>
-    </f7-block>
-
-    <f7-block-footer v-if="!configured">
-      {{ $t('settings.karakeep.notConfigured') }}
-    </f7-block-footer>
-  </f7-page>
+    <div class="mt-6 grid grid-cols-2 gap-2">
+      <AppButton :disabled="busy || !configured" @click="test">{{ $t('settings.karakeep.test') }}</AppButton>
+      <AppButton look="fill" :busy="syncing" :disabled="busy || !configured" @click="syncNow">
+        {{ $t('settings.karakeep.syncNow') }}
+      </AppButton>
+    </div>
+    <p v-if="!configured" class="mt-3 text-sm text-muted">{{ $t('settings.karakeep.notConfigured') }}</p>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { showToast } from '../../utils/ui.js'
 import { isKarakeepConfigured, testKarakeepConnection } from '../../utils/karakeep.js'
 import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 export default {
   name: 'KarakeepSettings',
-
-  mixins: [hidesTabbar],
 
   data() {
     return { testing: false, syncing: false }
@@ -150,7 +115,7 @@ export default {
       this.toast(this.$t(`settings.karakeep.errors.${SYNC_ERROR_KEYS[err.message] || 'serverError'}`))
     },
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 3000 })
+      showToast(text, { timeout: 3000 })
     },
   },
 }

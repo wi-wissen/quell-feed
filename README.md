@@ -28,9 +28,9 @@ code says so instead of pretending.
 
 | Layer | Technology |
 |---|---|
-| UI | Framework7 v9 + Vue 3 (**Options API**, no TypeScript) + Pinia |
+| UI | Vue 3 (**Options API**, no TypeScript) + Vue Router + Pinia, styled with [Tailwind CSS](https://tailwindcss.com) v4 |
 | Native shell | Capacitor v8 (Android; minSdk 26, target 36 · iOS 15) |
-| Icons | Ionicons — inlined as SVG, see below |
+| Icons | [Tabler Icons](https://tabler.io/icons), inlined as SVG |
 | i18n | vue-i18n (de/en, picked from `navigator.language`) |
 | HTTP (native) | `CapacitorHttp` — no CORS to fight |
 | HTTP (dev web) | same-origin proxy as Vite middleware |
@@ -81,46 +81,46 @@ extension fetches itself after the browser has asked its user.
 > WSL like both), the proxy died silently and *every* feed search failed. The middleware
 > has neither a port of its own nor a whitelist, so it cannot break that way.
 
-## Icons: no web component
+## Icons
 
-Ionicons ships `<ion-icon>` as a lazily loaded Stencil component. Stencil pulls its chunks
-in with `import(\`./${bundleId}.entry.js\`)` and marks that call `@vite-ignore` — so Vite
-leaves it alone and **never emits the chunks**. In the dev server the relative path happens
-to resolve into `node_modules/ionicons/dist/esm/`, where the files really are. In a
-production build it points at nothing: 404, the custom element never upgrades, and **not a
-single icon appears** — while the browser looks perfect.
-
-So [`icons.js`](apps/mobile/src/utils/icons.js) unwraps the SVG markup that `ionicons/icons`
-exports as data URIs and [`AppIcon.vue`](apps/mobile/src/components/AppIcon.vue) renders it inline. No
-network, no custom element, no lazy loading. `tests/icons.test.js` fails the build if an
-icon name is used that the registry does not know, or if the web component ever returns.
+All icons, in the app and in the extension, are [Tabler Icons](https://tabler.io/icons) and
+come from one list: [`icons.js`](packages/core/src/icons.js). [`AppIcon.vue`](apps/mobile/src/components/AppIcon.vue)
+draws them inline, so nothing is loaded from the network. `tests/icons.test.js` fails the build
+if a name is used that the list does not know.
 
 ## Navigation
 
 Three tabs: **reading list** (where the app opens), **feeds**, **settings**. The archive is
-the other half of the reading list, behind a switch at its top. Bars, sheets and gestures
-are Framework7's own: floating glass on iOS, flat Material bars on Android. `app.css` hands
-them colours and does not repaint them. What the platforms *place* differently goes through
-[`isMaterial()`](apps/mobile/src/utils/platform.js): on Android `+` is a floating button and the search
-field stands on top of the list; on iOS `+` sits in the navbar and search opens from the
-round button beside the tabs.
+the other half of the reading list, behind a switch at its top. The app looks the same
+everywhere and behaves like the device it is on: a tab bar at the bottom on a phone, a list on
+the left in a window from 960 px, the system's own font, back gesture and back button.
+
+There is no UI framework. [`components/ui`](apps/mobile/src/components/ui) holds the few parts
+every page is made of, on top of what the browser already does: menus, sheets and questions are
+one [`AppDialog`](apps/mobile/src/components/ui/AppDialog.vue), a native `<dialog>` that is a sheet
+on a phone and opens beside its button in a window. Pages open them with `openMenu()`,
+`askUser()` and `showToast()` from [`ui.js`](apps/mobile/src/utils/ui.js). The routes are in
+[`router.js`](apps/mobile/src/router.js); each has a `depth`, which tells
+[`PageStack`](apps/mobile/src/components/ui/PageStack.vue) the direction to slide in, and a `parent`,
+where "back" leads when a page was opened by its address.
 
 Archiving, from a card or from the article, shows an undo toast
 ([`archiveUndo.js`](apps/mobile/src/utils/archiveUndo.js)).
 
 ## Adding feeds and links
 
-The **`+`** follows the tab you are in: Feeds → subscribe, reading list → save a
-link. Long-press it for the other one. Long-pressing an article card opens every quick
-action it has, for anyone who does not know the card can be swiped.
+**Add** is at the top right of both lists and opens [one page](apps/mobile/src/pages/AddPage.vue) with
+a switch between saving links and subscribing to a feed. Long-pressing or right-clicking an
+article card opens every quick action it has, for anyone who does not know the card can be
+swiped.
 
-**Subscribing** ([AddFeedPage](apps/mobile/src/pages/AddFeedPage.vue)) takes any URL and
+**Subscribing** ([AddFeed](apps/mobile/src/components/AddFeed.vue)) takes any URL and
 `discoverFeeds()` looks, in order: is this already a feed → `<link rel="alternate">` in the
 HTML → known paths (`/feed`, `/rss`, `/atom.xml`, …). The HTML is parsed with `DOMParser`,
 not a regex — spektrum.de writes `type=application/rss+xml` **without quotes**, and a regex
 that expected them found nothing.
 
-**Saving a link** ([AddLinkPage](apps/mobile/src/pages/AddLinkPage.vue)) keeps a single article without
+**Saving a link** ([AddLinks](apps/mobile/src/components/AddLinks.vue)) keeps a single article without
 subscribing to the site. Such articles have `feedId: null`, are saved by definition, and
 appear **only** on the reading list — never in the Feeds tab. Since no feed can bring them back,
 unsaving one *deletes* it.
@@ -130,8 +130,8 @@ unsaving one *deletes* it.
 Quell Feed registers for `ACTION_SEND` / `text/plain`. What arrives is rarely a bare URL —
 Chrome sends "Page title https://example.com/article" — so the text is mined for a URL.
 
-A shared **article** is saved silently, confirmed with a **native** toast (a Framework7
-toast lives in the WebView and would die with it) and the app puts itself back in the
+A shared **article** is saved silently, confirmed with a **native** toast (a
+toast of the app lives in the WebView and would die with it) and the app puts itself back in the
 background: you never wanted to leave the browser. A shared **feed** — a bare domain, or a
 `/feed`, `/rss`, `.xml` path — opens the subscribe screen, because that is a decision.
 
@@ -147,15 +147,11 @@ The reading view renders in a sandboxed iframe with no JavaScript. Font, font si
 (five steps, 100 % exactly in the middle), line width (in `ch`, so the column grows with
 the font) and colour theme are all configurable.
 
-Two traps that are solved here and are easy to reintroduce:
-
-- The iframe is a **`srcdoc`**, so its document URL is `about:srcdoc` — and **`'self'`
-  cannot be resolved against that**. A CSP of `font-src 'self'` therefore blocks *our own*
-  bundled fonts: the `@font-face` rule applies, the family changes, but the woff2 never
-  loads and the text silently falls back. The CSP names our origin explicitly.
-- Framework7 switches its dark variants on a plain **`.dark` class** on `<html>`. It never
-  reads our `data-theme`. Without that class every F7 widget stays in its light variant, no
-  matter what the app's own theme says.
+A trap that is solved here and easy to reintroduce: the iframe is a **`srcdoc`**, so its
+document URL is `about:srcdoc` — and **`'self'` cannot be resolved against that**. A CSP of
+`font-src 'self'` therefore blocks *our own* bundled fonts: the `@font-face` rule applies, the
+family changes, but the woff2 never loads and the text silently falls back. The CSP names our
+origin explicitly.
 
 ## Reading aloud
 
@@ -319,15 +315,16 @@ One repository, npm workspaces, one `npm install` at the top. Commands run from 
 apps/mobile/         the app
   src/
     main.js          app bootstrap
-    routes.js        Framework7 routes
+    router.js        the pages and the way back
     store/index.js   the one Pinia store (options style), global as $store
-    pages/           Feed · Saved · ReadingView · AddFeed · AddLink · settings/
-    components/      ArticleCard (swipe + hold actions) · ListSearch · AddButton ·
-                     ReadingDisplaySheet · AppIcon
+    pages/           Feed · Saved · ReadingView · AddPage · settings/
+    components/      ArticleCard (swipe + hold actions) · ArticleSummary ·
+                     ReadingDisplaySheet · AppIcon …
+    components/ui/   the parts every page is made of
     utils/           what needs a device or the interface: http · feedParser ·
                      articleParser · speech · mediaSession · sync · shareTarget · theme …
     i18n/            de · en
-    css/app.css      brand tokens + Framework7 overrides
+    css/app.css      Tailwind and the colours it knows
   android/           native Android project — committed on purpose, see below
   ios/               native iOS project — built unsigned in CI, for sideloading
   public/            app assets that ship inside the APK (favicons)
@@ -339,7 +336,7 @@ docs/                the GitHub-Pages site: landing page + domain configs — NO
 branding/            master SVGs of the logo — the only lossless sources
 ```
 
-**What belongs in `packages/core`:** plain JavaScript that imports neither Vue, Framework7
+**What belongs in `packages/core`:** plain JavaScript that imports neither Vue
 nor Capacitor. Everything else stays in the app until a second user of it exists. Tests sit
 next to the code they test (`apps/mobile/tests`, `packages/core/tests`).
 
@@ -496,11 +493,11 @@ needed).
 - **Vue Options API** (`data` / `computed` / `methods`). Never the Composition API.
 - JavaScript. No TypeScript.
 - Colours go through the `--q-*` tokens in [`app.css`](apps/mobile/src/css/app.css) and
-  [`theme.js`](apps/mobile/src/utils/theme.js); Framework7's `--f7-*` variables are fed from them. No
-  hardcoded colours in components. There is a test that every palette defines the same keys
+  [`theme.js`](apps/mobile/src/utils/theme.js). Tailwind knows them by name (`bg-surface`, `text-muted`,
+  `border-line` …) and knows no others, so there are no hardcoded colours in components. There is a test that every palette defines the same keys
   — and that a palette's accent is not merely a shade of its own text colour, which is how
   sepia ended up with a "primary" nobody could see.
-- Framework7 renders inputs itself (`outline` + `floating-label`). Adding our own borders or
-  dropdown arrows produces two of each — set tokens, do not rebuild the widgets.
+- Tailwind classes in the template; a `<style>` block only for what a class cannot say. What
+  two pages need becomes a part in `components/ui`.
 - A comment explains a constraint the code cannot show. If something is unverified, it says
   so.

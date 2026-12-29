@@ -133,6 +133,15 @@ export function saveToServer(session, article) {
   )
 }
 
+/** Archives, restores or summarizes a page that is on the list already. */
+export function changeOnServer(session, url, changes) {
+  return syncWithServer(remote => {
+    const known = remote.articles.find(article => article.url === url)
+    if (!known) return {}
+    return { articles: [{ ...known, ...changes, updatedAt: new Date().toISOString() }] }
+  }, session)
+}
+
 /**
  * Takes one page off the list. An article from a feed stays in its feed, a saved link goes:
  * the same rule as toggleSave() in the app.

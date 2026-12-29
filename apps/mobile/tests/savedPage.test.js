@@ -1,16 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, nextTick } from 'vue'
+import { nextTick } from 'vue'
 import SavedPage from '../src/pages/SavedPage.vue'
-import { listSearch } from '../src/utils/listSearch.js'
-
-// The pages pull in addMenu.js, which reads the f7 singleton — give it a quiet stand-in.
-vi.mock('framework7-vue', () => ({
-  theme: { ios: true, md: false },
-  f7: {
-    actions: { create: vi.fn(() => ({ open: vi.fn() })) },
-    params: { touch: { tapHold: false, tapHoldDelay: 750 } },
-  },
-}))
+import { mountInApp } from './setup/mount.js'
 
 // The card's own behavior has its own tests — here it only needs to show which
 // articles a page hands it, and with which context.
@@ -47,27 +38,11 @@ function fakeStore(articles = ARTICLES) {
   }
 }
 
-/**
- * Mount without Framework7: the f7-* components stay unresolved and render as plain
- * elements, which is all a list assertion needs. The warnings that come with that are
- * exactly the expected ones, so they are muted.
- */
-function mountPage(component, store = fakeStore()) {
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-
-  const app = createApp({ render: () => h(component, { f7router: { navigate: vi.fn() } }) })
-  app.config.warnHandler = () => {}
-  app.config.globalProperties.$store = store
-  app.config.globalProperties.$t = key => `[[${key}]]`
-  app.mount(host)
-
-  return host
-}
+const mountPage = (component, store = fakeStore()) => mountInApp(component, { store })
 
 /** Presses the switch at the top of the list: "To read" or "Archive". */
 async function show(host, segment) {
-  const button = [...host.querySelectorAll('.list-switch button')].find(
+  const button = [...host.querySelectorAll('[aria-pressed]')].find(
     el => el.textContent.trim() === `[[list.${segment}]]`,
   )
   button.click()
@@ -77,7 +52,6 @@ async function show(host, segment) {
 const cardsIn = host => [...host.querySelectorAll('.stub-card')]
 
 afterEach(() => {
-  listSearch.open = false
   document.body.innerHTML = ''
 })
 
@@ -104,8 +78,9 @@ describe('the archive half of the reading list', () => {
 
 describe('searching the reading list', () => {
   it('narrows the list by title and says so when nothing is left', async () => {
-    listSearch.open = true
     const host = mountPage(SavedPage)
+    host.querySelector('[title="[[list.search]]"]').click()
+    await nextTick()
     const input = host.querySelector('input')
 
     input.value = 'SAVED'
@@ -121,15 +96,15 @@ describe('searching the reading list', () => {
   })
 
   it('forgets the query when the field is closed — an invisible filter would hide articles', async () => {
-    listSearch.open = true
     const host = mountPage(SavedPage)
+    host.querySelector('[title="[[list.search]]"]').click()
+    await nextTick()
     const input = host.querySelector('input')
     input.value = 'nowhere'
     input.dispatchEvent(new Event('input'))
     await nextTick()
 
-    listSearch.open = false
-    await nextTick()
+    host.querySelector('[title="[[list.clearSearch]]"]').click()
     await nextTick()
     expect(cardsIn(host)).toHaveLength(1)
   })

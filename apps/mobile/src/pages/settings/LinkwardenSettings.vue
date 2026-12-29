@@ -1,108 +1,69 @@
 <template>
-  <f7-page name="settings-linkwarden" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.linkwarden.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <!-- Every string on this page comes from settings.linkwarden.*. It used to borrow the
-         labels, toasts and errors from settings.sync.*, which is the WebDAV section — so
-         an unconfigured Linkwarden server said "No WebDAV server set up yet", and a
-         rejected access token was reported as a rejected username and password. -->
-    <f7-block-header>{{ $t('settings.linkwarden.hint') }}</f7-block-header>
-
-    <!-- Said up front, not buried: Linkwarden cannot store a publication date and has
-         no read state. Finding that out after syncing 300 articles would be worse. -->
-    <f7-block-header class="settings-warning">
+  <AppPage :title="$t('settings.linkwarden.title')">
+    <p class="mt-2 text-muted">{{ $t('settings.linkwarden.hint') }}</p>
+    <!-- Said up front, not buried: finding that out after 300 articles would be worse. -->
+    <div class="mt-4 grid gap-2 rounded-xl bg-warning/10 px-4 py-3 text-sm">
       <p>{{ $t('settings.linkwarden.noDate') }}</p>
       <p>{{ $t('settings.linkwarden.noReadState') }}</p>
       <p>{{ $t('settings.linkwarden.cloudPlan') }}</p>
-    </f7-block-header>
-
-    <f7-list strong inset dividers form @submit.prevent>
-      <f7-list-input
+    </div>
+    <form class="mt-4" @submit.prevent>
+      <FormField
         type="url"
-        outline
-        floating-label
-        :label="$t('settings.linkwarden.baseUrl')"
         :placeholder="$t('settings.linkwarden.baseUrlPlaceholder')"
-        :value="settings.baseUrl"
-        clear-button
-        inputmode="url"
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('baseUrl', $event.target.value)"
-      ></f7-list-input>
-
-      <SecretInput
+        :label="$t('settings.linkwarden.baseUrl')"
+        :model-value="settings.baseUrl"
+        @update:model-value="onChange('baseUrl', $event)"
+      />
+      <FormField
+        type="password"
+        autocomplete="off"
         :label="$t('settings.linkwarden.apiKey')"
-        :value="settings.apiKey"
-        @input="onChange('apiKey', $event)"
-      ></SecretInput>
-
-      <f7-list-input
-        type="text"
-        outline
-        floating-label
+        :model-value="settings.apiKey"
+        @update:model-value="onChange('apiKey', $event)"
+      />
+      <FormField
         :label="$t('settings.linkwarden.collection')"
-        :value="settings.collectionName"
-        clear-button
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('collectionName', $event.target.value)"
-      ></f7-list-input>
-    </f7-list>
-
-    <f7-block-footer>
+        :model-value="settings.collectionName"
+        @update:model-value="onChange('collectionName', $event)"
+      />
+    </form>
+    <div class="mt-2 grid gap-2 text-sm text-muted">
       <p>{{ $t('settings.linkwarden.apiKeyHint') }}</p>
       <p>{{ $t('settings.linkwarden.collectionHint') }}</p>
       <p>
         {{ $t('settings.linkwarden.archiveCollection', { name: settings.collectionName || 'Quell Feed' }) }}
       </p>
-    </f7-block-footer>
+    </div>
 
-    <f7-list strong inset dividers>
-      <f7-list-item>
-        <span>{{ $t('settings.linkwarden.enabled') }}</span>
-        <f7-toggle
-          :checked="settings.enabled"
-          @change="onChange('enabled', $event.target.checked)"
-        ></f7-toggle>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
-        :title="$t('settings.linkwarden.lastSync')"
-        :after="lastSyncLabel"
-      ></f7-list-item>
-    </f7-list>
+    <SettingsGroup>
+      <ChoiceRow
+        :title="$t('settings.linkwarden.enabled')"
+        :model-value="settings.enabled"
+        @update:model-value="onChange('enabled', $event)"
+      />
+      <SettingsRow :title="$t('settings.linkwarden.lastSync')" :value="lastSyncLabel" />
+    </SettingsGroup>
 
-    <f7-block class="sync-actions">
-      <f7-button outline large :disabled="busy || !configured" @click="test">
-        {{ $t('settings.linkwarden.test') }}
-      </f7-button>
-      <f7-button fill large :disabled="busy || !configured" @click="syncNow">
-        <f7-preloader v-if="syncing" color="white" size="20"></f7-preloader>
-        <span v-else>{{ $t('settings.linkwarden.syncNow') }}</span>
-      </f7-button>
-    </f7-block>
-
-    <f7-block-footer v-if="!configured">
-      {{ $t('settings.linkwarden.notConfigured') }}
-    </f7-block-footer>
-  </f7-page>
+    <div class="mt-6 grid grid-cols-2 gap-2">
+      <AppButton :disabled="busy || !configured" @click="test">{{
+        $t('settings.linkwarden.test')
+      }}</AppButton>
+      <AppButton look="fill" :busy="syncing" :disabled="busy || !configured" @click="syncNow">
+        {{ $t('settings.linkwarden.syncNow') }}
+      </AppButton>
+    </div>
+    <p v-if="!configured" class="mt-3 text-sm text-muted">{{ $t('settings.linkwarden.notConfigured') }}</p>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { showToast } from '../../utils/ui.js'
 import { isLinkwardenConfigured, testLinkwardenConnection } from '../../utils/linkwarden.js'
 import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 export default {
   name: 'LinkwardenSettings',
-
-  mixins: [hidesTabbar],
 
   data() {
     return { testing: false, syncing: false }
@@ -161,7 +122,7 @@ export default {
       this.toast(this.$t(`settings.linkwarden.errors.${SYNC_ERROR_KEYS[err.message] || 'serverError'}`))
     },
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 3000 })
+      showToast(text, { timeout: 3000 })
     },
   },
 }

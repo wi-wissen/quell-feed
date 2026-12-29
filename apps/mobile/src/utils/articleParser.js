@@ -51,6 +51,18 @@ const READING_CSS = `
     .article-hero { margin-inline: 0; }
     .article-hero img { border-radius: 14px; }
   }
+  /* A big window: the opening picture is wider than the text, as in a newspaper. */
+  @media (min-width: 45rem) {
+    .article-hero, .article-lead {
+      --wide: min(100vw - 4rem, 70rem, 1.45 * var(--q-reading-width, 65ch));
+      width: var(--wide);
+      max-width: none;
+      margin-inline: calc(50% - var(--wide) / 2);
+    }
+    .article-hero img { max-height: 34rem; }
+    .article-lead img { margin-inline: auto; }
+    img.article-lead { width: auto; max-width: var(--wide); margin-inline: 50%; translate: -50%; }
+  }
   figcaption { font-size: 0.85em; color: var(--q-text-muted, #6b7280); text-align: center; margin-top: 0.4rem; }
   blockquote { border-left: 3px solid var(--q-accent, #1f4f8f); margin: 1.2rem 0; padding: 0.4rem 1rem; color: var(--q-text-muted, #6b7280); }
   pre, code { font-family: ui-monospace, monospace; background: var(--q-surface, #f3f4f6); border-radius: 4px; }
@@ -103,6 +115,7 @@ export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'syste
   const header = heroUrl
     ? `<figure class="article-hero"><img src="${escapeHtml(heroUrl)}" alt=""></figure>`
     : ''
+  const body = shouldShowHeaderImage ? html : markLeadImage(html)
   // The article text lives in its own container so the streaming translation can
   // address "top-level block n" without counting past the title and the hero image.
   return `<!DOCTYPE html><html><head>
@@ -111,7 +124,7 @@ export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'syste
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="${buildCsp()}">
     <style>${buildReadingThemeCss(themeChoice, options.reading)}${READING_CSS}</style>
-  </head><body>${title}${header}<main class="article-body">${html}</main></body></html>`
+  </head><body>${title}${header}<main class="article-body">${body}</main></body></html>`
 }
 
 // How much article text may precede an image for it to still count as "the article
@@ -120,6 +133,15 @@ export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'syste
 // paragraph or two: covers get pushed below an intro line or a byline on many sites,
 // while a photo that only appears mid-article does not stop the hero on top.
 const LEAD_IMAGE_TEXT_BUDGET = 500
+
+/** Marks the picture an article opens with, so that it can be wider than the text. */
+function markLeadImage(html) {
+  if (!articleLeadsWithImage(html)) return html
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
+  const image = doc.querySelector('img')
+  ;(image.closest('figure') || image).classList.add('article-lead')
+  return doc.body.innerHTML
+}
 
 /** Does the article show an image of its own before any real amount of text? */
 export function articleLeadsWithImage(html) {

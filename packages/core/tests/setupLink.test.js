@@ -115,14 +115,10 @@ describe('describeSetupConfig', () => {
     ).toBe('https://my.example/v1')
   })
 
-  it('HTML-escapes everything it returns — Framework7 dialogs render HTML', () => {
-    const shown = describeSetupConfig({
-      provider: 'custom',
-      baseUrl: 'https://x.example/<b>?a=1&b=2',
-      apiKey: 'k-12345',
-      model: 'model',
-    })
-    expect(shown.baseUrl).not.toContain('<b>')
-    expect(shown.baseUrl).toContain('&lt;b&gt;')
+  it('shows an address as it is: the dialog renders text, never HTML', () => {
+    const baseUrl = 'https://x.example/<b>?a=1&b=2'
+    expect(describeSetupConfig({ provider: 'custom', baseUrl, apiKey: 'k-12345', model: 'm' }).baseUrl).toBe(
+      baseUrl,
+    )
   })
 })

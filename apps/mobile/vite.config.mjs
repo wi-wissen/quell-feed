@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -6,6 +7,8 @@ import { readFile } from 'node:fs/promises'
 import { join, normalize } from 'node:path'
 
 const { version } = createRequire(import.meta.url)('./package.json')
+
+const fromHere = name => fileURLToPath(new URL(name, import.meta.url))
 
 const DEV_PROXY_PATH = '/__proxy'
 const WEBDAV_PROXY_PATH = '/__dav'
@@ -166,8 +169,8 @@ function webAppCsp() {
   }
 }
 
-export default defineConfig({
-  plugins: [vue(), devProxy(), devConfigs(), webAppCsp()],
+export default defineConfig(({ mode }) => ({
+  plugins: [vue(), tailwindcss(), devProxy(), devConfigs(), webAppCsp()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
@@ -176,4 +179,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-})
+  build: {
+    // The extension has a second page: the panel behind its icon.
+    rollupOptions: mode === 'extension' ? { input: ['index.html', 'popup.html'].map(fromHere) } : {},
+  },
+}))

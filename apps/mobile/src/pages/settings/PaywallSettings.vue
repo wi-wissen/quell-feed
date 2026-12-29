@@ -1,88 +1,51 @@
 <template>
-  <f7-page name="settings-paywall" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.sections.paywall.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <f7-block-header>{{ $t('settings.paywall.hint') }}</f7-block-header>
-
-    <f7-block v-if="!supported" strong inset class="settings-empty">
-      {{ $t('settings.paywall.unsupported') }}
-    </f7-block>
+  <AppPage beside-list :title="$t('settings.sections.paywall.title')">
+    <p class="mt-2 text-muted">{{ $t('settings.paywall.hint') }}</p>
+    <EmptyState v-if="!supported" icon="lock-open" :text="$t('settings.paywall.unsupported')" />
 
     <template v-else>
-      <f7-list strong inset dividers form @submit.prevent>
-        <f7-list-input
+      <form class="mt-4" @submit.prevent="addSite">
+        <FormField
+          v-model="loginUrl"
           type="url"
-          outline
-          floating-label
           :label="$t('settings.paywall.loginUrl')"
           :placeholder="$t('settings.paywall.loginUrlPlaceholder')"
-          :value="loginUrl"
-          clear-button
-          inputmode="url"
-          autocapitalize="off"
-          autocorrect="off"
-          @input="loginUrl = $event.target.value"
-          @keyup.enter="addSite"
-        ></f7-list-input>
-      </f7-list>
-
-      <f7-block>
-        <f7-button fill large :disabled="!loginUrl.trim()" @click="addSite">
+        />
+        <p class="mt-2 rounded-xl bg-warning/10 px-4 py-3 text-sm">
+          {{ $t('settings.paywall.stayLoggedIn') }}
+        </p>
+        <AppButton type="submit" look="fill" class="mt-4 w-full" :disabled="!loginUrl.trim()">
           {{ $t('settings.paywall.add') }}
-        </f7-button>
-      </f7-block>
+        </AppButton>
+      </form>
 
-      <!-- Skipping this costs you the session on the next app start — a caution, not a
-           footnote, and styled apart from the neutral ones. -->
-      <f7-block-footer class="settings-warning">
-        {{ $t('settings.paywall.stayLoggedIn') }}
-      </f7-block-footer>
-
-      <f7-block-title>{{ $t('settings.paywall.sites') }}</f7-block-title>
-
-      <f7-block v-if="sites.length === 0" strong inset class="settings-empty">
-        {{ $t('settings.paywall.noSites') }}
-      </f7-block>
-
-      <f7-list v-else strong inset dividers>
-        <f7-list-item
+      <SettingsGroup
+        :title="$t('settings.paywall.sites')"
+        :hint="sites.length ? '' : $t('settings.paywall.noSites')"
+      >
+        <SettingsRow
           v-for="site in sites"
           :key="site.domain"
+          icon="lock-open"
           :title="site.domain"
-          :footer="lastLoginLabel(site)"
+          :text="lastLoginLabel(site)"
         >
-          <template #media>
-            <AppIcon name="lock-open-outline" class="color-accent" />
-          </template>
-          <template #after>
-            <f7-link
-              class="feed-delete-link"
-              :aria-label="$t('settings.paywall.signIn')"
-              @click.stop="openLogin(site)"
-            >
-              <AppIcon name="log-in-outline" class="color-accent" />
-            </f7-link>
-            <f7-link
-              class="feed-delete-link"
-              :aria-label="$t('settings.paywall.remove')"
-              @click.stop="removeSite(site)"
-            >
-              <AppIcon name="trash-bin-outline" class="color-danger" />
-            </f7-link>
-          </template>
-        </f7-list-item>
-      </f7-list>
+          <IconButton icon="login" :label="$t('settings.paywall.signIn')" @click="openLogin(site)" />
+          <IconButton
+            icon="trash"
+            class="text-danger"
+            :label="$t('settings.paywall.remove')"
+            @click="removeSite(site)"
+          />
+        </SettingsRow>
+      </SettingsGroup>
     </template>
-  </f7-page>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import EmptyState from '../../components/EmptyState.vue'
+import { askUser, showToast } from '../../utils/ui.js'
 import {
   isPaywallSupported,
   createPaywallSite,
@@ -93,7 +56,7 @@ import {
 export default {
   name: 'PaywallSettings',
 
-  mixins: [hidesTabbar],
+  components: { EmptyState },
 
   data() {
     return {
@@ -160,13 +123,10 @@ export default {
     },
 
     async removeSite(site) {
-      const confirmed = await new Promise(resolve => {
-        this.$f7.dialog.confirm(
-          this.$t('settings.paywall.removeConfirm', { domain: site.domain }),
-          this.$t('settings.paywall.remove'),
-          () => resolve(true),
-          () => resolve(false),
-        )
+      const confirmed = await askUser({
+        title: this.$t('settings.paywall.remove'),
+        text: this.$t('settings.paywall.removeConfirm', { domain: site.domain }),
+        danger: true,
       })
       if (!confirmed) return
 
@@ -177,7 +137,7 @@ export default {
     },
 
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 3000 })
+      showToast(text, { timeout: 3000 })
     },
   },
 }

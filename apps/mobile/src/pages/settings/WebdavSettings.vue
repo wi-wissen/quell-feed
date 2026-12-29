@@ -1,106 +1,65 @@
 <template>
-  <f7-page name="settings-webdav" @page:beforein="onPageIn" @page:beforeout="onPageOut">
-    <f7-navbar>
-      <f7-nav-left>
-        <BackLink />
-      </f7-nav-left>
-      <f7-nav-title>{{ $t('settings.sync.title') }}</f7-nav-title>
-    </f7-navbar>
-
-    <!-- settings.sync.* IS the WebDAV section — this is the only page that may use it.
-         The block-title that used to sit here just repeated the navbar. -->
-    <f7-block-header>{{ $t('settings.sync.hint') }}</f7-block-header>
-
-    <f7-list strong inset dividers form @submit.prevent>
-      <f7-list-input
+  <AppPage :title="$t('settings.sync.title')">
+    <p class="mt-2 text-muted">{{ $t('settings.sync.hint') }}</p>
+    <form class="mt-4" @submit.prevent>
+      <FormField
         type="url"
-        outline
-        floating-label
-        :label="$t('settings.sync.serverUrl')"
         :placeholder="$t('settings.sync.serverUrlPlaceholder')"
-        :value="webdav.baseUrl"
-        clear-button
-        inputmode="url"
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('baseUrl', $event.target.value)"
-      ></f7-list-input>
-
-      <f7-list-input
-        type="text"
-        outline
-        floating-label
+        :label="$t('settings.sync.serverUrl')"
+        :model-value="webdav.baseUrl"
+        @update:model-value="onChange('baseUrl', $event)"
+      />
+      <FormField
         :label="$t('settings.sync.username')"
-        :value="webdav.username"
-        clear-button
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('username', $event.target.value)"
-      ></f7-list-input>
-
-      <SecretInput
+        :model-value="webdav.username"
+        @update:model-value="onChange('username', $event)"
+      />
+      <FormField
+        type="password"
+        autocomplete="off"
         :label="$t('settings.sync.password')"
-        :value="webdav.password"
-        @input="onChange('password', $event)"
-      ></SecretInput>
-
-      <f7-list-input
-        type="text"
-        outline
-        floating-label
+        :model-value="webdav.password"
+        @update:model-value="onChange('password', $event)"
+      />
+      <FormField
         :label="$t('settings.sync.path')"
-        :value="webdav.path"
-        clear-button
-        autocapitalize="off"
-        autocorrect="off"
-        @input="onChange('path', $event.target.value)"
-      ></f7-list-input>
-    </f7-list>
+        :model-value="webdav.path"
+        @update:model-value="onChange('path', $event)"
+      />
+    </form>
+    <div class="mt-2 grid gap-2 text-sm text-muted">
+      <p>{{ $t('settings.sync.pathHint') }}</p>
+    </div>
+    <div class="mt-4 grid gap-2 rounded-xl bg-warning/10 px-4 py-3 text-sm">
+      <p>{{ $t('settings.sync.passwordHint') }}</p>
+    </div>
 
-    <!-- The password lands unencrypted on the device — that is a caution, not a footnote,
-         so it is styled as one. The folder rule is the neutral note next to it. -->
-    <f7-block-footer class="settings-warning">
-      {{ $t('settings.sync.passwordHint') }}
-    </f7-block-footer>
-    <f7-block-footer>{{ $t('settings.sync.pathHint') }}</f7-block-footer>
+    <SettingsGroup>
+      <ChoiceRow
+        :title="$t('settings.sync.enabled')"
+        :model-value="webdav.enabled"
+        @update:model-value="onChange('enabled', $event)"
+      />
+      <SettingsRow :title="$t('settings.sync.lastSync')" :value="lastSyncLabel" />
+    </SettingsGroup>
 
-    <f7-list strong inset dividers>
-      <f7-list-item>
-        <span>{{ $t('settings.sync.enabled') }}</span>
-        <f7-toggle :checked="webdav.enabled" @change="onChange('enabled', $event.target.checked)"></f7-toggle>
-      </f7-list-item>
-      <f7-list-item
-        class="settings-action-item"
-        :title="$t('settings.sync.lastSync')"
-        :after="lastSyncLabel"
-      ></f7-list-item>
-    </f7-list>
-
-    <f7-block class="sync-actions">
-      <f7-button outline large :disabled="busy" @click="testConnection">
-        {{ $t('settings.sync.test') }}
-      </f7-button>
-      <f7-button fill large :disabled="busy || !configured" @click="syncNow">
-        <f7-preloader v-if="syncing" color="white" size="20"></f7-preloader>
-        <span v-else>{{ $t('settings.sync.syncNow') }}</span>
-      </f7-button>
-    </f7-block>
-
-    <f7-block-footer v-if="!configured">
-      {{ $t('settings.sync.notConfigured') }}
-    </f7-block-footer>
-  </f7-page>
+    <div class="mt-6 grid grid-cols-2 gap-2">
+      <AppButton :disabled="busy" @click="testConnection">{{ $t('settings.sync.test') }}</AppButton>
+      <AppButton look="fill" :busy="syncing" :disabled="busy || !configured" @click="syncNow">
+        {{ $t('settings.sync.syncNow') }}
+      </AppButton>
+    </div>
+    <p v-if="!configured" class="mt-3 text-sm text-muted">{{ $t('settings.sync.notConfigured') }}</p>
+  </AppPage>
 </template>
 
 <script>
-import { hidesTabbar } from '../../utils/tabbar.js'
+import { showToast } from '../../utils/ui.js'
 import { isWebdavConfigured, testWebdavConnection } from '../../utils/sync.js'
 import { SYNC_ERROR_KEYS as ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 export default {
   name: 'WebdavSettings',
-
-  mixins: [hidesTabbar],
 
   data() {
     return {
@@ -166,7 +125,7 @@ export default {
       this.toast(this.$t(`settings.sync.errors.${key}`))
     },
     toast(text) {
-      this.$f7.toast.show({ text, closeTimeout: 3000 })
+      showToast(text, { timeout: 3000 })
     },
   },
 }

@@ -1,18 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h } from 'vue'
+import { nextTick } from 'vue'
 import ArticleCard from '../src/components/ArticleCard.vue'
 import { shareArticle } from '../src/utils/share.js'
+import { ui } from '../src/utils/ui.js'
+import { mountInApp } from './setup/mount.js'
 
-vi.mock('framework7-vue', () => ({
-  f7: {
-    actions: { create: vi.fn(() => ({ open: vi.fn(), destroy: vi.fn() })) },
-    params: { touch: { tapHold: false, tapHoldDelay: 750 } },
-  },
-}))
-
-vi.mock('../src/utils/share.js', () => ({
-  shareArticle: vi.fn(),
-}))
+vi.mock('../src/utils/share.js', () => ({ shareArticle: vi.fn(), copyLink: vi.fn() }))
 
 function article(overrides = {}) {
   return {
@@ -29,91 +22,101 @@ function article(overrides = {}) {
   }
 }
 
-/**
- * Mounted without Framework7 — the f7 swipeout components render as plain elements,
- * which keeps the assertion honest: which button sits on which edge, and what it does.
- */
-function mount(props) {
-  const host = document.createElement('div')
-  document.body.appendChild(host)
+const store = {
+  toggleSave: vi.fn(),
+  archiveArticle: vi.fn(),
+  unarchiveArticle: vi.fn(),
+  removeArticle: vi.fn(),
+}
+const mount = props => mountInApp(ArticleCard, { props, store })
 
-  const app = createApp({ render: () => h(ArticleCard, props) })
-  app.config.warnHandler = () => {}
-  app.config.globalProperties.$t = key => `[[${key}]]`
-  app.config.globalProperties.$store = {}
-  // As an unknown element, f7-list-item drops its named `inner` slot — but the card
-  // body (and the unread marker on it) lives exactly there. A pass-through renderer
-  // brings it into the DOM; the swipeout children keep rendering as plain elements.
-  app.component('f7-list-item', {
-    render() {
-      return h('div', [this.$slots.default?.(), this.$slots.inner?.()])
-    },
-  })
-  app.mount(host)
-
-  return host
+/** A finger moves over the card by `distance` pixels and lets go. */
+async function swipe(host, distance, pointerType = 'touch') {
+  const row = host.firstElementChild
+  for (const [type, x] of [
+    ['pointerdown', 200],
+    ['pointermove', 200 + distance / 2],
+    ['pointermove', 200 + distance],
+    ['pointerup', 200 + distance],
+  ]) {
+    const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 50 })
+    Object.defineProperty(event, 'pointerType', { value: pointerType })
+    row.dispatchEvent(event)
+    await nextTick()
+  }
 }
 
-function leadingButton(host) {
-  return host.querySelector('f7-swipeout-actions[left] f7-swipeout-button')
-}
+const menuLabels = () => ui.menu.items.filter(Boolean).map(item => item.label)
+const openMenu = host => host.querySelector('[title="[[article.more]]"]').click()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  document.body.innerHTML = ''
 })
 
-// One verb, every list — it used to toggle read in saved/archive, but a gesture whose
-// meaning depends on the tab you are in is a gesture you cannot learn. Read/unread
-// lives in the hold menu.
-describe('the leading swipe (swipe right) shares everywhere', () => {
+// One verb, every list: a gesture whose meaning depends on the tab cannot be learned.
+describe('swiping right shares everywhere', () => {
   for (const [context, props] of [
     ['feed', article()],
     ['saved', article({ isSaved: true })],
     ['archive', article({ isSaved: true, isArchived: true, isRead: true })],
   ]) {
-    it(`shares in the ${context}`, () => {
-      const host = mount({ article: props, context })
-      const button = leadingButton(host)
-
-      expect(button.querySelector('appicon').getAttribute('name')).toBe('share-outline')
-
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    it(`shares in the ${context}`, async () => {
+      await swipe(mount({ article: props, context }), 120)
       expect(shareArticle).toHaveBeenCalledTimes(1)
     })
   }
 })
 
-describe('the unread marker', () => {
-  // The reading list's bar (app.css) hangs off this class — the bold title alone was
-  // not readable as "unread" on a device.
-  it('flags an unread card', () => {
-    const host = mount({ article: article({ isSaved: true }), context: 'saved' })
-    expect(host.querySelector('.article-card').classList.contains('is-unread')).toBe(true)
+describe('swiping left does what the list is for', () => {
+  it('saves in the feed', async () => {
+    await swipe(mount({ article: article(), context: 'feed' }), -120)
+    expect(store.toggleSave).toHaveBeenCalledWith('a-1')
   })
 
-  it('drops the flag once the article is read', () => {
-    const host = mount({ article: article({ isSaved: true, isRead: true }), context: 'saved' })
-    expect(host.querySelector('.article-card').classList.contains('is-unread')).toBe(false)
+  it('archives in the saved list', async () => {
+    await swipe(mount({ article: article({ isSaved: true }), context: 'saved' }), -120)
+    expect(store.archiveArticle).toHaveBeenCalledWith('a-1')
+  })
+
+  it('restores in the archive', async () => {
+    await swipe(mount({ article: article({ isSaved: true, isArchived: true }), context: 'archive' }), -120)
+    expect(store.unarchiveArticle).toHaveBeenCalledWith('a-1')
+  })
+
+  it('does nothing when the finger lets go early, or is a mouse', async () => {
+    const host = mount({ article: article(), context: 'feed' })
+    await swipe(host, -60)
+    await swipe(host, -200, 'mouse')
+    expect(store.toggleSave).not.toHaveBeenCalled()
   })
 })
 
-describe('the trailing swipe (swipe left) stays as it was', () => {
-  function trailingButton(host) {
-    return host.querySelector('f7-swipeout-actions[right] f7-swipeout-button')
-  }
-
-  it('saves in the feed', () => {
-    const host = mount({ article: article(), context: 'feed' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('bookmark-outline')
+describe('the menu of a card', () => {
+  it('never deletes a link without saying so, and offers no second name for it', () => {
+    openMenu(mount({ article: article({ feedId: null, isSaved: true }), context: 'saved' }))
+    expect(menuLabels()).toContain('[[article.delete]]')
+    expect(menuLabels()).not.toContain('[[article.removeFromList]]')
+    expect(ui.menu.items.at(-1).danger).toBe(true)
   })
 
-  it('archives in the saved list', () => {
-    const host = mount({ article: article({ isSaved: true }), context: 'saved' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('archive-outline')
+  it('offers to save what is not saved, and to remove what is', () => {
+    openMenu(mount({ article: article() }))
+    expect(menuLabels()).toContain('[[article.save]]')
+    openMenu(mount({ article: article({ isSaved: true }) }))
+    expect(menuLabels()).toContain('[[article.removeFromList]]')
+  })
+})
+
+describe('the card itself', () => {
+  it('is a link to the article', () => {
+    const link = mount({ article: article({ id: 'https://a.b/c' }) }).querySelector('a')
+    expect(link.getAttribute('href')).toBe(`#/article/${encodeURIComponent('https://a.b/c')}`)
   })
 
-  it('restores in the archive', () => {
-    const host = mount({ article: article({ isSaved: true, isArchived: true }), context: 'archive' })
-    expect(trailingButton(host).querySelector('appicon').getAttribute('name')).toBe('arrow-undo-outline')
+  it('marks what has not been read', () => {
+    const isUnread = props => Boolean(mount({ article: article(props) }).querySelector('.is-unread'))
+    expect(isUnread({})).toBe(true)
+    expect(isUnread({ isRead: true })).toBe(false)
   })
 })

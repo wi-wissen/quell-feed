@@ -7,6 +7,7 @@ export default {
     hideSecret: 'Wieder verbergen',
   },
   nav: {
+    label: 'Hauptmenü',
     feed: 'Feeds',
     saved: 'Leseliste',
     settings: 'Einstellungen',
@@ -24,17 +25,31 @@ export default {
   add: {
     title: 'Hinzufügen',
     feed: 'Feed abonnieren',
-    link: 'Link speichern',
+    link: 'Links speichern',
+  },
+  // The panel of the browser extension.
+  popup: {
+    saving: 'Wird gespeichert …',
+    saved: 'In deiner Leseliste',
+    archived: 'Archiviert',
+    removed: 'Nicht gespeichert',
+    failed: 'Das hat nicht geklappt',
+    save: 'Speichern',
+    remove: 'Entfernen',
+    archive: 'Archivieren',
+    restore: 'Zurück in die Liste',
+    read: 'Im Lesemodus öffnen',
+    openList: 'Leseliste öffnen',
   },
   share: {
     title: 'Teilen',
     copy: 'Link kopieren',
     copied: 'Link kopiert.',
-    openInBrowser: 'Im Browser öffnen',
+    close: 'Schließen',
     scanHint: 'Mit dem Handy scannen, um den Artikel dort zu öffnen.',
   },
   feed: {
-    empty: 'Noch kein Feed abonniert. Tippe auf {plus} um einen hinzuzufügen.',
+    empty: 'Noch kein Feed abonniert. Oben rechts kannst du einen hinzufügen.',
     noArticles: 'Hier ist gerade nichts Neues. Zieh nach unten, um zu aktualisieren.',
     quelledCount:
       '{n} Artikel hat dein KI-Filter ausgeblendet. | {n} Artikel hat dein KI-Filter ausgeblendet.',
@@ -75,7 +90,10 @@ export default {
     updated: 'Artikel aktualisiert.',
     summarize: 'Zusammenfassen',
     summarizing: 'Fasse zusammen…',
-    summary: 'Zusammenfassung',
+    summary: 'Kurz gefasst',
+    summaryNote: 'Von KI geschrieben, kann Fehler enthalten.',
+    summaryCopy: 'Zusammenfassung kopieren',
+    summaryAgain: 'Neu zusammenfassen',
     openInBrowser: 'Im Browser öffnen',
     speak: 'Vorlesen',
     speakStop: 'Vorlesen beenden',
@@ -404,15 +422,15 @@ export default {
           subtitle: 'Kein eigener Key nötig. Der Betreiber stellt die KI.',
         },
         'openrouter-deepseek': {
-          title: 'OpenRouter · DeepSeek V4 Flash',
-          subtitle: 'Schnell und sehr günstig — rund 8 Cent pro Million Token.',
+          title: 'OpenRouter · DeepSeek V4.1 Flash',
+          subtitle: 'Schnell und sehr günstig.',
         },
         'openrouter-free': {
           title: 'OpenRouter · Free Models Router',
           subtitle: 'Kostenlose Modelle, du brauchst nur einen eigenen Key.',
         },
-        'openai-nano': {
-          title: 'OpenAI · GPT-5.4 nano',
+        'openai-luna': {
+          title: 'OpenAI · GPT-6 Luna',
           subtitle: 'Direkt bei OpenAI, das günstigste Chat-Modell.',
         },
         custom: {
@@ -421,10 +439,10 @@ export default {
         },
       },
       model: 'Modell',
-      modelPlaceholder: 'z. B. deepseek/deepseek-v4-flash',
+      modelPlaceholder: 'z. B. deepseek/deepseek-v4.1-flash',
       features: 'Was die KI macht',
       featuresHint:
-        'Zusammenfassen: eine TL;DR oben im Artikel, auf Tipp. Übersetzen: das Sprach-Symbol in der Artikelleiste übersetzt den ganzen Text in deine App-Sprache. Beides läuft nur, wenn du es anstößt — es wird nie ungefragt dein Guthaben verbraucht.',
+        'Zusammenfassen: das Wichtigste oben im Artikel, auf Tipp. Übersetzen: das Sprach-Symbol in der Artikelleiste übersetzt den ganzen Text in deine App-Sprache. Beides läuft nur, wenn du es anstößt — es wird nie ungefragt dein Guthaben verbraucht.',
       transfer: {
         title: 'Vom Rechner übertragen',
         hint: 'Öffne quellfeed.de/setup-ai am Rechner, fülle dort Anbieter, Key und Modell aus und scanne den angezeigten QR-Code mit der Kamera-App deines Handys. Die App fragt vor dem Übernehmen nach — nichts wird ungefragt gespeichert.',
@@ -434,7 +452,7 @@ export default {
       baseUrlPlaceholder: 'https://localhost:11434/v1',
       apiKey: 'API-Key',
       apiKeyPlaceholder: 'sk-…',
-      hint: 'Dein Key bleibt auf dem Gerät und geht nur an den gewählten Anbieter. Quell Feed hat kein Backend — es gibt niemanden, der ihn sonst sehen könnte.',
+      hint: 'Dein Key bleibt auf dem Gerät und geht nur an den gewählten Anbieter. Wir bekommen ihn nie zu sehen.',
       notConfigured: 'Kein API-Key hinterlegt.',
       notes: {
         freeRouter:
@@ -478,17 +496,23 @@ export default {
   },
   setupLink: {
     title: 'KI-Konfiguration übernehmen?',
-    body: 'Anbieter: {provider}<br>Server: {baseUrl}<br>Modell: {model}<br>API-Key endet auf {keyEnding}<br><br>Nur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    body: 'Anbieter: {provider}\nServer: {baseUrl}\nModell: {model}\nAPI-Key endet auf {keyEnding}\n\nNur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    apply: 'Übernehmen',
     applied: 'KI-Konfiguration gespeichert.',
     invalid: 'Dieser Einrichtungs-Link ist beschädigt oder ungültig.',
   },
   addLink: {
-    title: 'Link speichern',
-    label: 'Artikel-URL',
-    placeholder: 'z. B. kuketz-blog.de/mein-artikel',
+    title: 'Links speichern',
+    label: 'Eine oder mehrere Adressen',
+    placeholder: 'https://…',
     add: 'Speichern',
-    hint: 'Speichert einen einzelnen Artikel, ohne die ganze Seite zu abonnieren. Er landet direkt in der Leseliste.',
-    loading: 'Lade Artikeldaten…',
+    addMany: '{n} Links speichern',
+    addAnyway: 'Trotzdem speichern',
+    progress: '{done} von {total}',
+    addedMany: '{n} gespeichert, {known} waren schon da.',
+    someFailed: '{added} gespeichert. {n} Adressen haben nicht geantwortet und stehen noch im Feld.',
+    unreachable: 'Diese Adresse antwortet gerade nicht.',
+    hint: 'Ziehst du aus einer anderen App um? Füg einfach die ganze Liste oder den Inhalt der exportierten Datei ein. Quell Feed sucht sich die Adressen heraus.',
     added: '„{title}" gespeichert.',
     addedShort: 'Artikel gespeichert.',
     imported: 'Geteilter Artikel übernommen. | {n} geteilte Artikel übernommen.',
@@ -497,6 +521,7 @@ export default {
     error: 'Fehler beim Speichern.',
   },
   refresh: {
+    now: 'Feeds aktualisieren',
     offline: 'Keine Internetverbindung.',
     updated: 'Feed aktualisiert.',
     error: 'Fehler beim Aktualisieren.',

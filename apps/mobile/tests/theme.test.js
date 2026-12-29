@@ -63,15 +63,7 @@ describe('theme palettes', () => {
   })
 })
 
-describe('the active tab is the primary colour in every theme', () => {
-  // The tab bar's active tab is painted from --q-accent, twice: once through Framework7's
-  // own variable (which its .md theme would otherwise point at --f7-md-on-secondary-container)
-  // and once directly. Both must name the accent — never --q-text.
-  it('binds the tab bar active colour to the accent token in app.css', () => {
-    expect(APP_CSS).toMatch(/--f7-tabbar-link-active-color:\s*var\(--q-accent\)/)
-    expect(APP_CSS).toMatch(/\.tabbar \.tab-link-active\s*\{[^}]*color:\s*var\(--q-accent\)/)
-  })
-
+describe('the primary colour stands out in every theme', () => {
   it('gives every theme an accent that is not the text colour', () => {
     for (const theme of THEME_IDS) {
       const palette = getThemePalette(theme)
@@ -141,14 +133,6 @@ describe('applyTheme', () => {
 
     applyTheme('sepia', root)
     expect(root.style.getPropertyValue('--q-accent')).toBe(sepiaAccent)
-  })
-
-  it("toggles Framework7's .dark class from the palette, not from the theme name", () => {
-    applyTheme('slate', root)
-    expect(root.classList.contains('dark')).toBe(true)
-
-    applyTheme('sepia', root)
-    expect(root.classList.contains('dark')).toBe(false)
   })
 
   it('resolves an unknown theme to the light palette', () => {
