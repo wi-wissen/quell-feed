@@ -1,4 +1,4 @@
-/* Shared by index.html and setup-ai.html. Colours are the app's own tokens
+/* Shared by all pages. Colours are the app's own tokens
    (apps/mobile/src/utils/theme.js); fonts come from Fontsource and are served from here. */
 @font-face { font-family: Literata; src: url(fonts/literata.woff2) format('woff2'); font-weight: 200 900; font-display: swap; }
 @font-face { font-family: Inter; src: url(fonts/inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
@@ -7,10 +7,10 @@
   color-scheme: light dark;
   --blue: #1f4f8f;
   --ring: #2c5ea1;
-  --paper: #fdfcf9;
-  --surface: #f3f1ec;
+  --paper: #ffffff;
+  --surface: #f3f3f5;
   --card: #ffffff;
-  --line: #e3dfd6;
+  --line: #e6e6ea;
   --ink: #101113;
   --muted: #5c5e64;
   --accent: #1f4f8f;
@@ -61,7 +61,8 @@ footer { padding: 36px var(--gutter) 48px; color: var(--muted); font-size: 15px;
 footer .in { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; }
 footer .brand { color: var(--ink); margin-right: auto; }
 footer a:not(.brand) { padding-block: 10px; }
-footer p { flex-basis: 100%; max-width: 74ch; margin-top: 14px; }
+footer p { flex-basis: 100%; max-width: 74ch; }
+footer a + p { margin-top: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
