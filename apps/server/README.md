@@ -17,10 +17,17 @@ docker compose logs quell | grep -A3 "admin user"
 The last command shows the first admin's password. The admin interface is at `/_/admin/`,
 the user name is `admin@localhost`. Change the password there.
 
-Without a published image, or for your own changes: `docker compose up -d --build`.
+The container listens on `127.0.0.1:4000` only. `COMPOSE_PROFILES=https` in `.env` starts
+[Caddy](https://caddyserver.com/) in front of it, with a certificate for `PUBLIC_URL`. With a
+reverse proxy of your own, leave that out and point it at the port.
 
-The container listens on `127.0.0.1:4000` only. Put a reverse proxy with HTTPS in front of it
-(Caddy, Traefik, nginx) and set `PUBLIC_URL` to the address people use.
+The same as a guide for people who do not have this repository: [quellfeed.de/server](https://quellfeed.de/server).
+
+With your own changes, from this checkout:
+
+```bash
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
 
 ## Who gets in
 
@@ -48,7 +55,7 @@ model never reach the app. Set a spending limit at your provider all the same.
 
 The extension stores the text its user saw, so it can be read on the phone even if the page
 is behind a login. By default these are files in the volume. To put them into S3, fill in the
-`S3_…` lines. `COMPOSE_PROFILES=s3` starts [Silo](https://silo.pgsty.com/), a small
+`S3_…` lines. `s3` in `COMPOSE_PROFILES` starts [Silo](https://silo.pgsty.com/), a small
 S3 server, next to the app; any other S3 works too. Existing files do not move by themselves.
 
 ## Backup

@@ -46,7 +46,12 @@ const lookAtStar = () =>
     return { visible: width > 0, label: button.getAttribute('tooltiptext'), image: button.getAttribute('style') }`)
 const clickStar = () => inBrowser(`${STAR} button.click()`)
 
-/** Runs a script in the panel under the icon. It is no window that geckodriver knows. */
+/**
+ * Runs a script in the panel under the icon. It is no window that geckodriver knows.
+ *
+ * A panel that is still loading can swallow the question: it has no document yet, or changes to
+ * another process while being asked. That is no answer (null), and the caller asks again.
+ */
 async function inPanel(script) {
   await call('POST', '/moz/context', { context: 'chrome' })
   try {
@@ -55,10 +60,14 @@ async function inPanel(script) {
         const browser = [...document.querySelectorAll('browser')].find(b => b.currentURI?.spec.endsWith('/popup.html'))
         if (!browser) return done(null)
         const { messageManager } = browser
-        messageManager.addMessageListener('quell', function listener({ data }) {
+        const answer = value => {
+          clearTimeout(timer)
           messageManager.removeMessageListener('quell', listener)
-          done(data)
-        })
+          done(value)
+        }
+        const listener = ({ data }) => answer(data)
+        const timer = setTimeout(answer, 1000, null)
+        messageManager.addMessageListener('quell', listener)
         const code = 'sendAsyncMessage("quell", (document => {' + arguments[0] + '})(content.document))'
         messageManager.loadFrameScript('data:,' + encodeURIComponent(code), false)`,
       args: [script],
@@ -68,10 +77,13 @@ async function inPanel(script) {
   }
 }
 const panelSays = text => async () => (await inPanel('return document.body.innerText'))?.includes(text)
-const pressInPanel = name =>
-  inPanel(
-    `[...document.querySelectorAll('button')].find(b => b.innerText.includes(${JSON.stringify(name)})).click()`,
+const pressInPanel = async name => {
+  const isPressed = await inPanel(
+    `[...document.querySelectorAll('button')].find(b => b.innerText.includes(${JSON.stringify(name)})).click()
+    return true`,
   )
+  expect(isPressed, `pressed "${name}" in the panel`).toBe(true)
+}
 
 beforeAll(async () => {
   site = await startNewspaper()

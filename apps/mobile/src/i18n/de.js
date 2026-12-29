@@ -137,7 +137,7 @@ export default {
   },
   settings: {
     title: 'Einstellungen',
-    tagline: 'Quell the noise.',
+    tagline: 'Deine Quellen. Deine Ruhe.',
     sections: {
       appearance: { title: 'Darstellung', subtitle: 'Farbschema, Schrift, Größe, Lesebreite' },
       feeds: { title: 'Feeds', subtitle: 'Abonnierte Feeds verwalten' },

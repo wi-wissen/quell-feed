@@ -29,8 +29,8 @@
   <nav class="in" aria-label="Main">
     <a class="brand" href="/"><svg viewBox="214 214 596 596" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M233.6 512C233.6 363.546 353.946 243.2 502.4 243.2C650.854 243.2 771.2 363.546 771.2 512C771.2 545.824 764.954 578.189 753.549 608L596.461 608C621.357 583.603 636.8 549.606 636.8 512C636.8 437.773 576.627 377.6 502.4 377.6C428.173 377.6 368 437.773 368 512C368 586.227 428.173 646.4 502.4 646.4L502.4 780.8C353.946 780.8 233.6 660.454 233.6 512ZM566.4 646.4L784 646.4Q803.2 646.4 803.2 665.6L803.2 761.6Q803.2 780.8 784 780.8L566.4 780.8Q547.2 780.8 547.2 761.6L547.2 665.6Q547.2 646.4 566.4 646.4Z"/></svg>Quell Feed</a>
     <a class="opt" href="#read">Reading</a>
+    <a class="opt" href="server.html">Your own server</a>
     <a class="opt" href="setup-ai.html">AI setup</a>
-    <a class="opt" href="https://github.com/wi-wissen/quell-feed">Source</a>
     <a href="#download">Download</a>
     <a href="/de/" hreflang="de" lang="de">Deutsch</a>
   </nav>
@@ -52,12 +52,15 @@
 </header>
 
 <main>
-<section class="still">
-  <div aria-hidden="true"><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:0"><path d="M0 60 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0 q60 -96 120 0 t120 0"/></svg><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:1"><path d="M0 60 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0 q60 -70 120 0 t120 0"/></svg><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:2"><path d="M0 60 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0 q60 -46 120 0 t120 0"/></svg><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:3"><path d="M0 60 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0 q60 -24 120 0 t120 0"/></svg><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:4"><path d="M0 60 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0 q60 -9 120 0 t120 0"/></svg><svg viewBox="0 0 2880 120" preserveAspectRatio="none" style="--i:5"><path d="M0 60 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0 q60 0 120 0 t120 0"/></svg></div>
-  <div class="claim band" style="padding-top:clamp(40px,6vw,80px)">
-    <div class="in">
-      <h2>Quelle is German for source. To quell is to make quiet.</h2>
-      <p class="lede">The app does both. It brings you the words from places you picked yourself, then it gets out of the way.</p>
+<section class="own band" id="yours">
+  <div class="in">
+    <h2>It lives with you, not with us</h2>
+    <p class="lede">Feeds, articles and settings are stored on your device. What you saved is there in the train tunnel, too, without an account and without signing in.</p>
+    <div class="grid">
+      <div><h3>No account, no analytics</h3><p>The app talks to the sites you follow and the services you connect, and to nobody else.</p></div>
+      <div><h3>Save from anywhere</h3><p>Share a page to Quell Feed from any app, or click the bookmark in your browser. It waits in your list, ready to read.</p></div>
+      <div><h3>The papers you pay for</h3><p>Sign in to your newspaper inside the app and read the full articles of your subscription. Your login stays on the device.</p></div>
+      <div><h3>Leave whenever you like</h3><p>Feeds come and go as OPML, saved articles as ordinary browser bookmarks. What you bring in, you can take out.</p></div>
     </div>
   </div>
 </section>
@@ -66,9 +69,9 @@
   <div class="in">
     <div>
       <h2>Set the page the way you read</h2>
-      <p class="lede">Every article arrives without its clutter. Typeface, size, width and paper are yours. These are the ones in the app, so try them.</p>
+      <p class="lede">Every article arrives without its clutter. Typeface, size, width and colour are yours. These are the ones in the app, so try them.</p>
       <fieldset><legend>Typeface</legend><label style="font-family:'Literata',var(--sans)"><input type="radio" name="font" id="f-literata" checked>Literata</label><label style="font-family:'Inter',var(--sans)"><input type="radio" name="font" id="f-inter">Inter</label><label style="font-family:'OpenDyslexic',var(--sans)"><input type="radio" name="font" id="f-dys">OpenDyslexic</label><label style="font-family:'Special Elite',var(--sans)"><input type="radio" name="font" id="f-elite">Typewriter</label><label style="font-family:'Cause',var(--sans)"><input type="radio" name="font" id="f-cause">Cause</label><label style="font-family:'Playwrite',var(--sans)"><input type="radio" name="font" id="f-play">Handwriting</label></fieldset>
-      <fieldset><legend>Paper</legend><label class="p-light"><input type="radio" name="paper" id="p-light" checked>Paper</label><label class="p-sepia"><input type="radio" name="paper" id="p-sepia">Sepia</label><label class="p-slate"><input type="radio" name="paper" id="p-slate">Slate</label><label class="p-dark"><input type="radio" name="paper" id="p-dark">Night</label></fieldset>
+      <fieldset><legend>Colour</legend><label class="p-light"><input type="radio" name="paper" id="p-light" checked>Light</label><label class="p-sepia"><input type="radio" name="paper" id="p-sepia">Sepia</label><label class="p-slate"><input type="radio" name="paper" id="p-slate">Slate</label><label class="p-dark"><input type="radio" name="paper" id="p-dark">Night</label></fieldset>
     </div>
     <article class="sheet">
       <small>Fieldnotes, 2 min read</small>
@@ -104,21 +107,24 @@
       </dl>
       <p style="margin-top:36px;color:#a9abb2;max-width:54ch">Summaries, translation and the filter use your own API key and talk to that provider directly. Without a key they stay off. <a href="setup-ai.html">How to set it up</a></p>
     </div>
-    <div class="phone"><img src="assets/screens/article-dark.webp" width="720" height="1465" loading="lazy" alt="An article in the dark theme on Android, with its summary on top and the archive button within reach of the thumb."></div>
+    <div class="phone"><img src="assets/screens/article-dark.webp" width="720" height="1464" loading="lazy" alt="An article in the dark theme on Android, with its summary on top and the archive button within reach of the thumb."></div>
   </div>
 </section>
 
-<section class="own band">
+<section class="host band" id="server">
   <div class="in">
-    <h2>It lives with you, not with us</h2>
-    <div class="grid">
-      <div><h3>There is no “us” server</h3><p>No account needed and no analytics. The app talks to the sites you follow and the services you connect, and to nobody else.</p></div>
-      <div><h3>Everything saved is there offline</h3><p>Articles are stored on your device, so the train tunnel is as good a place to read as any.</p></div>
-      <div><h3>The papers you pay for</h3><p>Sign in to your newspaper inside the app and read the full articles of your subscription. Your login stays on the device.</p></div>
-      <div><h3>Sync on your terms</h3><p>Run the small <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server">Quell Feed server</a> yourself, use your Nextcloud or any WebDAV server, or connect KaraKeep or Linkwarden.</p></div>
-      <div><h3>Save from anywhere</h3><p>Share a page to Quell Feed from any app and it waits in your list, ready to read.</p></div>
-      <div><h3>Leave whenever you like</h3><p>Feeds come and go as OPML, saved articles as ordinary browser bookmarks. What you bring in, you can take out.</p></div>
+    <div>
+      <h2>More than one device? Your own server.</h2>
+      <p class="lede">One small container keeps the reading list, the feeds and what you have read the same on your phone, your computer and in the browser. You run it yourself, at home or on a rented server.</p>
+      <ul>
+        <li>The same app as a website, for any browser</li>
+        <li>Accounts for a family or a club, and you decide who gets in</li>
+        <li>One AI key for everyone, if you like</li>
+      </ul>
+      <div class="cta"><a class="btn" href="server.html">How to start it</a></div>
+      <p class="note">Already have a Nextcloud, KaraKeep or Linkwarden? The app syncs with those as well.</p>
     </div>
+    <figure><img src="assets/screens/desk.webp" width="1680" height="1024" loading="lazy" alt="The reading list as a website on a computer: the menu on the left, the articles beside it with their pictures on the right."></figure>
   </div>
 </section>
 
@@ -141,9 +147,11 @@
   <div class="in">
     <a class="brand" href="/"><svg viewBox="214 214 596 596" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M233.6 512C233.6 363.546 353.946 243.2 502.4 243.2C650.854 243.2 771.2 363.546 771.2 512C771.2 545.824 764.954 578.189 753.549 608L596.461 608C621.357 583.603 636.8 549.606 636.8 512C636.8 437.773 576.627 377.6 502.4 377.6C428.173 377.6 368 437.773 368 512C368 586.227 428.173 646.4 502.4 646.4L502.4 780.8C353.946 780.8 233.6 660.454 233.6 512ZM566.4 646.4L784 646.4Q803.2 646.4 803.2 665.6L803.2 761.6Q803.2 780.8 784 780.8L566.4 780.8Q547.2 780.8 547.2 761.6L547.2 665.6Q547.2 646.4 566.4 646.4Z"/></svg>Quell Feed</a>
     <a href="https://github.com/wi-wissen/quell-feed">GitHub</a>
+    <a href="server.html">Your own server</a>
     <a href="setup-ai.html">AI setup</a>
-    <a href="https://wi-wissen.de/impressum.html">Legal notice</a>
     <a href="https://wi-wissen.de/datenschutz.html">Privacy</a>
+    <a href="https://wi-wissen.de/impressum.html">Legal notice</a>
+    <p>About the name: <i lang="de">Quelle</i> is German for source, and to quell is to make quiet.</p>
     <p>This page sets no cookies and loads nothing from third parties. If you switch the language, your browser remembers that. Its only outside request asks GitHub for the newest release, and the page works without the answer.</p>
   </div>
 </footer>

@@ -1,6 +1,6 @@
 {
   "name": "@quell-feed/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "What app, extension and server share: plain JavaScript, no Vue, no Capacitor.",

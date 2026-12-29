@@ -1,26 +1,37 @@
-# Quell Feed on your own machine:
-#   cp .env.example .env      and fill it in
-#   docker compose up -d
-#   docker compose logs quell | grep -i password      the admin's first password
+# Quell Feed on your own machine. This file and .env are all you need:
+#   https://quellfeed.de/server explains it step by step.
 #
-# Saved pages are files in the volume. To keep them in S3 instead, fill in the S3 part of
-# .env; COMPOSE_PROFILES=s3 also starts Silo, a small S3 server, next to the app.
+#   docker compose up -d
+#   docker compose logs quell | grep -A3 "admin user"      the admin's first password
+#
+# COMPOSE_PROFILES in .env starts more next to the app:
+#   https   Caddy, which gets a certificate for PUBLIC_URL and renews it
+#   s3      Silo, a small S3 server for the saved pages, which are files in the volume otherwise
 
 services:
   quell:
     image: ghcr.io/wi-wissen/quell-feed-server:latest
-    build:
-      context: ../..
-      dockerfile: apps/server/Dockerfile
     restart: unless-stopped
     env_file:
       - path: .env
         required: false
     ports:
-      # Only on this machine. A reverse proxy in front of it takes care of HTTPS.
+      # Only on this machine. HTTPS comes from Caddy below, or from your own reverse proxy.
       - '${BIND:-127.0.0.1}:${PORT:-4000}:4000'
     volumes:
       - quell:/data
+
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${PUBLIC_URL:-https://localhost} --to quell:4000
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy:/data
 
   silo:
     profiles: [s3]
@@ -35,4 +46,5 @@ services:
 
 volumes:
   quell:
+  caddy:
   silo:

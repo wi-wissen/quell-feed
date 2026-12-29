@@ -28,7 +28,7 @@ select, input {
 select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .field-hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 
-/* The reveal eye inside the key field — same corner as in the app's SecretInput. */
+/* The reveal eye inside the key field — same corner as in the app. */
 .key-wrap { position: relative; }
 .key-wrap input { padding-right: 44px; }
 .key-toggle {
