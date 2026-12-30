@@ -16,12 +16,29 @@ const TRACKER =
 
 // Names of boxes that stand inside an article without belonging to it.
 const FOREIGN_BOX =
-  /(^|[\s_-])(ad|ads|advert\w*|anzeige|author\w*|autor\w*|avatar\w*|byline|comments?|kommentare?|related\w*|recommend\w*|teaser\w*|newsletter\w*|promo\w*|sponsor\w*|spenden?|share|sharing|social\w*|swiper\w*|breadcrumbs?|logo|emoji|icon|yarpp\w*|paywall)(?=$|[\s_-])/i
+  /(^|[\s_-])(ads?(?!-free)|advert\w*|anzeige|author\w*|autor\w*|avatar\w*|byline|comments?|kommentare?|related\w*|recommend\w*|teaser\w*|newsletter\w*|promo\w*|sponsor\w*|spenden?|share|sharing|social\w*|swiper\w*|breadcrumbs?|logo|emoji|icon|yarpp\w*|paywall)(?=$|[\s_-])/i
 
 const TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, table, dl'
 
-/** Turns every way of embedding a picture into a plain <img> with one absolute address. */
-export function prepareImages(doc, baseUrl) {
+/**
+ * Turns every way of embedding a picture into a plain <img> with one absolute address.
+ *
+ * What a site does in a way of its own comes from its domain config: `caption` selects texts
+ * that are captions without saying so, `images` maps the selector of a box to the address of
+ * its picture, with `{name}` for an attribute of the box.
+ */
+export function prepareImages(doc, baseUrl, { caption, images = {} } = {}) {
+  Object.entries(images).forEach(([selector, template]) => {
+    doc.querySelectorAll(selector).forEach(box => {
+      const image = box.querySelector('img') || box.appendChild(doc.createElement('img'))
+      image.setAttribute(
+        'src',
+        template.replace(/\{([\w-]+)\}/g, (_, name) => box.getAttribute(name) || ''),
+      )
+    })
+  })
+  if (caption) doc.querySelectorAll(caption).forEach(el => rename(doc, el, 'figcaption'))
+
   // <a-img src>, <amp-img src> and the like: only the site's own script could show them.
   doc.querySelectorAll('*').forEach(el => {
     if (/-img$/.test(el.localName)) replaceWithImage(doc, el)
@@ -46,6 +63,96 @@ export function prepareImages(doc, baseUrl) {
   })
 
   doc.querySelectorAll('iframe[src], iframe[data-src]').forEach(frame => replaceEmbed(doc, frame, baseUrl))
+  doc.querySelectorAll('figcaption').forEach(el => el.closest('figure') || completeFigure(doc, el))
+}
+
+/** A picture and its caption that share a box, but no <figure>. */
+function completeFigure(doc, caption) {
+  let box = caption.parentElement
+  while (box && box !== doc.body && !box.querySelector('img')) box = box.parentElement
+  const images = box?.querySelectorAll('img') || []
+  if (images.length !== 1 || images[0].closest('figure')) return
+  const figure = doc.createElement('figure')
+  images[0].replaceWith(figure)
+  figure.append(images[0], caption)
+}
+
+function rename(doc, el, name) {
+  const renamed = doc.createElement(name)
+  renamed.append(...el.childNodes)
+  el.replaceWith(renamed)
+}
+
+/** The same picture twice, cut or sized for another screen: one is enough, the larger one. */
+export function dropRepeatedImages(root) {
+  const seen = new Map()
+  root.querySelectorAll('img').forEach(image => {
+    const src = image.getAttribute('src') || ''
+    const key = pictureKey(src)
+    const first = seen.get(key)
+    if (!first) return seen.set(key, image)
+    // The caption decides which place is the right one.
+    const hasCaption = el => Boolean(el.closest('figure')?.querySelector('figcaption'))
+    const [kept, dropped] = hasCaption(image) && !hasCaption(first) ? [image, first] : [first, image]
+    if (sizeIn(dropped.getAttribute('src')) > sizeIn(kept.getAttribute('src'))) {
+      kept.setAttribute('src', dropped.getAttribute('src'))
+    }
+    seen.set(key, kept)
+    dropped.remove()
+  })
+}
+
+const SIZES = /(?<=[/_-])(?:w\d{2,4}|\d{2,4}w|\d{2,4}x\d{2,4})(?=[/_.-]|$)/g
+const UUID = /[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/gi
+
+/** What stays the same in the addresses of one picture in several sizes. */
+function pictureKey(src) {
+  const ids = src.match(UUID)
+  if (ids) return ids.join()
+  const [path, query = ''] = src.split('?')
+  const params = query.split('&').filter(param => !/^(w|h|q|width|height|quality|format|dpr)=/.test(param))
+  return `${path.replace(SIZES, '')}?${params.join('&')}`
+}
+
+function sizeIn(src) {
+  return Math.max(0, ...(src.match(SIZES) || []).map(size => Number.parseInt(size.replace('w', ''), 10)))
+}
+
+/**
+ * Text that stands in a <div> without a paragraph around it, with line breaks in between:
+ * makes paragraphs of it, so that pictures and highlights find their place.
+ */
+export function wrapLooseText(doc) {
+  doc.body.querySelectorAll('div, section, article').forEach(box => {
+    const isText = node => node.nodeType === 3 && node.data.trim().length > 80
+    if (!Array.from(box.childNodes).some(isText)) return
+    let paragraph = null
+    let breaks = 0
+    for (const node of Array.from(box.childNodes)) {
+      const isBreak = node.nodeName === 'BR'
+      const isBlank = node.nodeType === 8 || (node.nodeType === 3 && !node.data.trim())
+      if (isBreak) breaks++
+      else if (!isBlank) {
+        if (breaks > 1) paragraph = null
+        breaks = 0
+      }
+      if (node.nodeType !== 3 && !isBreak && !isBlank && !isInline(node)) {
+        paragraph = null
+      } else if (paragraph) {
+        paragraph.append(node)
+      } else if (!isBlank && !isBreak) {
+        paragraph = doc.createElement('p')
+        node.replaceWith(paragraph)
+        paragraph.append(node)
+      }
+    }
+  })
+}
+
+const INLINE = 'a, abbr, b, cite, code, em, i, mark, q, s, small, span, strong, sub, sup, time, u'
+
+function isInline(node) {
+  return node.matches?.(INLINE) && !node.querySelector('p, div, img, figure, ul, ol, table, h1, h2, h3, h4')
 }
 
 /** Numbers all elements in reading order, so that they can be found again in the extract. */

@@ -1,0 +1,16 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".modal-flyout",
+      ".article-author",
+      ".article-reference",
+      ".h-offscreen",
+      ".image-gallery__counter"
+    ],
+    "images": {
+      ".js-image[data-image-id]": "https://www.srf.ch/static/cms/images/960w/{data-image-id}.webp"
+    },
+    "caption": ".image-gallery__caption-container .media-caption"
+  }
+}

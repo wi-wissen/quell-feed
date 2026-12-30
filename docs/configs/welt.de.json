@@ -1,0 +1,14 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".c-article-header__author",
+      ".c-article-header__footer",
+      ".c-article-page__preferred-sources",
+      ".c-article-page__source",
+      ".c-tag-cloud-compact-stage",
+      ".c-inline-teaser-list",
+      ".c-article-header__topic"
+    ]
+  }
+}

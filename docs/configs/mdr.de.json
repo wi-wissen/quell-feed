@@ -1,0 +1,16 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".heroaudio-info",
+      ".textauthor",
+      ".lastchanged",
+      ".teaser",
+      ".contentbox.quicklinks",
+      ".relatedbroadcast",
+      ".tagbox",
+      ".topline",
+      ".articlehead .author"
+    ]
+  }
+}

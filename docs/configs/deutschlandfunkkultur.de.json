@@ -1,0 +1,12 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".b-btn-player-duration",
+      ".b-content-media-box.is-teaser",
+      ".b-embed-switch",
+      ".article-header-publication-date",
+      ".section-article-head-area-subtitle"
+    ]
+  }
+}

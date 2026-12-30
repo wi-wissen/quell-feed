@@ -309,7 +309,7 @@ merge applies the same rule, so the shared file shrinks too.
 3. The text comes from the domain config's container, else from Readability, else from
    `<article>`, `<main>` or `<body>`.
 4. Pictures that got lost on the way go back to their place, with their captions, as does the
-   lead paragraph.
+   lead paragraph. The same picture in two sizes appears once.
 5. Always DOMPurify, then the reading view: a sandboxed iframe without JavaScript.
 
 An article that opens with its own headline shows that one, otherwise the stored title
@@ -333,6 +333,11 @@ element holds the article (`container` may be empty):
   }
 }
 ```
+
+Three more selectors are for what a site does in a way of its own: `caption` names texts that are
+captions without saying so; `images` maps a box to the address of its picture, for example
+`{ ".pic[data-id]": "https://img.example.com/{data-id}.webp" }`; `wholeArticle` names the link
+from the first page of an article to all of it on one page.
 
 They live in **`docs/configs/<domain>.json`** — inside the GitHub-Pages folder,
 next to the website, because that is what they are: published content, not app assets.
