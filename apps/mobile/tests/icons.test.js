@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, h } from 'vue'
 import { ICONS, getIconSvg } from '@quell-feed/core/icons.js'
+import * as brandIcons from '@quell-feed/core/brandIcons.js'
 import AppIcon from '../src/components/AppIcon.vue'
 
 const SRC = join(import.meta.dirname, '..', 'src')
@@ -105,10 +106,15 @@ describe('AppIcon rendert', () => {
 })
 
 describe('Eine Icon-Familie', () => {
-  it('kommt ausschließlich von Tabler und liegt im Bundle', () => {
+  it('kommt von Tabler, nur die Zeichen der angebundenen Dienste nicht', () => {
+    const brands = Object.keys(brandIcons)
+    expect(brands.sort()).toEqual(['instapaper', 'karakeep', 'linkwarden'])
+
     const registry = read(join(import.meta.dirname, '../../../packages/core/src/icons.js'))
-    const sources = [...registry.matchAll(/^import .* from '(.*)'$/gm)].map(match => match[1])
-    expect(sources.length).toBe(Object.keys(ICONS).length)
+    const sources = [...registry.matchAll(/^import .* from '(.*)'$/gm)]
+      .map(match => match[1])
+      .filter(source => source !== './brandIcons.js')
+    expect(sources.length).toBe(Object.keys(ICONS).length - brands.length)
     for (const source of sources) {
       expect(source).toMatch(/^@tabler\/icons\/(outline|filled)\/[a-z0-9-]+\.svg\?raw$/)
     }

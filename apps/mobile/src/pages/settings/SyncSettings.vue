@@ -52,19 +52,19 @@ export default {
         {
           id: 'instapaper',
           route: '/settings/sync/instapaper',
-          icon: 'bookmark',
+          icon: 'instapaper',
           enabled: this.$store.instapaperConnected,
         },
         {
           id: 'karakeep',
           route: '/settings/sync/karakeep',
-          icon: 'bookmark',
+          icon: 'karakeep',
           enabled: this.$store.settings.karakeep.enabled,
         },
         {
           id: 'linkwarden',
           route: '/settings/sync/linkwarden',
-          icon: 'link',
+          icon: 'linkwarden',
           enabled: this.$store.settings.linkwarden.enabled,
         },
       ]

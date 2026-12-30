@@ -5,6 +5,7 @@ export default {
     undo: 'Rückgängig',
     showSecret: 'Im Klartext anzeigen',
     hideSecret: 'Wieder verbergen',
+    save: 'Speichern',
   },
   nav: {
     label: 'Hauptmenü',
@@ -16,6 +17,7 @@ export default {
     pickOne: 'Wähle links einen Artikel.',
     open: 'Ungelesen',
     favorites: 'Favoriten',
+    quotes: 'Zitate',
     archive: 'Archiv',
     all: 'Alle',
     search: 'Suchen',
@@ -60,6 +62,17 @@ export default {
   },
   saved: {
     empty: 'Noch nichts in der Leseliste. Wische einen Artikel nach links, um ihn zu speichern.',
+  },
+  highlight: {
+    selection: 'Auswahl',
+    add: 'Hervorheben',
+    note: 'Notiz',
+    copy: 'Kopieren',
+    addNote: 'Notiz hinzufügen',
+    editNote: 'Notiz bearbeiten',
+    remove: 'Hervorhebung entfernen',
+    removed: 'Hervorhebung entfernt.',
+    empty: 'Noch keine Zitate. Markiere in einem Artikel eine Stelle und tippe auf Hervorheben.',
   },
   favorites: {
     empty: 'Noch keine Favoriten. Tippe bei einem Artikel auf den Stern.',

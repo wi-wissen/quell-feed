@@ -36,6 +36,13 @@ export function askUser({ title, text = '', confirmLabel, danger = false }) {
   })
 }
 
+/** Asks for a few words. Answers with them, or with null. */
+export function askForText({ title, text = '', value = '', confirmLabel }) {
+  return new Promise(resolve => {
+    ui.question = { title, text, value, confirmLabel, resolve }
+  })
+}
+
 /** Where something opens: beside an element, or where the mouse was pressed. */
 export function anchorOf(target) {
   if (!target) return null

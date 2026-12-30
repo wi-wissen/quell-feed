@@ -87,26 +87,44 @@
 
       <!-- A new frame for every document: loading a second one into the same frame would put
            a step into the browser's history that leads nowhere. -->
-      <iframe
-        :key="iframeDoc"
-        class="block w-full"
-        sandbox="allow-same-origin"
-        :title="displayedTitle"
-        :srcdoc="iframeDoc"
-        :style="{ height: iframeHeight }"
-        @load="onIframeLoad"
-      ></iframe>
+      <div class="relative">
+        <iframe
+          :key="iframeDoc"
+          class="block w-full"
+          sandbox="allow-same-origin"
+          :title="displayedTitle"
+          :srcdoc="iframeDoc"
+          :style="{ height: iframeHeight }"
+          @load="onIframeLoad"
+        ></iframe>
+        <!-- With a mouse right above the words. On a phone the system has its own menu there,
+             so ours takes the place of the bar at the bottom. -->
+        <SelectionBar
+          v-if="selection && hasMouse"
+          class="absolute -translate-x-1/2 -translate-y-full"
+          :style="selectionPlace"
+          @highlight="addHighlight"
+          @note="addNote"
+          @copy="copySelection"
+        />
+      </div>
     </article>
 
     <template #fixed>
       <div
-        v-if="speechActive || (isShown && !layout.wide)"
+        v-if="speechActive || (isShown && !layout.wide) || (selection && !hasMouse)"
         class="pointer-events-none fixed right-0 bottom-0 left-0 z-10 flex justify-center px-4 wide:left-(--page-left,13rem) pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
+        <SelectionBar
+          v-if="selection && !hasMouse"
+          @highlight="addHighlight"
+          @note="addNote"
+          @copy="copySelection"
+        />
         <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
              we are. It takes the place of the action bar while something is being read. -->
         <div
-          v-if="speechActive"
+          v-else-if="speechActive"
           class="pointer-events-auto flex h-14 w-full max-w-md items-center gap-1 rounded-full border bg-raised px-1.5 shadow-lg"
           role="group"
           :aria-label="$t('article.speak')"
@@ -208,6 +226,10 @@ import {
   extractArticleMarkdown,
   collectSpeechBlocks,
 } from '@quell-feed/core/articleText.js'
+import { getHighlights } from '@quell-feed/core/highlights.js'
+import SelectionBar from '../components/SelectionBar.vue'
+import { askForNote, copyQuote, openHighlightMenu } from '../utils/highlightActions.js'
+import { HIGHLIGHT_CSS, findMark, paintHighlights, readSelection } from '../utils/highlighter.js'
 import { createCloudPlayer } from '../utils/cloudPlayer.js'
 import { createSpeechController, isSpeechAvailable } from '../utils/speech.js'
 import { speechErrorKey } from '../utils/speechErrors.js'
@@ -302,7 +324,7 @@ function buildArticleDebugMeta(article) {
 export default {
   name: 'ReadingView',
 
-  components: { ArticleSummary, EmptyState, ReadingDisplaySheet },
+  components: { ArticleSummary, EmptyState, ReadingDisplaySheet, SelectionBar },
 
   props: {
     articleId: {
@@ -343,6 +365,9 @@ export default {
       speechPaused: false,
       // The recording of a voice from the cloud is still on its way.
       speechWaiting: false,
+      // The words selected in the article: `{ text, position, rect }`.
+      selection: null,
+      hasMouse: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
       speechIndex: 0,
       speechTotal: 0,
     }
@@ -457,6 +482,17 @@ export default {
         fontSize: `calc(1rem * ${this.readingPrefs.sizeFactor || 1})`,
       }
     },
+    highlights() {
+      return getHighlights(this.article)
+    },
+    selectionPlace() {
+      const { left, width, top, bottom } = this.selection.rect
+      // Above the words, or below if there is no room; never over the edge.
+      return {
+        left: `clamp(11rem, ${left + width / 2}px, 100% - 11rem)`,
+        top: `${top > 60 ? top - 8 : bottom + 56}px`,
+      }
+    },
     speechPercent() {
       if (this.speechTotal <= 0) return '0%'
       return `${Math.round(((this.speechIndex + 1) / this.speechTotal) * 100)}%`
@@ -464,6 +500,12 @@ export default {
   },
 
   watch: {
+    highlights() {
+      this.paintHighlights()
+    },
+    '$route.query.highlight'() {
+      this.showHighlight()
+    },
     themeChoice() {
       this.rerenderIfLoaded()
     },
@@ -515,6 +557,7 @@ export default {
   },
 
   beforeUnmount() {
+    clearTimeout(this.selectionTimer)
     this.widthObserver?.disconnect()
     window.removeEventListener('online', this.updateOnlineStatus)
     window.removeEventListener('offline', this.updateOnlineStatus)
@@ -806,6 +849,48 @@ export default {
       return voice ? createCloudPlayer(handlers, voice) : createSpeechController(handlers)
     },
 
+    // ── Highlights ────────────────────────────────────────────
+
+    onSelectionChange() {
+      clearTimeout(this.selectionTimer)
+      // Once it has come to rest, not for every letter the finger passes.
+      this.selectionTimer = setTimeout(() => {
+        const doc = this.iframeEl?.contentDocument
+        this.selection = doc ? readSelection(doc) : null
+      }, 200)
+    },
+    endSelection() {
+      this.iframeEl?.contentDocument?.getSelection()?.removeAllRanges()
+      this.selection = null
+    },
+    async addHighlight() {
+      const { text, position } = this.selection
+      this.endSelection()
+      await this.$store.addHighlight(this.article.id, { text, position })
+    },
+    async addNote() {
+      const { text, position } = this.selection
+      this.endSelection()
+      const note = await askForNote(this.$t, { text })
+      if (note !== null) await this.$store.addHighlight(this.article.id, { text, position, note })
+    },
+    copySelection() {
+      const { text } = this.selection
+      this.endSelection()
+      return copyQuote(this.$t, text)
+    },
+    paintHighlights() {
+      const doc = this.iframeEl?.contentDocument
+      if (doc?.body) paintHighlights(doc, this.highlights)
+    },
+    /** Someone came from the list of quotes: to that place. */
+    showHighlight() {
+      const id = this.$route.query.highlight
+      const doc = this.iframeEl?.contentDocument
+      const mark = id && doc && findMark(doc, id)
+      if (mark) this.scrollBlockIntoView(mark)
+    },
+
     async openSpeech() {
       // The blocks first, the bar second: the player opens knowing how many
       // paragraphs it has, so it never shows "paragraph 1 of 0".
@@ -954,10 +1039,18 @@ export default {
      * stray touch must not start talking.
      */
     onIframeClick(event) {
-      if (!this.speechActive) return
-
       const target = event.target
       if (!target?.closest) return
+
+      const mark = !this.speechActive && !target.closest('a') && target.closest('mark[data-highlight]')
+      const highlight = mark && this.highlights.find(({ id }) => id === mark.dataset.highlight)
+      if (highlight) {
+        const frame = this.iframeEl.getBoundingClientRect()
+        const at = { clientX: frame.left + event.clientX, clientY: frame.top + event.clientY }
+        openHighlightMenu(this.$store, this.$t, this.article.id, highlight, at)
+        return
+      }
+      if (!this.speechActive) return
       if (target.closest('a')) return // a link stays a link
       if (this.iframeEl?.contentDocument?.getSelection?.()?.toString()) return
 
@@ -1259,10 +1352,15 @@ export default {
         if (!doc.getElementById(SPEECH_STYLE_ID)) {
           const style = doc.createElement('style')
           style.id = SPEECH_STYLE_ID
-          style.textContent = SPEECH_CSS
+          style.textContent = SPEECH_CSS + HIGHLIGHT_CSS
           doc.head.appendChild(style)
         }
         doc.addEventListener('click', this.onIframeClick)
+        doc.addEventListener('selectionchange', this.onSelectionChange)
+        this.selection = null
+        this.paintHighlights()
+        // After the frame has its height, or there would be nowhere to scroll to.
+        requestAnimationFrame(() => this.showHighlight())
 
         // A theme or font change rebuilds the srcdoc from the ORIGINAL html while a
         // translation is running or paused — put the translated part back on top.

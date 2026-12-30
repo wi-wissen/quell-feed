@@ -209,6 +209,11 @@ Both use the same merge ([`syncState.js`](packages/core/src/syncState.js)). Iden
 device). Deletions leave tombstones. `cachedHtml` is never synced — it is a cache, can be
 megabytes, and is locally rebuildable.
 
+**Highlights** ([`highlights.js`](packages/core/src/highlights.js)) are marked passages, some with
+a note. They live in their article and sync through the server and WebDAV, each on its own: two
+devices can mark the same article at the same time. They do not go to Instapaper, Karakeep or
+Linkwarden.
+
 **Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
 the archive and the favorites, both directions, deletions included. It stamps no time on a
 change, so the app remembers what Instapaper looked like after the last sync and compares both
@@ -260,7 +265,7 @@ looks like a real icon and is worse than nothing.
 ```
 feeds[]     id, url, title, favicon, lastFetched, updatedAt
 articles[]  id, feedId, source?, url, title, description, image,
-            isRead, isSaved, isArchived, isFavorite, publishedAt, updatedAt, cachedHtml?
+            isRead, isSaved, isArchived, isFavorite, highlights?, publishedAt, updatedAt, cachedHtml?
 tombstones  deletions, so a sync cannot resurrect what you removed
 settings    language, theme, reading{font,size,width},
             ai, server, speech, webdav, instapaper, karakeep, linkwarden, paywall

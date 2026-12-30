@@ -8,7 +8,8 @@
       :aria-label="option.name"
       :style="option.style"
       :class="[
-        'min-h-9 flex-1 rounded-lg px-3 text-[0.9375rem] whitespace-nowrap transition-colors',
+        'min-h-9 flex-auto rounded-lg px-1.5 whitespace-nowrap transition-colors roomy:px-3',
+        options.length > 3 ? 'text-sm' : 'text-[0.9375rem]',
         modelValue === option.value ? 'bg-page font-semibold text-ink shadow-sm' : 'text-muted',
       ]"
       @click="$emit('update:modelValue', option.value)"
