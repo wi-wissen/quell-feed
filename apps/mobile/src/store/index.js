@@ -36,6 +36,16 @@ import { DEFAULT_PAYWALL_SETTINGS } from '../utils/paywall.js'
 import { DEFAULT_KARAKEEP_SETTINGS, syncWithKarakeep, deleteFromKarakeep } from '../utils/karakeep.js'
 import { DEFAULT_LINKWARDEN_SETTINGS, syncWithLinkwarden, deleteFromLinkwarden } from '../utils/linkwarden.js'
 import {
+  DEFAULT_INSTAPAPER_SETTINGS,
+  carryOut,
+  compare,
+  createEmptyKnown,
+  exchangeCode,
+  fetchChanges,
+  getAccount,
+  sinceOf,
+} from '../utils/instapaper.js'
+import {
   clearDomainConfigCache,
   getDefaultConfigBaseUrl,
   normalizeConfigBaseUrl,
@@ -54,6 +64,8 @@ const FEEDS_KEY = 'quell:feeds'
 const FEED_ITEMS_KEY = 'quell:feedItems'
 const SETTINGS_KEY = 'quell:settings'
 const TOMBSTONES_KEY = 'quell:tombstones'
+// What Instapaper looked like after the last sync (instapaper.js).
+const INSTAPAPER_KEY = 'quell:instapaper'
 const LAST_FETCH_KEY = 'quell:lastFetch'
 const REFRESH_INTERVAL = 5 * 60 * 1000 // 5 minutes
 // Feeds fetched at once. Enough to keep a refresh quick, few enough not to choke a
@@ -63,9 +75,15 @@ const REFRESH_CONCURRENCY = 6
 // list with one sync at the end, short enough that the phone knows when you pick it up.
 const SERVER_SYNC_DELAY_MS = 2000
 
+// Longer than the offer to take a deletion back: at Instapaper there is no way back.
+const INSTAPAPER_SYNC_DELAY_MS = 8000
+
 const PREFETCH_CONCURRENCY = 3
+// Whoever brings a library of thousands does not want all of it on the phone at once.
+const PREFETCH_LIMIT = 50
 
 let serverSyncTimer = null
+let instapaperSyncTimer = null
 // Addresses tried since the start, so a dead page is not asked for after every sync.
 const prefetched = new Set()
 
@@ -107,6 +125,7 @@ export const useQuellStore = defineStore('quell', {
       webdav: { ...DEFAULT_WEBDAV_SETTINGS },
       karakeep: { ...DEFAULT_KARAKEEP_SETTINGS },
       linkwarden: { ...DEFAULT_LINKWARDEN_SETTINGS },
+      instapaper: { ...DEFAULT_INSTAPAPER_SETTINGS },
       paywall: { ...DEFAULT_PAYWALL_SETTINGS },
       server: { ...DEFAULT_SERVER_SETTINGS },
       // Android: paint in the phone's own accent colour instead of ours.
@@ -152,6 +171,10 @@ export const useQuellStore = defineStore('quell', {
     archivedArticles() {
       return this.articles.filter(a => Boolean(a.isArchived))
     },
+    // Across both halves of the list: a favourite stays one when it is archived.
+    favoriteArticles() {
+      return this.articles.filter(a => Boolean(a.isFavorite))
+    },
     resolvedTheme() {
       return resolveThemeChoice(this.settings.theme)
     },
@@ -181,6 +204,9 @@ export const useQuellStore = defineStore('quell', {
     },
     aiReady() {
       return isAiConfigured(this.aiSettings)
+    },
+    instapaperConnected() {
+      return Boolean(this.settings.instapaper.accessToken)
     },
     serverConnected() {
       return isServerConnected(this.settings.server)
@@ -216,7 +242,7 @@ export const useQuellStore = defineStore('quell', {
         }
       }
 
-      await this.catchUpWithServer()
+      await this.catchUp()
 
       await this.refreshIfStale()
     },
@@ -228,12 +254,13 @@ export const useQuellStore = defineStore('quell', {
 
       // `ai` and `webdav` are nested, so a plain assign would replace the whole object —
       // a settings blob written by an older version would arrive missing keys.
-      const { ai, webdav, karakeep, linkwarden, paywall, server, ...flat } = saved
+      const { ai, webdav, karakeep, linkwarden, instapaper, paywall, server, ...flat } = saved
       Object.assign(this.settings, flat)
       this.settings.ai = withCurrentModel({ ...DEFAULT_AI_SETTINGS, ...(ai || {}) })
       this.settings.webdav = { ...DEFAULT_WEBDAV_SETTINGS, ...(webdav || {}) }
       this.settings.karakeep = { ...DEFAULT_KARAKEEP_SETTINGS, ...(karakeep || {}) }
       this.settings.linkwarden = { ...DEFAULT_LINKWARDEN_SETTINGS, ...(linkwarden || {}) }
+      this.settings.instapaper = { ...DEFAULT_INSTAPAPER_SETTINGS, ...(instapaper || {}) }
       this.settings.paywall = { ...DEFAULT_PAYWALL_SETTINGS, ...(paywall || {}) }
       this.settings.server = { ...DEFAULT_SERVER_SETTINGS, ...(server || {}) }
 
@@ -340,6 +367,84 @@ export const useQuellStore = defineStore('quell', {
       }
     },
 
+    // ── Instapaper ────────────────────────────────────────────
+    async setInstapaperSettings(patch) {
+      this.settings.instapaper = { ...this.settings.instapaper, ...patch }
+      await this.saveSettings()
+    },
+    async connectInstapaper(accessToken) {
+      const { username } = await getAccount(accessToken)
+      // Another account knows nothing of what the last one had.
+      await storageRemove(INSTAPAPER_KEY)
+      await this.setInstapaperSettings({ accessToken, username, lastSync: null })
+      return this.syncWithInstapaper()
+    },
+    /** With the code Instapaper sends back after signing in. */
+    async signInToInstapaper(code) {
+      return this.connectInstapaper(await exchangeCode(code))
+    },
+    /** Articles stay here and there, they just go separate ways. */
+    async disconnectInstapaper() {
+      clearTimeout(instapaperSyncTimer)
+      await storageRemove(INSTAPAPER_KEY)
+      await this.setInstapaperSettings({ ...DEFAULT_INSTAPAPER_SETTINGS })
+    },
+    async syncWithInstapaper() {
+      if (this.syncing) return { pushed: 0, pulled: 0 }
+      this.syncing = true
+
+      try {
+        const { accessToken } = this.settings.instapaper
+        const known = (await storageGet(INSTAPAPER_KEY)) || createEmptyKnown()
+        const since = new Date().toISOString()
+        const changes = await fetchChanges(accessToken, sinceOf(known))
+
+        // From here to the assignment nothing waits, so no tap gets lost in between.
+        const { articles, tombstones, bookmarks, pulled, todo } = compare(
+          { articles: this.articles, tombstones: this.tombstones },
+          known,
+          changes,
+        )
+        if (pulled > 0) {
+          this.articles = articles
+          this.tombstones = tombstones
+          await Promise.all([this.saveArticles(), this.saveTombstones()])
+          this._scheduleServerSync()
+        }
+
+        let pushed = 0
+        try {
+          for (const step of todo) {
+            await carryOut(accessToken, step, bookmarks)
+            pushed++
+          }
+        } finally {
+          // Also when it broke off halfway: what is done is done.
+          if (this.settings.instapaper.accessToken === accessToken) {
+            await storageSet(INSTAPAPER_KEY, { since, bookmarks })
+          }
+        }
+
+        await this.setInstapaperSettings({ lastSync: new Date().toISOString() })
+        this._prefetchSaved()
+        return { pushed, pulled }
+      } finally {
+        this.syncing = false
+      }
+    },
+    _scheduleInstapaperSync() {
+      if (!this.instapaperConnected) return
+      clearTimeout(instapaperSyncTimer)
+      instapaperSyncTimer = setTimeout(async () => {
+        if (this.syncing || this.refreshing) return this._scheduleInstapaperSync()
+        try {
+          await this.syncWithInstapaper()
+        } catch (e) {
+          console.warn('[store] Instapaper sync failed:', e.message)
+        }
+      }, INSTAPAPER_SYNC_DELAY_MS)
+    },
+
     // ── Quell Feed's own server ───────────────────────────────
     async setServerSettings(patch) {
       this.settings.server = { ...this.settings.server, ...patch }
@@ -402,11 +507,23 @@ export const useQuellStore = defineStore('quell', {
     },
     /** What was saved elsewhere should be readable here without a connection, too. */
     async _prefetchSaved() {
-      const missing = this.savedArticles.filter(a => !a.cachedHtml && !prefetched.has(a.url))
+      const missing = this.savedArticles
+        .filter(a => !a.cachedHtml && !prefetched.has(a.url))
+        .slice(0, PREFETCH_LIMIT)
       missing.forEach(a => prefetched.add(a.url))
       await mapSettledWithLimit(missing, PREFETCH_CONCURRENCY, a => this.prefetchArticleHtml(a.id))
     },
-    /** At start and when the app comes back: am I let in, and what is new? Never throws. */
+    /** At start and when the app comes back: what is new elsewhere? Never throws. */
+    async catchUp() {
+      await this.catchUpWithServer()
+      if (!this.instapaperConnected) return
+      try {
+        await this.syncWithInstapaper()
+      } catch (e) {
+        console.warn('[store] Instapaper sync failed:', e.message)
+      }
+    },
+    /** Am I let in, and what is new? Never throws. */
     async catchUpWithServer() {
       if (!this.serverConnected) return
       try {
@@ -417,6 +534,10 @@ export const useQuellStore = defineStore('quell', {
       }
     },
     /** Called after every change worth carrying over; many in a row become one sync. */
+    _scheduleSync() {
+      this._scheduleServerSync()
+      this._scheduleInstapaperSync()
+    },
     _scheduleServerSync() {
       if (!this.serverConnected || !this.settings.server.approved) return
       clearTimeout(serverSyncTimer)
@@ -524,7 +645,7 @@ export const useQuellStore = defineStore('quell', {
       this.feedItemUrls[feed.id] = newArticles.map(a => a.url)
       this._mergeArticles(newArticles)
       await Promise.all([this.saveArticles(), storageSet(FEED_ITEMS_KEY, this.feedItemUrls)])
-      this._scheduleServerSync()
+      this._scheduleSync()
       return feed
     },
     /**
@@ -542,7 +663,7 @@ export const useQuellStore = defineStore('quell', {
       feed.filterPrompt = value
       feed.updatedAt = new Date().toISOString()
       await this.saveFeeds()
-      this._scheduleServerSync()
+      this._scheduleSync()
     },
     async removeFeed(feedId) {
       const feed = this.getFeedById(feedId)
@@ -571,7 +692,7 @@ export const useQuellStore = defineStore('quell', {
       }
 
       await Promise.all([this.saveFeeds(), this.saveArticles(), this.saveTombstones()])
-      this._scheduleServerSync()
+      this._scheduleSync()
     },
 
     // ── Links (standalone articles, no feed behind them) ───────
@@ -652,7 +773,7 @@ export const useQuellStore = defineStore('quell', {
       // Not awaited: a share hands back to the previous app immediately; the download
       // finishes in the background (or, failing that, on first open).
       if (!article.cachedHtml) this.prefetchArticleHtml(article.id)
-      this._scheduleServerSync()
+      this._scheduleSync()
       return article
     },
 
@@ -695,7 +816,7 @@ export const useQuellStore = defineStore('quell', {
       if (imported > 0) {
         this.articles.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
         await this.saveArticles()
-        this._scheduleServerSync()
+        this._scheduleSync()
       }
 
       return { imported, skipped: entries.length - imported }
@@ -755,7 +876,7 @@ export const useQuellStore = defineStore('quell', {
      */
     _touch(article) {
       article.updatedAt = new Date().toISOString()
-      this._scheduleServerSync()
+      this._scheduleSync()
     },
     async markRead(articleId) {
       const a = this.articles.find(a => a.id === articleId)
@@ -793,6 +914,7 @@ export const useQuellStore = defineStore('quell', {
         // Unsaving takes the article out of the archive too: an archived article is by
         // definition a saved one, and cachedHtml belongs only to saved articles.
         a.isArchived = false
+        a.isFavorite = false
         a.cachedHtml = null
       } else if (options.html) {
         a.cachedHtml = options.html
@@ -827,6 +949,30 @@ export const useQuellStore = defineStore('quell', {
       this._touch(a)
       await this.saveArticles()
     },
+    /** A star says "keep this", so whoever sets one has saved the article, too. */
+    async toggleFavorite(articleId) {
+      const a = this.articles.find(a => a.id === articleId)
+      if (!a) return
+      a.isFavorite = !a.isFavorite
+      if (a.isFavorite) a.isSaved = true
+      this._touch(a)
+      await this.saveArticles()
+      if (a.isSaved && !a.cachedHtml) this.prefetchArticleHtml(articleId)
+    },
+    /**
+     * Takes an action back: `before` is a copy of the article from before it. Stamped as new,
+     * so it also wins against the grave that another device may have seen already.
+     */
+    async restoreArticle(before) {
+      const article = { ...before, updatedAt: new Date().toISOString() }
+      this.articles = [...this.articles.filter(a => a.url !== article.url), article]
+      this.articles.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
+      const graves = { ...this.tombstones.articles }
+      delete graves[article.url]
+      this.tombstones = { ...this.tombstones, articles: graves }
+      await Promise.all([this.saveArticles(), this.saveTombstones()])
+      this._scheduleSync()
+    },
     /**
      * "Unquell": the user overrules the AI filter for this article. Stamped like
      * every other user action, so the decision wins on other devices too.
@@ -847,7 +993,7 @@ export const useQuellStore = defineStore('quell', {
       this.tombstones = addTombstone(this.tombstones, 'articles', article.url)
 
       await Promise.all([this.saveArticles(), this.saveTombstones()])
-      this._scheduleServerSync()
+      this._scheduleSync()
       await this._propagateDeletion(article.url)
     },
 

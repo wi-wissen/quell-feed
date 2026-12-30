@@ -61,6 +61,7 @@ function article(overrides = {}) {
     isRead: false,
     isSaved: false,
     isArchived: false,
+    isFavorite: false,
     isQuelled: false,
     publishedAt: '2026-07-01T10:00:00.000Z',
     cachedHtml: null,
@@ -257,6 +258,34 @@ describe('mergeSyncState — nothing gets lost', () => {
     expect(merged.feeds).toHaveLength(1)
     expect(merged.feeds[0].id).toBe('mine')
     expect(merged.articles[0].feedId).toBe('mine')
+  })
+})
+
+describe('mergeSyncState — favorites', () => {
+  const state = (overrides, updatedAt) => ({
+    feeds: [],
+    articles: [article({ isSaved: true, updatedAt, ...overrides })],
+    tombstones: createEmptyTombstones(),
+  })
+  const OLD = '2026-07-10T10:00:00.000Z'
+  const NEW = '2026-07-11T10:00:00.000Z'
+
+  it('carries a star over, and takes it away again', () => {
+    const starred = merge(state({}, OLD), remoteOf(state({ isFavorite: true }, NEW)))
+    expect(starred.articles[0].isFavorite).toBe(true)
+    const plain = merge(state({ isFavorite: true }, OLD), remoteOf(state({}, NEW)))
+    expect(plain.articles[0].isFavorite).toBe(false)
+  })
+
+  it('survives a file from an app that did not know favorites, however new', () => {
+    const old = remoteOf(state({}, NEW))
+    for (const item of old.articles) delete item.isFavorite
+    expect(merge(state({ isFavorite: true }, OLD), old).articles[0].isFavorite).toBe(true)
+  })
+
+  it('never leaves a favorite that is not saved', () => {
+    const merged = merge(state({ isSaved: false }, OLD), remoteOf(state({ isFavorite: true }, OLD)))
+    expect(merged.articles[0]).toMatchObject({ isSaved: true, isFavorite: true })
   })
 })
 

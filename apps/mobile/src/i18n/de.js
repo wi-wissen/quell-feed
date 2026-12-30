@@ -15,6 +15,7 @@ export default {
   list: {
     pickOne: 'Wähle links einen Artikel.',
     open: 'Ungelesen',
+    favorites: 'Favoriten',
     archive: 'Archiv',
     all: 'Alle',
     search: 'Suchen',
@@ -40,7 +41,7 @@ export default {
     archive: 'Archivieren',
     restore: 'Zurück in die Liste',
     read: 'Im Lesemodus öffnen',
-    openList: 'Leseliste öffnen',
+    openApp: 'Quell Feed öffnen',
   },
   share: {
     title: 'Teilen',
@@ -60,6 +61,9 @@ export default {
   saved: {
     empty: 'Noch nichts in der Leseliste. Wische einen Artikel nach links, um ihn zu speichern.',
   },
+  favorites: {
+    empty: 'Noch keine Favoriten. Tippe bei einem Artikel auf den Stern.',
+  },
   archive: {
     archived: 'Archiviert.',
     restored: 'Zurück in der Leseliste.',
@@ -74,6 +78,11 @@ export default {
     hideList: 'Liste ausblenden',
     showList: 'Liste einblenden',
     more: 'Mehr',
+    favorite: 'Als Favorit markieren',
+    unfavorite: 'Kein Favorit mehr',
+    isFavorite: 'Favorit',
+    minutesShort: '{n} Min.',
+    deleted: 'Gelöscht.',
     share: 'Teilen',
     save: 'Speichern',
     unsave: 'Nicht mehr speichern',
@@ -195,6 +204,10 @@ export default {
         subtitle:
           'Dein eigener KaraKeep-Server — nur die gespeicherten Artikel, dafür mit dem besten Feld-Fit: Erscheinungsdatum, Archiv und Speichern-Markierung haben dort alle ihren Platz.',
       },
+      instapaper: {
+        title: 'Instapaper',
+        subtitle: 'Leseliste, Archiv und Favoriten in beide Richtungen, von selbst.',
+      },
       linkwarden: {
         title: 'Linkwarden',
         subtitle:
@@ -280,6 +293,40 @@ export default {
         invalidPayload: 'KaraKeep hat geantwortet, aber die App kann mit der Antwort nichts anfangen.',
         requestFailed: 'Anfrage an KaraKeep fehlgeschlagen.',
         notConfigured: 'Bitte zuerst Server-URL und API-Key eintragen.',
+      },
+    },
+    instapaper: {
+      title: 'Instapaper',
+      hint: 'Gleicht Leseliste, Archiv und Favoriten in beide Richtungen ab. Was du an einem Ort löschst, verschwindet auch am anderen. Ordner bleiben bei Instapaper, dein Lesestand bleibt hier.',
+      signIn: 'Bei Instapaper anmelden',
+      ownToken: 'Oder mit eigenem Token',
+      createApp: 'Lege bei Instapaper eine eigene App an.',
+      generateToken: 'Erzeuge auf der Seite dieser App einen Access Token. Er wird nur einmal angezeigt.',
+      pasteToken: 'Füge ihn hier ein.',
+      help: 'So erklärt es Instapaper',
+      token: 'Access Token',
+      connect: 'Verbinden',
+      connected: 'Mit Instapaper verbunden.',
+      connectedHint: 'Änderungen gehen von selbst hin und her.',
+      account: 'Konto',
+      lastSync: 'Zuletzt abgeglichen',
+      never: 'Noch nie',
+      syncNow: 'Jetzt abgleichen',
+      disconnect: 'Trennen',
+      done: 'Mit Instapaper abgeglichen: {pushed} hoch, {pulled} runter.',
+      errors: {
+        signInFailed: 'Die Anmeldung bei Instapaper hat nicht geklappt. Versuch es bitte nochmal.',
+        unauthorized: 'Instapaper nimmt diesen Token nicht an.',
+        forbidden: 'Instapaper lässt diese App nicht zu.',
+        notFound: 'Diesen Artikel gibt es bei Instapaper nicht mehr.',
+        conflict: 'Es wurde gleichzeitig etwas geändert. Versuch es nochmal.',
+        rateLimited: 'Zu viele Anfragen an Instapaper. Bitte warte kurz.',
+        aborted: 'Abgebrochen.',
+        serverError: 'Instapaper hat einen Fehler gemeldet.',
+        networkError: 'Instapaper ist nicht erreichbar.',
+        invalidPayload: 'Instapaper hat etwas Unerwartetes geantwortet.',
+        requestFailed: 'Anfrage an Instapaper fehlgeschlagen.',
+        notConfigured: 'Bitte verbinde zuerst dein Konto.',
       },
     },
     linkwarden: {

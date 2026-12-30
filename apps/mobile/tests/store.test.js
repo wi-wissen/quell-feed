@@ -302,3 +302,32 @@ describe('the archive', () => {
     expect(store.archivedArticles.map(a => a.id)).toEqual(['l-2'])
   })
 })
+
+describe('favorites', () => {
+  it('saves what gets a star, and keeps it saved without one', async () => {
+    store.articles = [feedArticle()]
+    await store.toggleFavorite('a-feed')
+    expect(store.articles[0]).toMatchObject({ isFavorite: true, isSaved: true })
+    await store.toggleFavorite('a-feed')
+    expect(store.articles[0]).toMatchObject({ isFavorite: false, isSaved: true })
+    await flushPrefetch()
+  })
+
+  it('loses the star with the place on the list', async () => {
+    store.articles = [feedArticle({ isSaved: true, isFavorite: true })]
+    await store.toggleSave('a-feed')
+    expect(store.articles[0]).toMatchObject({ isFavorite: false, isSaved: false })
+  })
+
+  it('brings a deleted link back, star and all, and forgets its grave', async () => {
+    const link = linkArticle({ isFavorite: true, cachedHtml: '<p>text</p>' })
+    store.articles = [link]
+    await store.toggleSave('a-link')
+    expect(store.articles).toEqual([])
+    expect(store.tombstones.articles).toHaveProperty([link.url])
+
+    await store.restoreArticle(link)
+    expect(store.articles[0]).toMatchObject(link)
+    expect(store.tombstones.articles).toEqual({})
+  })
+})

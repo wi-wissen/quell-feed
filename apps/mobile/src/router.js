@@ -15,6 +15,7 @@ import ServerSettings from './pages/settings/ServerSettings.vue'
 import WebdavSettings from './pages/settings/WebdavSettings.vue'
 import KarakeepSettings from './pages/settings/KarakeepSettings.vue'
 import LinkwardenSettings from './pages/settings/LinkwardenSettings.vue'
+import InstapaperSettings from './pages/settings/InstapaperSettings.vue'
 import PaywallSettings from './pages/settings/PaywallSettings.vue'
 import AiSettings from './pages/settings/AiSettings.vue'
 import DataSettings from './pages/settings/DataSettings.vue'
@@ -70,6 +71,7 @@ export const routes = [
       ...[
         ['sync/server', ServerSettings],
         ['sync/webdav', WebdavSettings],
+        ['sync/instapaper', InstapaperSettings],
         ['sync/karakeep', KarakeepSettings],
         ['sync/linkwarden', LinkwardenSettings],
       ].map(([path, component]) => ({ path, component, meta: { depth: 2, parent: '/settings/sync' } })),

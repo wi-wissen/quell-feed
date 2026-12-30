@@ -1,7 +1,7 @@
 <!--
   One article in a list. Swiping left does what the list is for: save in the feeds, archive in
   the reading list, take back in the archive. Swiping right shares, in every list. Nothing here
-  deletes by gesture: that would remove a link from every device, and there is no undo.
+  deletes by gesture: that takes a button, and can be taken back.
 -->
 <template>
   <SwipeRow
@@ -11,74 +11,88 @@
     <article
       ref="card"
       :class="[
-        'article-card group relative flex gap-4 px-5 py-4',
+        'article-card group relative px-4 py-3 roomy:px-5 roomy:py-4',
         !article.isRead && 'is-unread',
         isOpen ? 'bg-surface' : 'hover:bg-ink/3 active:bg-ink/5',
         quelled && 'opacity-55',
       ]"
     >
-      <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex items-center gap-2 text-sm text-muted">
-          <AppIcon v-if="isLink" name="link" class="text-lg" />
-          <span
-            v-else
-            class="grid size-5 flex-none place-items-center rounded-md text-[0.6875rem] font-bold text-[#fff]"
-            :style="{ background: sourceColor }"
-            aria-hidden="true"
-            >{{ sourceInitial }}</span
+      <div class="flex gap-3 roomy:gap-5">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center text-[0.8125rem] text-muted">
+            <AppIcon v-if="isLink" name="link" class="mr-1.5 text-base" />
+            <span
+              v-else
+              class="mr-1.5 grid size-4 flex-none place-items-center rounded text-[0.625rem] font-bold text-[#fff]"
+              :style="{ background: sourceColor }"
+              aria-hidden="true"
+              >{{ sourceInitial }}</span
+            >
+            <span class="truncate">{{ sourceLabel }}</span>
+            <span class="flex-none whitespace-pre">
+              · {{ timeAgo
+              }}<span v-if="minutes" class="in-data-beside:hidden">
+                · {{ $t('article.minutesShort', { n: minutes }) }}</span
+              ><template v-if="quelled"> · {{ $t('article.quelled') }}</template></span
+            >
+            <AppIcon
+              v-if="article.isFavorite"
+              name="star-filled"
+              :label="$t('article.isFavorite')"
+              class="ml-1.5 hidden text-sm text-star mouse:block"
+            />
+          </div>
+          <h2
+            :class="[
+              'mt-1 line-clamp-2 text-base leading-snug text-pretty wrap-break-word roomy:text-xl',
+              article.isRead ? 'text-muted' : 'font-semibold',
+            ]"
           >
-          <span class="truncate">{{ sourceLabel }}</span>
-        </div>
-        <h2
-          :class="[
-            'mt-1.5 line-clamp-3 text-[1.0625rem] leading-snug text-pretty wrap-break-word roomy:text-xl',
-            article.isRead ? 'text-muted' : 'font-semibold',
-          ]"
-        >
-          <!-- The link covers the whole card; the buttons lie above it. -->
-          <RouterLink
-            :to="path"
-            :replace="layout.listBeside && Boolean($route.params.articleId)"
-            :aria-current="isOpen ? 'page' : undefined"
-            class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
-            >{{ article.title }}</RouterLink
+            <!-- The link covers the whole card; the buttons lie above it. -->
+            <RouterLink
+              :to="path"
+              :replace="layout.listBeside && Boolean($route.params.articleId)"
+              :aria-current="isOpen ? 'page' : undefined"
+              class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+              >{{ article.title }}</RouterLink
+            >
+          </h2>
+          <p
+            v-if="article.description"
+            class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted roomy:[display:-webkit-box]"
           >
-        </h2>
-        <p
-          v-if="article.description"
-          class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted wide:[display:-webkit-box]"
-        >
-          {{ article.description }}
-        </p>
-        <div class="mt-auto flex h-10 items-center text-sm text-muted">
-          <span class="mr-auto truncate">
-            {{ timeAgo }}<template v-if="minutes"> · {{ $t('article.minutes', { n: minutes }) }}</template
-            ><template v-if="quelled"> · {{ $t('article.quelled') }}</template>
-          </span>
+            {{ article.description }}
+          </p>
+          <!-- With a mouse they appear over the card it points at and cost no room. A finger
+               points at nothing, so there they have a line of their own. -->
+          <div
+            class="relative z-1 -mb-2 -ml-3 flex text-muted mouse:absolute mouse:top-1 mouse:right-2 mouse:m-0 mouse:rounded-full mouse:border mouse:bg-raised mouse:px-0.5 mouse:text-ink mouse:opacity-0 mouse:shadow-sm mouse:transition-opacity mouse:group-focus-within:opacity-100 mouse:group-hover:opacity-100"
+          >
+            <IconButton
+              v-for="action in quickActions"
+              :key="action.icon"
+              :class="['mouse:size-8!', action.class]"
+              :icon="action.icon"
+              :label="action.label"
+              :aria-pressed="action.pressed"
+              @click="action.run"
+            />
+            <IconButton
+              icon="dots"
+              :label="$t('article.more')"
+              class="mouse:size-8!"
+              @click="openActionMenu"
+            />
+          </div>
         </div>
-      </div>
-
-      <div class="flex flex-none flex-col items-end justify-between">
         <img
           v-if="article.image && !imageFailed"
           :src="article.image"
           alt=""
           loading="lazy"
-          class="h-20 w-28 rounded-xl bg-surface object-cover roomy:h-28 roomy:w-44"
+          class="h-16 w-20 flex-none rounded-lg bg-surface object-cover roomy:h-24 roomy:w-36 roomy:rounded-xl"
           @error="imageFailed = true"
         />
-        <!-- The swipe's verb, as a button: nobody has to discover the gesture. -->
-        <div class="relative -mr-2.5 -mb-1.5 flex text-muted">
-          <IconButton
-            :class="quickAction.pressed && 'text-accent'"
-            :icon="quickAction.icon"
-            :label="quickAction.label"
-            :aria-pressed="quickAction.pressed"
-            class="size-10"
-            @click="quickAction.run"
-          />
-          <IconButton icon="dots" :label="$t('article.more')" class="size-10" @click="openActionMenu" />
-        </div>
       </div>
     </article>
   </SwipeRow>
@@ -89,7 +103,7 @@ import { relativeTime } from '@quell-feed/core/time.js'
 import { layout } from '../utils/layout.js'
 import { shareArticle } from '../utils/share.js'
 import { bindLongPress } from '../utils/longPress.js'
-import { toggleArchiveWithUndo } from '../utils/archiveUndo.js'
+import { deleteArticle, toggleArchive } from '../utils/articleActions.js'
 import { openMenu } from '../utils/ui.js'
 import SwipeRow from './ui/SwipeRow.vue'
 import { readingMinutes } from '@quell-feed/core/readingTime.js'
@@ -169,6 +183,27 @@ export default {
         run: this.onToggleArchive,
       }
     },
+    /** What lies on the card itself, in the same order everywhere. */
+    quickActions() {
+      const { isFavorite, isSaved } = this.article
+      return [
+        {
+          icon: isFavorite ? 'star-filled' : 'star',
+          label: this.$t(isFavorite ? 'article.unfavorite' : 'article.favorite'),
+          pressed: Boolean(isFavorite),
+          class: isFavorite && 'text-star',
+          run: () => this.$store.toggleFavorite(this.article.id),
+        },
+        { ...this.quickAction, class: this.quickAction.pressed && 'text-accent' },
+        // In a feed there is nothing to delete, the next refresh would bring it back.
+        this.context !== 'feed' &&
+          isSaved && {
+            icon: 'trash',
+            label: this.$t(this.isLink ? 'article.delete' : 'article.removeFromList'),
+            run: this.onDelete,
+          },
+      ].filter(Boolean)
+    },
     timeAgo() {
       return relativeTime(this.article.publishedAt, this.$t.bind(this))
     },
@@ -204,7 +239,10 @@ export default {
       return isRead ? this.$store.markUnread(id) : this.$store.markRead(id)
     },
     onToggleArchive() {
-      return toggleArchiveWithUndo(this.$store, this.$t.bind(this), this.article)
+      return toggleArchive(this.$store, this.$t.bind(this), this.article)
+    },
+    onDelete() {
+      return deleteArticle(this.$store, this.$t.bind(this), this.article)
     },
     onShare() {
       return shareArticle(this.article)
@@ -246,14 +284,14 @@ export default {
           label: this.$t('article.delete'),
           icon: 'trash',
           danger: true,
-          run: () => this.$store.removeArticle(article.id),
+          run: this.onDelete,
         })
       } else if (article.isSaved) {
         items.push(null, {
           label: this.$t('article.removeFromList'),
           icon: 'trash',
           danger: true,
-          run: this.onToggleSave,
+          run: this.onDelete,
         })
       }
       // From its button the menu opens beside it, from a click with the right button there.

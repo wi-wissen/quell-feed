@@ -152,7 +152,9 @@ export function removeFromServer(session, url) {
     const known = remote.articles.find(article => article.url === url)
     if (!known) return {}
     if (known.feedUrl) {
-      return { articles: [{ ...known, isSaved: false, isArchived: false, updatedAt: now }] }
+      return {
+        articles: [{ ...known, isSaved: false, isArchived: false, isFavorite: false, updatedAt: now }],
+      }
     }
     return { tombstones: { feeds: {}, articles: { [url]: now } } }
   }, session)

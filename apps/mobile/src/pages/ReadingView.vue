@@ -27,8 +27,16 @@
         </IconButton>
       </template>
       <template v-if="article">
+        <IconButton
+          :icon="article.isFavorite ? 'star-filled' : 'star'"
+          :label="$t(article.isFavorite ? 'article.unfavorite' : 'article.favorite')"
+          :aria-pressed="Boolean(article.isFavorite)"
+          :class="article.isFavorite && 'text-star'"
+          @click="$store.toggleFavorite(article.id)"
+        />
         <IconButton icon="letter-case" :label="$t('settings.appearance')" @click="openDisplay" />
         <IconButton icon="share-2" :label="$t('article.share')" @click="shareArticle" />
+        <IconButton icon="external-link" :label="$t('article.openInBrowser')" @click="openInBrowser" />
         <IconButton icon="dots" :label="$t('article.more')" @click="openMoreMenu" />
       </template>
     </template>
@@ -93,7 +101,7 @@
     <template #fixed>
       <div
         v-if="speechActive || (isShown && !layout.wide)"
-        class="pointer-events-none fixed right-0 bottom-0 left-0 z-10 flex justify-center px-4 wide:left-(--page-left,15rem) pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        class="pointer-events-none fixed right-0 bottom-0 left-0 z-10 flex justify-center px-4 wide:left-(--page-left,13rem) pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
              we are. It takes the place of the action bar while something is being read. -->
@@ -217,7 +225,7 @@ import { splitHtmlBlocks, planTranslationChunks } from '@quell-feed/core/htmlBlo
 import { resolveFontStack, injectReadingFonts } from '../utils/fonts.js'
 import { sanitizeArticleHtml } from '@quell-feed/core/sanitize.js'
 import { primaryLifecycleAction } from '@quell-feed/core/articleLifecycle.js'
-import { toggleArchiveWithUndo } from '../utils/archiveUndo.js'
+import { deleteArticle, toggleArchive } from '../utils/articleActions.js'
 import { readingMinutes } from '@quell-feed/core/readingTime.js'
 import { aiErrorKey } from '../utils/aiErrors.js'
 import { anchorOf, openMenu, showToast } from '../utils/ui.js'
@@ -696,19 +704,18 @@ export default {
     refresh() {
       return this.reloadArticle()
     },
-    async toggleSave() {
-      const articleId = this.article.id
-
-      // For a link this deletes the article, so leave the view before it vanishes.
-      if (this.isLink) {
-        await this.$store.toggleSave(articleId)
-        goBack()
-        return
-      }
-
+    async remove() {
+      const { isLink } = this
+      await deleteArticle(this.$store, this.$t.bind(this), this.article)
+      if (isLink) goBack()
+    },
+    async save() {
       // The loaded HTML travels along — it becomes the offline copy right away, and
       // the store then has no reason to re-download what is already on screen.
-      await this.$store.toggleSave(articleId, { html: this.articleHtml || undefined })
+      await this.$store.toggleSave(this.article.id, { html: this.articleHtml || undefined })
+    },
+    openInBrowser() {
+      window.open(this.article.url, '_blank')
     },
     openMoreMenu(event) {
       const anchor = event.currentTarget
@@ -716,11 +723,6 @@ export default {
         { label: this.$t('article.copy'), icon: 'copy', run: () => this.openCopyMenu(anchor) },
         { label: this.$t('article.reload'), icon: 'refresh', run: () => this.reloadArticle() },
         { label: this.$t('article.markUnread'), icon: 'circle-dot', run: () => this.markUnread() },
-        {
-          label: this.$t('article.openInBrowser'),
-          icon: 'external-link',
-          run: () => window.open(this.article.url, '_blank'),
-        },
       ]
       // An article that speaks the app's language has no translate button in the bar.
       if (!this.translateInToolbar) {
@@ -729,7 +731,7 @@ export default {
       // Called what it does, and red. An unsaved article has nothing to remove yet.
       if (this.isLink || this.article.isSaved) {
         const label = this.$t(this.isLink ? 'article.delete' : 'article.removeFromList')
-        items.push(null, { label, icon: 'trash', danger: true, run: () => this.toggleSave() })
+        items.push(null, { label, icon: 'trash', danger: true, run: () => this.remove() })
       }
       openMenu({ items, anchor })
     },
@@ -748,7 +750,7 @@ export default {
         return
       }
 
-      await toggleArchiveWithUndo(this.$store, this.$t.bind(this), this.article)
+      await toggleArchive(this.$store, this.$t.bind(this), this.article)
       if (this.articleHtml && !this.article.cachedHtml) {
         await this.$store.cacheHtml(articleId, this.articleHtml)
       }
@@ -758,7 +760,7 @@ export default {
     /** The lifecycle button: which verb depends on the stage the article is in. */
     async onPrimaryAction() {
       if (this.primaryAction === 'save') {
-        await this.toggleSave()
+        await this.save()
         return
       }
       await this.toggleArchive()

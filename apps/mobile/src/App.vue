@@ -2,11 +2,11 @@
   <div class="flex h-dvh overflow-hidden bg-page text-ink">
     <nav
       v-if="layout.wide"
-      class="flex w-60 flex-none flex-col gap-1 border-r px-3 py-4"
+      class="flex w-52 flex-none flex-col gap-0.5 border-r px-2.5 py-3"
       :aria-label="$t('nav.label')"
     >
-      <div class="mb-4 flex items-center gap-2.5 px-3 text-lg font-semibold">
-        <img src="/favicon.svg" alt="" class="size-7" />
+      <div class="mb-3 flex h-10 items-center gap-2.5 px-2.5 text-[1.0625rem] font-semibold">
+        <img src="/favicon.svg" alt="" class="size-6" />
         Quell Feed
       </div>
       <RouterLink
@@ -14,7 +14,7 @@
         :key="tab.path"
         :to="tab.path"
         :class="[
-          'flex h-11 items-center gap-3 rounded-xl px-3 hover:bg-ink/6',
+          'flex h-10 items-center gap-3 rounded-xl px-2.5 text-[0.9375rem] hover:bg-ink/6',
           isActive(tab) ? 'bg-surface font-semibold' : 'text-muted',
         ]"
         :aria-current="isActive(tab) ? 'page' : undefined"
@@ -22,18 +22,18 @@
         <AppIcon :name="isActive(tab) ? tab.activeIcon : tab.icon" />
         {{ $t(tab.label) }}
       </RouterLink>
-      <AppVersion class="mt-auto px-3" />
+      <AppVersion class="mt-auto px-2.5" />
     </nav>
 
     <main class="relative min-w-0 flex-1 overflow-hidden">
       <!-- With enough room the list is a column of its own, and articles open beside it. -->
-      <div v-if="isReady && layout.split" class="flex h-full [--list-width:clamp(24rem,22vw,30rem)]">
+      <div v-if="isReady && layout.split" class="flex h-full [--list-width:clamp(20rem,20vw,25rem)]">
         <div v-show="showsList" class="relative w-(--list-width) flex-none border-r" data-beside>
           <KeepAlive><component :is="lists[list]" /></KeepAlive>
         </div>
         <div
           class="relative min-w-0 flex-1"
-          :style="{ '--page-left': showsList ? 'calc(15rem + var(--list-width))' : '15rem' }"
+          :style="{ '--page-left': showsList ? 'calc(13rem + var(--list-width))' : '13rem' }"
         >
           <PageStack v-if="!isList" :key-of="keyOf" />
           <div v-else-if="hasArticles" class="grid h-full place-items-center">
@@ -86,6 +86,8 @@ import { storageGet, storageSet } from './utils/storage.js'
 import { layout } from './utils/layout.js'
 import { askUser, closeTopmost, showToast } from './utils/ui.js'
 import { isExtension, isWebApp } from './utils/target.js'
+import { finishSignIn } from './utils/instapaperSignIn.js'
+import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 // Which tab was open when the app was last used — per device, hence plain storage and
 // not a synced setting: the tablet on the sofa and the phone on the train are in
@@ -280,8 +282,9 @@ export default {
 
     onVisibilityChange() {
       if (document.visibilityState !== 'visible') return
-      const { lastSync } = this.$store.settings.server
-      if (Date.now() - new Date(lastSync || 0).getTime() > CATCH_UP_AFTER_MS) this.$store.catchUpWithServer()
+      const { server, instapaper } = this.$store.settings
+      const lastSync = this.$store.serverConnected ? server.lastSync : instapaper.lastSync
+      if (Date.now() - new Date(lastSync || 0).getTime() > CATCH_UP_AFTER_MS) this.$store.catchUp()
     },
 
     onSystemThemeChange() {
@@ -367,6 +370,21 @@ export default {
       }
     },
 
+    /** Back from signing in to Instapaper. True if the address was that. */
+    async onInstapaperUrl(url) {
+      try {
+        const code = await finishSignIn(url)
+        if (code === null) return false
+        router.push('/settings/sync/instapaper')
+        await this.$store.signInToInstapaper(code)
+        showToast(this.$t('settings.instapaper.connected'))
+      } catch (err) {
+        const key = SYNC_ERROR_KEYS[err.message] || 'signInFailed'
+        showToast(this.$t(`settings.instapaper.errors.${key}`), { timeout: 5000 })
+      }
+      return true
+    },
+
     /**
      * A setup deep link (de.quellfeed://setup#…) from the toolbox page carries an AI
      * configuration. NEVER applied silently: any QR code or web page can fire one, and a
@@ -375,6 +393,7 @@ export default {
      * masked to its last characters.
      */
     async onAppUrl(url) {
+      if (await this.onInstapaperUrl(url)) return
       let patch
       try {
         patch = parseSetupLink(url)

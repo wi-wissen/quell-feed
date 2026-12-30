@@ -290,14 +290,14 @@ export function addTombstone(tombstones, kind, url, at = new Date()) {
  *   "updatedAt": "2026-07-12T09:00:00.000Z",
  *   "feeds":    [{ url, title, favicon, lastFetched, filterPrompt, updatedAt? }],
  *   "articles": [{ url, feedUrl, source, title, description, image,
- *                  isRead, isSaved, isArchived, isQuelled, publishedAt, summary,
+ *                  isRead, isSaved, isArchived, isFavorite, isQuelled, publishedAt, summary,
  *                  updatedAt? }],
  *   "tombstones": { "feeds": { "<url>": "<iso>" }, "articles": { "<url>": "<iso>" } }
  * }
  *
  * No `id`, no `feedId`, no `cachedHtml` — see the header of this file.
  *
- * `isArchived` (archive shelf), `isQuelled` (AI feed filter) and `filterPrompt` (the
+ * `isArchived` (archive shelf), `isFavorite` (starred), `isQuelled` (AI feed filter) and `filterPrompt` (the
  * per-feed filter instruction) are ADDITIVE fields: still version 1, because an older
  * parser reads a file that carries them without breaking (unknown fields are ignored)
  * and a file without them still parses here (they default). See parseSyncPayload.
@@ -344,6 +344,7 @@ export function buildSyncPayload(state, options = {}) {
         isRead: Boolean(article.isRead),
         isSaved: Boolean(article.isSaved),
         isArchived: Boolean(article.isArchived),
+        isFavorite: Boolean(article.isFavorite),
         isQuelled: Boolean(article.isQuelled),
         publishedAt: toIso(article.publishedAt),
         summary: toText(article.summary) || undefined,
@@ -405,6 +406,7 @@ function parseRemoteArticle(raw) {
     // Additive flags: absence (an older writer) is "no knowledge", not false — pickFlag
     // must not let a coerced false win a timestamp race against a real archive/quell.
     isArchived: raw.isArchived === undefined ? undefined : Boolean(raw.isArchived),
+    isFavorite: raw.isFavorite === undefined ? undefined : Boolean(raw.isFavorite),
     isQuelled: raw.isQuelled === undefined ? undefined : Boolean(raw.isQuelled),
     publishedAt: toIso(raw.publishedAt),
     summary: toText(raw.summary),
@@ -537,6 +539,7 @@ function mergeArticle(local, remote, feedId, newId) {
     isSaved: pickFlag(local?.isSaved, remote?.isSaved, localAt, remoteAt),
     // Additive flags, same conflict rule as isRead/isSaved: LWW, ties go to true.
     isArchived: pickFlag(local?.isArchived, remote?.isArchived, localAt, remoteAt),
+    isFavorite: pickFlag(local?.isFavorite, remote?.isFavorite, localAt, remoteAt),
     isQuelled: pickFlag(local?.isQuelled, remote?.isQuelled, localAt, remoteAt),
     publishedAt: pickText(local?.publishedAt, remote?.publishedAt, localAt, remoteAt) || null,
     // Never taken from the remote, never sent to it. Purely local, purely a cache.
@@ -546,7 +549,8 @@ function mergeArticle(local, remote, feedId, newId) {
   // The store's invariant, restored after the field-by-field merge: an archived article
   // is always a saved one (that is what keeps it offline-readable forever). Both devices
   // apply the same rule to the same flags, so the merge stays commutative.
-  if (merged.isArchived) merged.isSaved = true
+  // The same goes for a favourite.
+  if (merged.isArchived || merged.isFavorite) merged.isSaved = true
 
   // A summary costs the user's own API credit. It is only ever added, never dropped.
   const summary = pickText(local?.summary, remote?.summary, localAt, remoteAt)
@@ -659,7 +663,8 @@ export function mergeSyncState(local, remote, options = {}) {
       const remoteAt = articleTime(remoteArticle)
       const bookmarked =
         pickFlag(localArticle?.isSaved, remoteArticle?.isSaved, localAt, remoteAt) ||
-        pickFlag(localArticle?.isArchived, remoteArticle?.isArchived, localAt, remoteAt)
+        pickFlag(localArticle?.isArchived, remoteArticle?.isArchived, localAt, remoteAt) ||
+        pickFlag(localArticle?.isFavorite, remoteArticle?.isFavorite, localAt, remoteAt)
 
       if (!bookmarked) {
         if (tombstones.feeds[feedUrl]) continue
@@ -762,6 +767,7 @@ function normalizeForCompare(payload) {
         isRead: Boolean(a.isRead),
         isSaved: Boolean(a.isSaved),
         isArchived: Boolean(a.isArchived),
+        isFavorite: Boolean(a.isFavorite),
         isQuelled: Boolean(a.isQuelled),
         publishedAt: a.publishedAt || null,
         summary: toText(a.summary),
@@ -800,6 +806,7 @@ function countDifferences(feedsByUrl, articlesByUrl, merged, isRemoteSide = fals
       Boolean(other.isRead) !== Boolean(article.isRead) ||
       Boolean(other.isSaved) !== Boolean(article.isSaved) ||
       Boolean(other.isArchived) !== Boolean(article.isArchived) ||
+      Boolean(other.isFavorite) !== Boolean(article.isFavorite) ||
       Boolean(other.isQuelled) !== Boolean(article.isQuelled) ||
       toText(other.summary) !== toText(article.summary || '') ||
       (isRemoteSide && toText(other.title) !== toText(article.title))

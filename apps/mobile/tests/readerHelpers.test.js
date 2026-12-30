@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { matchesQuery } from '../src/utils/listSearch.js'
 import { readingMinutes } from '@quell-feed/core/readingTime.js'
-import { toggleArchiveWithUndo } from '../src/utils/archiveUndo.js'
+import { deleteArticle, toggleArchive } from '../src/utils/articleActions.js'
 import { ui } from '../src/utils/ui.js'
 
 describe('matchesQuery', () => {
@@ -29,33 +29,33 @@ describe('readingMinutes', () => {
   })
 })
 
-describe('toggleArchiveWithUndo', () => {
+describe('archiving and deleting', () => {
   const t = key => key
+  const article = { id: '1', isSaved: true, isArchived: false, isFavorite: true, cachedHtml: '<p>x</p>' }
   let store
   beforeEach(() => {
-    store = { archiveArticle: vi.fn(), unarchiveArticle: vi.fn(), toggleSave: vi.fn() }
+    store = {
+      archiveArticle: vi.fn(),
+      unarchiveArticle: vi.fn(),
+      toggleSave: vi.fn(),
+      restoreArticle: vi.fn(),
+    }
   })
 
-  it('archives, and undo puts the article back on the list', async () => {
-    await toggleArchiveWithUndo(store, t, { id: '1', isSaved: true, isArchived: false })
+  it('archives, and restores in the archive', async () => {
+    await toggleArchive(store, t, article)
     expect(store.archiveArticle).toHaveBeenCalledWith('1')
     expect(ui.toast.text).toBe('archive.archived')
-
-    await ui.toast.action.run()
+    await toggleArchive(store, t, { ...article, isArchived: true })
     expect(store.unarchiveArticle).toHaveBeenCalledWith('1')
-    expect(store.toggleSave).not.toHaveBeenCalled()
   })
 
-  it('undo also takes back the saving that archiving a feed article implied', async () => {
-    await toggleArchiveWithUndo(store, t, { id: '1', isSaved: false, isArchived: false })
+  it('undo brings the article back as it was, whatever the action did to it', async () => {
+    const mine = { ...article }
+    store.toggleSave.mockImplementation(() => Object.assign(mine, { isSaved: false, cachedHtml: null }))
+    await deleteArticle(store, t, mine)
+    expect(ui.toast.text).toBe('article.deleted')
     await ui.toast.action.run()
-    expect(store.toggleSave).toHaveBeenCalledWith('1')
-  })
-
-  it('restores, and undo archives again', async () => {
-    await toggleArchiveWithUndo(store, t, { id: '1', isSaved: true, isArchived: true })
-    expect(store.unarchiveArticle).toHaveBeenCalledWith('1')
-    await ui.toast.action.run()
-    expect(store.archiveArticle).toHaveBeenCalledWith('1')
+    expect(store.restoreArticle).toHaveBeenCalledWith(article)
   })
 })

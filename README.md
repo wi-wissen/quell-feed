@@ -209,6 +209,12 @@ Both use the same merge ([`syncState.js`](packages/core/src/syncState.js)). Iden
 device). Deletions leave tombstones. `cachedHtml` is never synced — it is a cache, can be
 megabytes, and is locally rebuildable.
 
+**Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
+the archive and the favorites, both directions, deletions included. It stamps no time on a
+change, so the app remembers what Instapaper looked like after the last sync and compares both
+sides with that. People connect it with an access token of their own, or, if the build was given
+an application (see [Releases](#releases)), by signing in there.
+
 **KaraKeep** and **Linkwarden** are bookmark services: the server holds the truth, and only
 saved articles travel. Both were tested against live servers, which corrected several
 assumptions that would have destroyed data — the details are in the code comments, because
@@ -254,10 +260,10 @@ looks like a real icon and is worse than nothing.
 ```
 feeds[]     id, url, title, favicon, lastFetched, updatedAt
 articles[]  id, feedId, source?, url, title, description, image,
-            isRead, isSaved, publishedAt, updatedAt, cachedHtml?
+            isRead, isSaved, isArchived, isFavorite, publishedAt, updatedAt, cachedHtml?
 tombstones  deletions, so a sync cannot resurrect what you removed
 settings    language, theme, reading{font,size,width},
-            ai, server, webdav, karakeep, linkwarden, paywall
+            ai, server, webdav, instapaper, karakeep, linkwarden, paywall
 ```
 
 `source` is only set on link articles; for feed articles the feed title is the source name.
@@ -462,6 +468,23 @@ Actions → New repository secret*:
 | `ANDROID_KEY_PASSWORD` | the key password |
 
 Or with the CLI: `gh secret set ANDROID_KEYSTORE_BASE64 < encoded.txt` etc.
+
+### Optional: signing in to Instapaper
+
+Without these two secrets the app offers only a token of one's own. With them there is a button
+to sign in, for everybody:
+
+| Secret | Value |
+|---|---|
+| `INSTAPAPER_CLIENT_ID` | the client id of [your application](https://www.instapaper.com/developers/applications) |
+| `INSTAPAPER_CLIENT_SECRET` | its client secret |
+
+Register `https://quellfeed.de/instapaper.html` there as the callback address. Until Instapaper
+has approved the application, it works for the account of its owner only.
+
+⚠️ Both end up in the app and in the extension, where anybody can read them. Instapaper's
+documentation says the secret must never be shipped to a browser, so ask them about it when you
+apply for the approval.
 
 ### iOS: why the IPA is unsigned
 

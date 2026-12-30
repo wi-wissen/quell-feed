@@ -33,6 +33,8 @@
   --color-danger: var(--q-danger);
   --color-warning: var(--q-warning);
   --color-success: var(--q-success);
+  /* A favourite. Readable on every one of the themes. */
+  --color-star: #d08700;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* The same width as WIDE_FROM in layout.js. */
@@ -47,6 +49,9 @@
     }
   }
 }
+
+/* Something that can point at a thing without pressing it. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);

@@ -1,4 +1,5 @@
 import { newId as randomId } from '@quell-feed/core/id.js'
+import { urlKey } from '@quell-feed/core/links.js'
 import { debug } from '@quell-feed/core/log.js'
 // Linkwarden sync for the saved articles.
 //
@@ -143,19 +144,6 @@ function hostnameOf(url) {
     return new URL(url).hostname.replace(/^www\./, '')
   } catch {
     return ''
-  }
-}
-
-/** Identity is the URL, never the id — see src/utils/karakeep.js and src/utils/sync.js. */
-export function urlKey(url) {
-  const raw = toText(url).trim()
-  try {
-    const parsed = new URL(raw)
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
-    const path = parsed.pathname.replace(/\/+$/, '')
-    return `${parsed.protocol}//${host}${path}${parsed.search}`
-  } catch {
-    return raw.toLowerCase()
   }
 }
 
