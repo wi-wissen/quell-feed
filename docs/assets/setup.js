@@ -21,6 +21,7 @@
   const SERVICES = {
     server: { required: ['baseUrl', 'email', 'password'], optional: [] },
     webdav: { required: ['baseUrl', 'username', 'password'], optional: ['path'] },
+    instapaper: { required: ['accessToken'], optional: [] },
     karakeep: { required: ['baseUrl', 'apiKey'], optional: [] },
     linkwarden: { required: ['baseUrl', 'apiKey'], optional: ['collectionName'] },
   }
@@ -51,7 +52,9 @@
       .filter(([, value]) => value)
     if (!filled.length) return null
     const settings = Object.fromEntries(filled)
-    return required.every(field => settings[field]) && isAddress(settings.baseUrl) ? settings : undefined
+    // Instapaper has no address to fill in.
+    const isReachable = !required.includes('baseUrl') || isAddress(settings.baseUrl)
+    return isReachable && required.every(field => settings[field]) ? settings : undefined
   }
 
   function encodePayload(payload) {

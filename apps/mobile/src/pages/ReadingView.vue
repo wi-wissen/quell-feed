@@ -139,7 +139,7 @@
             :disabled="speechIndex <= 0"
             @click="speechPrevious"
           />
-          <IconButton class="bg-fill text-on-fill hover:bg-fill" :label="playLabel" @click="togglePlayback">
+          <IconButton filled :label="playLabel" @click="togglePlayback">
             <AppSpinner v-if="speechWaiting" />
             <AppIcon v-else :name="speaking ? 'player-pause-filled' : 'player-play-filled'" />
           </IconButton>

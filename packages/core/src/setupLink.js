@@ -1,7 +1,6 @@
 /**
  * Setup links: the AI key and the logins of the sync services travel from a big screen to
- * the phone without anyone typing a 60-character API key. Instapaper is not among them: it
- * signs in through its own page.
+ * the phone without anyone typing a 60-character API key.
  *
  * The web form (docs/setup.html, quellfeed.de/setup) builds a QR code containing
  *
@@ -95,6 +94,8 @@ const READERS = {
       ...(path && { path }),
     }
   },
+  // The token of an application of one's own. Signing in needs none, the app does that.
+  instapaper: raw => ({ accessToken: readText(raw.accessToken) }),
   karakeep: raw => ({ baseUrl: readAddress(raw.baseUrl), apiKey: readText(raw.apiKey) }),
   linkwarden: raw => {
     const collectionName = readText(raw.collectionName, { required: false })
@@ -112,12 +113,12 @@ const READERS = {
  * Accepts both spellings of the link — the app scheme it actually receives today, and
  * the https form in case App Links get verified later:
  *   de.quellfeed://setup#<payload>
- *   https://quellfeed.de/setup#<payload>   (also /setup-ai, with or without .html)
+ *   https://quellfeed.de/setup#<payload>
  *
  * Version 1 carries the AI alone. The page still writes it when nothing else is filled in,
  * so that older apps can read it; they turn version 2 down instead of taking half of it.
  *
- * @returns {{ai?, server?, webdav?, karakeep?, linkwarden?}|null} settings by section, or
+ * @returns {{ai?, server?, webdav?, instapaper?, karakeep?, linkwarden?}|null} settings by section, or
  *   null when the URL is not a setup link at all
  * @throws {Error} `invalid_setup_link` when it IS a setup link but the payload is
  *   damaged, of an unknown version, or fails validation — the caller should tell the
@@ -125,7 +126,7 @@ const READERS = {
  */
 export function parseSetupLink(url) {
   const match = String(url || '').match(
-    /^(?:de\.quellfeed:\/\/setup|https:\/\/quellfeed\.de\/setup(?:-ai)?(?:\.html)?\/?)#(.+)$/i,
+    /^(?:de\.quellfeed:\/\/setup|https:\/\/quellfeed\.de\/(?:de\/)?setup)#(.+)$/i,
   )
   if (!match) return null
 

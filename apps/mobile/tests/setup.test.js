@@ -28,6 +28,7 @@ beforeEach(() => {
     syncWithWebdav: vi.fn(),
     syncWithKarakeep: vi.fn(),
     syncWithLinkwarden: vi.fn(),
+    connectInstapaper: vi.fn(),
     connectServer: vi.fn(async () => ({ approved: true, ai: true })),
   }
 })
@@ -50,6 +51,11 @@ describe('applySetup', () => {
     // The login stays, so only the wrong part has to be typed again.
     expect(store.settings.karakeep).toMatchObject({ ...karakeep, enabled: false })
     expect(store.syncWithKarakeep).not.toHaveBeenCalled()
+  })
+
+  it('connects Instapaper with a token of your own', async () => {
+    await applySetup(store, { instapaper: { accessToken: 'token' } })
+    expect(store.connectInstapaper).toHaveBeenCalledWith('token')
   })
 
   it('signs in to the server and takes its AI only when there is none', async () => {

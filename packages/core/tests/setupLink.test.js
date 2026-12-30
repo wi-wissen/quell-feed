@@ -30,8 +30,7 @@ describe('parseSetupLink', () => {
 
   it('accepts the https spellings as a fallback for the app scheme', () => {
     expect(parseSetupLink(link(VALID, 'https://quellfeed.de/setup'))).not.toBeNull()
-    expect(parseSetupLink(link(VALID, 'https://quellfeed.de/setup-ai'))).not.toBeNull()
-    expect(parseSetupLink(link(VALID, 'https://quellfeed.de/setup-ai.html'))).not.toBeNull()
+    expect(parseSetupLink(link(VALID, 'https://quellfeed.de/de/setup'))).not.toBeNull()
   })
 
   it('returns null for URLs that are no setup link at all', () => {
@@ -97,13 +96,17 @@ describe('the sync services in a setup link', () => {
     server: { baseUrl: 'https://quell.example', email: 'me@example.org', password: 'pass word' },
     webdav: { baseUrl: 'https://cloud.example/remote.php/dav/files/me/', username: 'me', password: 'app' },
     karakeep: { baseUrl: 'https://keep.example', apiKey: 'ak1_x' },
+    instapaper: { accessToken: 'token' },
     linkwarden: { baseUrl: 'https://links.example', apiKey: 'token', collectionName: 'Quell' },
   }
 
   it('carries all of them, with or without the AI', () => {
-    const { server, webdav, karakeep, linkwarden, ai } = parseSetupLink(link({ v: 2, ...services }))
+    const { server, webdav, instapaper, karakeep, linkwarden, ai } = parseSetupLink(
+      link({ v: 2, ...services }),
+    )
     expect(server).toEqual(services.server)
     expect(webdav).toEqual({ ...services.webdav, baseUrl: 'https://cloud.example/remote.php/dav/files/me' })
+    expect(instapaper).toEqual(services.instapaper)
     expect(karakeep).toEqual(services.karakeep)
     expect(linkwarden).toEqual(services.linkwarden)
     expect(ai).toBeUndefined()
@@ -112,7 +115,7 @@ describe('the sync services in a setup link', () => {
 
   it('takes nothing but the known sections and fields', () => {
     const karakeep = { ...services.karakeep, enabled: true, favouritesOnly: false }
-    const patch = parseSetupLink(link({ v: 2, karakeep, instapaper: { accessToken: 'x' } }))
+    const patch = parseSetupLink(link({ v: 2, karakeep, mastodon: { accessToken: 'x' } }))
     expect(patch).toEqual({ karakeep: services.karakeep })
   })
 
