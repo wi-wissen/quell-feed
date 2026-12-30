@@ -206,7 +206,8 @@ export default {
     feedCount: '{n} subscribed feeds',
     transfer: {
       title: 'Transfer from your computer',
-      hint: 'Open quellfeed.de/setup on your computer and enter your AI key and the logins of your services there. Then scan the QR code with the camera of your phone. The app asks before it applies anything.',
+      hint: 'Open quellfeed.de/setup on your computer and enter your AI key and the logins of your services there. Then scan the QR code here or with the camera of your phone. The app asks before it applies anything.',
+      scan: 'Scan QR code',
     },
     syncIndex: {
       hint: 'Everything runs straight between your device and your server. We run none of it and see none of it.',
@@ -583,6 +584,13 @@ export default {
     notFound: 'No feed found.',
     alreadyAdded: 'Feed already subscribed.',
     error: 'Error adding feed.',
+  },
+  scanner: {
+    title: 'Scan QR code',
+    hint: 'Point the camera at the QR code of quellfeed.de/setup.',
+    foreign: 'This is not a QR code of quellfeed.de/setup.',
+    denied: 'Quell Feed may not use the camera. You can change that in the settings of your phone.',
+    failed: 'The camera cannot be opened.',
   },
   setupLink: {
     title: 'Apply this setup?',

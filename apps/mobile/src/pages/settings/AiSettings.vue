@@ -60,16 +60,18 @@
     </form>
 
     <SettingsGroup :title="$t('settings.ai.features')" :hint="$t('settings.ai.featuresHint')" />
-    <!-- Not a scanner: the camera of the phone does that. This makes the way known. -->
-    <SettingsGroup :title="$t('settings.transfer.title')" :hint="$t('settings.transfer.hint')" />
+    <SetupTransfer />
   </AppPage>
 </template>
 
 <script>
+import SetupTransfer from '../../components/SetupTransfer.vue'
 import { AI_PRESETS, AI_PROVIDERS, SERVER_AI_SETTINGS, matchPreset } from '@quell-feed/core/ai.js'
 
 export default {
   name: 'AiSettings',
+
+  components: { SetupTransfer },
 
   computed: {
     ai() {

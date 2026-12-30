@@ -1,6 +1,6 @@
 {
   "name": "@quell-feed/mobile",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
     "dev": "vite",
@@ -34,6 +34,7 @@
     "@mozilla/readability": "^0.6.0",
     "@quell-feed/core": "*",
     "@tailwindcss/vite": "^4.3.5",
+    "jsqr": "^1.4.0",
     "pinia": "^3.0.4",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.5",

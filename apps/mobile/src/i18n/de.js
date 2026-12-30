@@ -210,7 +210,8 @@ export default {
     feedCount: '{n} abonnierte Feeds',
     transfer: {
       title: 'Vom Rechner übertragen',
-      hint: 'Öffne quellfeed.de/setup am Rechner und trag dort deinen KI-Schlüssel und die Zugänge deiner Dienste ein. Dann scannst du den QR-Code mit der Kamera deines Handys. Die App fragt nach, bevor sie etwas übernimmt.',
+      hint: 'Öffne quellfeed.de/setup am Rechner und trag dort deinen KI-Schlüssel und die Zugänge deiner Dienste ein. Dann scannst du den QR-Code hier oder mit der Kamera deines Handys. Die App fragt nach, bevor sie etwas übernimmt.',
+      scan: 'QR-Code scannen',
     },
     syncIndex: {
       hint: 'Alles läuft direkt zwischen deinem Gerät und deinem Server. Wir betreiben nichts davon und sehen nichts davon.',
@@ -587,6 +588,14 @@ export default {
     notFound: 'Kein Feed gefunden.',
     alreadyAdded: 'Feed bereits abonniert.',
     error: 'Fehler beim Hinzufügen.',
+  },
+  scanner: {
+    title: 'QR-Code scannen',
+    hint: 'Halte die Kamera auf den QR-Code von quellfeed.de/setup.',
+    foreign: 'Das ist kein QR-Code von quellfeed.de/setup.',
+    denied:
+      'Quell Feed darf die Kamera nicht benutzen. Du kannst das in den Einstellungen deines Handys ändern.',
+    failed: 'Die Kamera lässt sich nicht öffnen.',
   },
   setupLink: {
     title: 'Einrichtung übernehmen?',
