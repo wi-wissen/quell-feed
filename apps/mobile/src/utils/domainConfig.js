@@ -1,7 +1,7 @@
 import { storageGet, storageSet, storageRemove, storageRemoveByPrefix } from './storage.js'
 import { timeoutSignal } from './http.js'
 
-const CACHE_PREFIX = 'domainConfig:2:'
+const CACHE_PREFIX = 'domainConfig:3:'
 
 // Configs live on a static host so they can be fixed without an app release. That
 // only pays off if clients actually come back for them — hence a TTL. 28 days is

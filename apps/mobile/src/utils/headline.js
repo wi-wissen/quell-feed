@@ -26,6 +26,15 @@ export function liftHeadline(html, titles) {
   return { headline, html: headline ? root.innerHTML.trim() : html || '' }
 }
 
+/** "<span class="kicker">Neujahrskonzert</span><br>Kritik an ..." needs a colon to be one line. */
+export function joinKicker(heading) {
+  const kicker = heading.querySelector('[class*="kicker" i], [class*="overline" i], [class*="topline" i]')
+  const text = kicker && textOf(kicker)
+  if (!text || !textOf(heading).startsWith(text)) return
+  const rest = textOf(heading).slice(text.length).trim()
+  if (rest && !/[:.!?–-]$/.test(text) && !/^[:–-]/.test(rest)) kicker.textContent = `${text}: `
+}
+
 /** Looks no further than the first real paragraph: later on, the same words are just text. */
 function findHeadline(root, titles) {
   for (const el of root.querySelectorAll('h1, h2, h3, p, div, span')) {

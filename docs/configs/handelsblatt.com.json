@@ -1,0 +1,11 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".app-detail-page-footer",
+      ".app-detail-page-content-footer",
+      ".app-breadcrumb"
+    ],
+    "caption": ".app-media-caption"
+  }
+}
