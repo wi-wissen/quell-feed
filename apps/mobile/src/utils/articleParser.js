@@ -6,7 +6,13 @@ import { sanitizeArticleHtml } from '@quell-feed/core/sanitize.js'
 import { rememberDeclaredIcon } from '@quell-feed/core/favicon.js'
 import { normalizeLanguageTag } from '@quell-feed/core/language.js'
 import { readPageMetadata } from '@quell-feed/core/page.js'
-import { markElements, prepareImages, restoreImages } from './articleImages.js'
+import {
+  dropRepeatedImages,
+  markElements,
+  prepareImages,
+  restoreImages,
+  wrapLooseText,
+} from './articleImages.js'
 import { liftHeadline } from './headline.js'
 
 const MIN_EXTRACTED_TEXT_LENGTH = 100
@@ -207,16 +213,11 @@ export function safeImageUrl(value) {
  * what its user saw, which may be more than a fetch without their login would return.
  */
 export async function fetchArticleContent(url, configBaseUrl = '', options = {}) {
-  const doc = new DOMParser().parseFromString(options.page || (await fetchPage(url)), 'text/html')
+  let doc = parsePage(options.page || (await fetchPage(url)), url)
 
   // The page just told us where its icon lives. Taking it now means the feed list never
   // has to fetch anything of its own to find one.
   rememberDeclaredIcon(url, doc)
-
-  // Set base so relative URLs resolve correctly
-  const base = doc.createElement('base')
-  base.href = url
-  doc.head.prepend(base)
 
   const domain = new URL(url).hostname.replace(/^www\./, '')
   const config = await getDomainConfig(domain, configBaseUrl, {
@@ -225,10 +226,14 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
 
   if (isConsentPage(doc)) throw new Error(CONSENT_REQUIRED)
 
+  // A page someone has saved is what they saw; only a page we fetched may lead to more.
+  if (!options.page) doc = (await fetchWholeArticle(doc, config?.selectors?.wholeArticle)) || doc
+
   const { title, description } = readPageMetadata(doc, url)
   const titles = [title, ...Array.from(doc.querySelectorAll('h1'), el => el.textContent)]
-  prepareImages(doc, url)
+  prepareImages(doc, url, config?.selectors)
   removeClutter(doc, config?.selectors?.remove)
+  wrapLooseText(doc)
   markElements(doc)
 
   const extracted =
@@ -281,6 +286,27 @@ function isConsentPage(doc) {
   return plain(body).length < 6000 && ownParagraphs.length < 2
 }
 
+function parsePage(html, url) {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  // Relative addresses are meant relative to the page.
+  const base = doc.createElement('base')
+  base.href = url
+  doc.head.prepend(base)
+  return doc
+}
+
+/** Some articles are spread over several pages, with a link to all of it on one page. */
+async function fetchWholeArticle(doc, selector) {
+  const link = selector && doc.querySelector(selector)
+  if (!link || new URL(link.href).origin !== new URL(doc.baseURI).origin) return null
+  try {
+    const whole = parsePage(await fetchPage(link.href), link.href)
+    return isConsentPage(whole) ? null : whole
+  } catch {
+    return null // The first page is better than nothing.
+  }
+}
+
 async function fetchPage(url) {
   const res = await httpGet(url)
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
@@ -314,6 +340,10 @@ const CLUTTER = [
   '[class*="related" i]',
   '[class*="recommend" i]',
   '[class*="breadcrumb" i]',
+  '[class*="skiplink" i]',
+  '[class*="skip-link" i]',
+  // Only for screen readers: the names of buttons and boxes. In a headline it is punctuation.
+  ':is(.sr-only, .is-sr-only, .visually-hidden, .u-visually-hidden, .screen-reader-text):not(h1 *, h2 *, h3 *)',
 ].join(', ')
 
 const CLUTTER_MAX_SHARE = 0.2
@@ -327,7 +357,8 @@ function removeClutter(doc, configured = []) {
 
   const limit = doc.body.textContent.length * CLUTTER_MAX_SHARE
   doc.body.querySelectorAll(CLUTTER).forEach(el => {
-    if (el.textContent.length < limit && !el.querySelector('h1')) el.remove()
+    const holdsArticle = el.matches('h1') || (el.localName !== 'nav' && el.querySelector('h1'))
+    if (el.textContent.length < limit && !holdsArticle) el.remove()
   })
   // A link around a picture and a text of its own is a card for another article.
   doc.body.querySelectorAll('a').forEach(link => {
@@ -373,7 +404,7 @@ function restoreLead(doc, html, description) {
     return (
       isDescription ||
       (el.closest('article') &&
-        String(el.className)
+        `${el.className} ${el.parentElement.childElementCount === 1 ? el.parentElement.className : ''}`
           .split(/\s+/)
           .some(name => LEAD_CLASS.test(name)))
     )
@@ -428,6 +459,7 @@ function tidy(extracted, titles, url) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   const root = doc.body
 
+  dropRepeatedImages(root)
   root.querySelectorAll('[style]').forEach(sanitizeInlineStyle)
   root.querySelectorAll('p').forEach(joinInitial)
   root.querySelectorAll('a[href]').forEach(link => {
@@ -443,6 +475,9 @@ function tidy(extracted, titles, url) {
     .forEach(el => {
       if (!el.textContent.trim() && !el.querySelector('img, hr, br, table')) el.remove()
     })
+  // A line that divided the text from something that is gone now.
+  while (root.lastElementChild?.matches('hr, br') && !root.lastChild.textContent.trim())
+    root.lastElementChild.remove()
 
   return (headline ? `<h1>${escapeHtml(headline)}</h1>` : '') + root.innerHTML.trim()
 }

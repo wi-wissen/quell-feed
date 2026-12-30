@@ -1,0 +1,9 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      "img[src*='teaserbox']"
+    ],
+    "caption": "header .meta2.self-start"
+  }
+}

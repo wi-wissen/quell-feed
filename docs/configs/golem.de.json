@@ -1,0 +1,12 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".go-article-header__meta",
+      ".go-article-end",
+      ".go-alink-list",
+      ".go-index",
+      ".go-vh"
+    ]
+  }
+}

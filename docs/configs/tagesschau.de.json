@@ -1,0 +1,11 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".article-head__label",
+      ".metatextline",
+      ".authorline",
+      ".teaser-xs"
+    ]
+  }
+}

@@ -15,6 +15,7 @@ vi.mock('../src/utils/domainConfig.js', () => ({
 }))
 
 import { httpGet } from '../src/utils/http.js'
+import { getDomainConfig } from '../src/utils/domainConfig.js'
 
 describe('buildIframeDoc', () => {
   it('does not inject the feed header image when the config disables it', () => {
@@ -177,5 +178,41 @@ describe('fetchArticleContent', () => {
       `<div>Willkommen! Cookies zustimmen oder Pur-Abo</div>${`<p>Hilfe bei Problemen${' '.repeat(200)}finden Sie hier.</p>`.repeat(3)}`,
     )
     await expect(read(consent)).rejects.toThrow(CONSENT_REQUIRED)
+  })
+})
+
+describe('an article on several pages', () => {
+  const body = text => `<article><h1>Titel</h1><p>${text} ${'Wort '.repeat(60)}</p></article>`
+  const first = link =>
+    `<html><body>${body('Seite eins')}<a class="all" href="${link}">Alles</a></body></html>`
+  const respond = pages =>
+    httpGet.mockImplementation(async url =>
+      pages[url] ? { status: 200, data: pages[url] } : { status: 500, data: '' },
+    )
+  const url = 'https://example.com/a'
+  const whole = `${url}/komplett`
+
+  beforeEach(() => getDomainConfig.mockResolvedValue({ selectors: { wholeArticle: 'a.all' } }))
+  afterEach(() => {
+    getDomainConfig.mockResolvedValue(null)
+    httpGet.mockReset()
+  })
+
+  it('is read as a whole', async () => {
+    respond({ [url]: first('/a/komplett'), [whole]: `<html><body>${body('Alle Seiten')}</body></html>` })
+    expect((await fetchArticleContent(url)).html).toContain('Alle Seiten')
+  })
+
+  it('shows the first page if the rest does not come', async () => {
+    respond({ [url]: first('/a/komplett') })
+    expect((await fetchArticleContent(url)).html).toContain('Seite eins')
+  })
+
+  it('never leaves the site, and keeps a saved page as it is', async () => {
+    respond({ [url]: first('https://other.example/a') })
+    expect((await fetchArticleContent(url)).html).toContain('Seite eins')
+    expect(httpGet).toHaveBeenCalledTimes(1)
+    await fetchArticleContent(url, '', { page: first('/a/komplett') })
+    expect(httpGet).toHaveBeenCalledTimes(1)
   })
 })

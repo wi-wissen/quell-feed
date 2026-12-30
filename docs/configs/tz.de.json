@@ -1,0 +1,11 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      "#id-Comments",
+      ".id-InteractionBar",
+      ".id-InteractionBar-googleFollowButton",
+      ".id-StoryElement-timestamp"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".byline",
+      ".metadata",
+      ".article-toc",
+      ".article-pagination",
+      "a[href='#comments']"
+    ],
+    "wholeArticle": "a[href$='/komplettansicht']"
+  }
+}

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { markElements, prepareImages, restoreImages } from '../src/utils/articleImages.js'
+import {
+  dropRepeatedImages,
+  markElements,
+  prepareImages,
+  restoreImages,
+  wrapLooseText,
+} from '../src/utils/articleImages.js'
 
 const PAGE = 'https://example.com/news/post'
 
@@ -98,5 +104,66 @@ describe('restoreImages', () => {
     const body = restore(`<article><p class="text">Eins</p>
       <p class="text">Zwei <img src="/a.jpg"></p><figure><img src="/a.jpg"></figure><p class="text">Drei</p></article>`)
     expect(body.querySelectorAll('img')).toHaveLength(1)
+  })
+})
+
+describe('what a domain config adds', () => {
+  it('builds the address from an attribute and turns a text into a caption', () => {
+    const doc = parse('<div class="pic" data-id="7"><img src="data:x"></div><div class="meta">Ein Berg</div>')
+    prepareImages(doc, PAGE, {
+      images: { '.pic': 'https://img.example.com/{data-id}.webp' },
+      caption: '.meta',
+    })
+    const figure = doc.querySelector('figure')
+    expect(figure.querySelector('img').getAttribute('src')).toBe('https://img.example.com/7.webp')
+    expect(figure.querySelector('figcaption').textContent).toBe('Ein Berg')
+  })
+})
+
+describe('dropRepeatedImages', () => {
+  const left = html => {
+    const doc = parse(html)
+    dropRepeatedImages(doc.body)
+    return Array.from(doc.images, image => image.getAttribute('src'))
+  }
+  const id = '8683ea7f-1f43-4bdf-b0cb-c275cb99f137'
+
+  it('keeps the larger version of the same picture', () => {
+    expect(left(`<img src="/${id}_w488_r1.jpg"><img src="/${id}_w1296_r1.webp">`)).toEqual([
+      `/${id}_w1296_r1.webp`,
+    ])
+    expect(left('<img src="/a-300x200.jpg"><img src="/a-900x600.jpg?width=9">')).toEqual([
+      '/a-900x600.jpg?width=9',
+    ])
+  })
+
+  it('keeps the place that has the caption', () => {
+    const doc = parse('<img src="/a.jpg"><figure><img src="/a.jpg"><figcaption>Text</figcaption></figure>')
+    dropRepeatedImages(doc.body)
+    expect(doc.querySelectorAll('img')).toHaveLength(1)
+    expect(doc.querySelector('figure img')).not.toBeNull()
+  })
+
+  it('leaves different pictures alone, even if a part of the address is the same', () => {
+    const other = id.replace('8683', '1111')
+    const pictures = ['/a.jpg', '/b.jpg', '/get?id=1', '/get?id=2', `/${id}/${other}.png`, `/${id}/${id}.png`]
+    expect(left(pictures.map(src => `<img src="${src}">`).join(''))).toEqual(pictures)
+  })
+})
+
+describe('wrapLooseText', () => {
+  it('makes paragraphs of text with line breaks and leaves the rest', () => {
+    const long =
+      'Ein Satz, der lang genug ist, um wirklich zum Text eines Artikels zu gehören, und nicht nur ein Knopf.'
+    const doc = parse(`<div>${long} <b>Fett</b><br><br>${long}<h2>Titel</h2>${long}</div><div>Kurz</div>`)
+    wrapLooseText(doc)
+    expect(Array.from(doc.querySelectorAll('div:first-child > *'), el => el.localName)).toEqual([
+      'p',
+      'p',
+      'h2',
+      'p',
+    ])
+    expect(doc.querySelector('p').textContent.trim()).toBe(`${long} Fett`)
+    expect(doc.body.lastElementChild.innerHTML).toBe('Kurz')
   })
 })
