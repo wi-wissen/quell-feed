@@ -216,7 +216,7 @@ devices can mark the same article at the same time. They do not go to Instapaper
 Linkwarden.
 
 **Setup by QR code** ([`setupLink.js`](packages/core/src/setupLink.js)): quellfeed.de/setup turns the AI key
-and the logins of the server, WebDAV, KaraKeep and Linkwarden into a QR code, inside the browser. The
+and the logins of the server, WebDAV, Instapaper, KaraKeep and Linkwarden into a QR code, inside the browser. The
 app shows what would change and asks before it applies anything.
 
 **Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
@@ -357,7 +357,8 @@ nor Capacitor. Everything else stays in the app until a second user of it exists
 next to the code they test (`apps/mobile/tests`, `packages/core/tests`).
 
 `docs/` deploys straight from the branch (Settings → Pages → Deploy from a branch →
-`/docs`); there is no build step and no workflow. `docs/CNAME` pins quellfeed.de. The
+`/docs`); there is no build step and no workflow. `docs/CNAME` pins quellfeed.de.
+Links leave out `.html` and `index.html`: GitHub finds `setup.html` under `/setup`. The
 imprint and privacy pages are the author's existing ones and are linked, not duplicated.
 
 `apps/mobile/android/` is **in** the repository. It holds hand-written configuration — the share intent

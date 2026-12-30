@@ -20,6 +20,10 @@ const CONNECT = {
     await store.setWebdavSettings({ enabled: true })
     await store.syncWithWebdav()
   },
+  /** The sync starts with it, and an account that is connected stays if the token is wrong. */
+  async instapaper(store, { accessToken }) {
+    await store.connectInstapaper(accessToken)
+  },
   async karakeep(store, login) {
     await store.setKarakeepSettings({ ...login, enabled: false, lastSync: null })
     await testKarakeepConnection(store.settings.karakeep)

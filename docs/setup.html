@@ -20,7 +20,7 @@
 
 <div class="wrap">
   <header>
-    <a class="brand" href="index.html">
+    <a class="brand" href="/">
       <svg viewBox="214 214 596 596" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M233.6 512C233.6 363.546 353.946 243.2 502.4 243.2C650.854 243.2 771.2 363.546 771.2 512C771.2 545.824 764.954 578.189 753.549 608L596.461 608C621.357 583.603 636.8 549.606 636.8 512C636.8 437.773 576.627 377.6 502.4 377.6C428.173 377.6 368 437.773 368 512C368 586.227 428.173 646.4 502.4 646.4L502.4 780.8C353.946 780.8 233.6 660.454 233.6 512ZM566.4 646.4L784 646.4Q803.2 646.4 803.2 665.6L803.2 761.6Q803.2 780.8 784 780.8L566.4 780.8Q547.2 780.8 547.2 761.6L547.2 665.6Q547.2 646.4 566.4 646.4Z"/></svg>
       Quell Feed
     </a>
@@ -102,6 +102,18 @@
       <label for="webdav-path">File name <small>(optional)</small></label>
       <input id="webdav-path" name="webdav-path" type="text" placeholder="quellfeed-sync.json" autocomplete="off" autocapitalize="off" spellcheck="false">
     </details>
+    <details class="card" data-section="instapaper">
+      <summary><span><b>Instapaper</b><small>Your reading list, archive and favorites</small></span></summary>
+      <label for="instapaper-accessToken">Access token</label>
+      <div class="key-wrap">
+        <input id="instapaper-accessToken" name="instapaper-accessToken" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Show" data-show="Show" data-hide="Hide">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint"><a href="https://www.instapaper.com/developers/applications/create" target="_blank" rel="noreferrer">Create an application of your own at Instapaper</a> and generate an access token on its page. It is shown only once.</p>
+    </details>
     <details class="card" data-section="karakeep">
       <summary><span><b>Karakeep</b><small>Your saved articles in Karakeep</small></span></summary>
       <label for="karakeep-baseUrl">Server address</label>
@@ -132,7 +144,6 @@
       <label for="linkwarden-collectionName">Collection <small>(optional)</small></label>
       <input id="linkwarden-collectionName" name="linkwarden-collectionName" type="text" placeholder="Quell Feed" autocomplete="off" autocapitalize="off" spellcheck="false">
     </details>
-    <p class="field-hint"><strong>Instapaper</strong> is not here because it signs in through its own page. You start that in the app under Settings → Sync.</p>
     </form>
 
     <div class="card qr-card">
@@ -178,7 +189,7 @@
   </div>
 
   <footer>
-    <a href="index.html">Quell Feed</a> ·
+    <a href="/">Quell Feed</a> ·
     <a href="https://wi-wissen.de/impressum.html">Legal notice</a> ·
     <a href="https://wi-wissen.de/datenschutz.html">Privacy</a> ·
     <a href="/de/setup" hreflang="de" lang="de">Deutsch</a>

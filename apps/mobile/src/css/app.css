@@ -109,8 +109,13 @@
     ::before,
     ::after,
     ::backdrop {
-      animation-duration: 1ms !important;
+      animation: none !important;
       transition-duration: 1ms !important;
+    }
+    /* Standing still it would say that the app hangs. */
+    .animate-spin {
+      animation: var(--animate-spin) !important;
+      animation-duration: 2s !important;
     }
   }
 }
