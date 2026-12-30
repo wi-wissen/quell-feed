@@ -3,16 +3,18 @@
   search field takes that line over while it is open.
 -->
 <template>
-  <div class="mx-auto flex h-16 w-full max-w-3xl items-center gap-1 pr-3 pl-5 wide:h-20 wide:gap-2 wide:px-5">
+  <div
+    class="mx-auto flex h-16 w-full max-w-3xl items-center gap-1 pr-3 pl-5 wide:h-20 roomy:gap-2 roomy:px-5"
+  >
     <h1
-      v-if="layout.wide || !isSearching"
-      class="mr-auto truncate text-2xl font-bold tracking-tight wide:text-3xl"
+      v-if="isRoomy || !isSearching"
+      class="mr-auto truncate text-2xl font-bold tracking-tight roomy:text-3xl"
     >
       {{ title }}
     </h1>
     <label
-      v-if="layout.wide || isSearching"
-      class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-4 wide:max-w-64 focus-within:outline-2 focus-within:outline-accent"
+      v-if="isRoomy || isSearching"
+      class="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-4 roomy:max-w-64 focus-within:outline-2 focus-within:outline-accent"
     >
       <AppIcon name="search" class="text-xl text-muted" />
       <input
@@ -30,13 +32,13 @@
       />
     </label>
     <IconButton
-      v-if="!layout.wide && !isSearching"
+      v-if="!isRoomy && !isSearching"
       icon="search"
       :label="$t('list.search')"
       @click="openSearch"
     />
     <IconButton
-      v-if="isSearching && (query || !layout.wide)"
+      v-if="isSearching && (query || !isRoomy)"
       icon="x"
       :label="$t('list.clearSearch')"
       @click="closeSearch"
@@ -44,11 +46,11 @@
     <slot></slot>
     <RouterLink
       :to="addPath"
-      class="ml-1 flex h-10 flex-none items-center gap-1.5 rounded-full bg-fill px-2.5 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 wide:pr-4.5"
+      class="ml-1 flex h-10 flex-none items-center gap-1.5 rounded-full bg-fill px-2.5 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 roomy:pr-4.5"
       :title="$t('add.title')"
     >
       <AppIcon name="plus" class="text-xl" />
-      <span class="sr-only text-[0.9375rem] wide:not-sr-only">{{ $t('add.title') }}</span>
+      <span class="sr-only text-[0.9375rem] roomy:not-sr-only">{{ $t('add.title') }}</span>
     </RouterLink>
   </div>
 </template>
@@ -73,6 +75,9 @@ export default {
   },
 
   computed: {
+    isRoomy() {
+      return this.layout.wide && !this.layout.listBeside
+    },
     isSearching() {
       return this.isOpen || Boolean(this.query)
     },

@@ -30,7 +30,13 @@
             width,
           ]"
         >
-          <IconButton v-if="showsBack" icon="arrow-left" :label="$t('common.back')" @click="back" />
+          <IconButton
+            v-if="showsBack"
+            :icon="layout.listBeside ? 'x' : 'arrow-left'"
+            :label="$t(layout.listBeside ? 'article.close' : 'common.back')"
+            @click="back"
+          />
+          <slot name="start"></slot>
           <h1
             :class="[
               'min-w-0 flex-1 truncate',

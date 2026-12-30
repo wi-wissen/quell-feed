@@ -22,7 +22,7 @@
 
     <div
       v-if="$store.feeds.length > 1"
-      class="mb-1 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] wide:flex-wrap"
+      class="mb-1 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] roomy:flex-wrap"
       role="group"
       :aria-label="$t('nav.feed')"
     >

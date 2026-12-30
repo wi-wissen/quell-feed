@@ -26,7 +26,25 @@
     </nav>
 
     <main class="relative min-w-0 flex-1 overflow-hidden">
-      <PageStack v-if="isReady" :keep="['SavedPage', 'FeedPage']" :key-of="keyOf" />
+      <!-- With enough room the lists have a place of their own: the whole width, or a column
+           beside the open article. -->
+      <div v-if="isReady && layout.split" class="flex h-full">
+        <div
+          v-show="showsList"
+          :class="['relative', isArticle ? 'w-96 flex-none border-r' : 'flex-1']"
+          :data-beside="isArticle ? '' : undefined"
+        >
+          <KeepAlive><component :is="lists[list]" /></KeepAlive>
+        </div>
+        <div
+          v-if="!isList"
+          class="relative min-w-0 flex-1"
+          :style="{ '--page-left': showsList ? '39rem' : '15rem' }"
+        >
+          <PageStack :key-of="keyOf" />
+        </div>
+      </div>
+      <PageStack v-else-if="isReady" :keep="['SavedPage', 'FeedPage']" :key-of="keyOf" />
       <!-- Under the pages that slide in, above the three it belongs to. -->
       <nav
         v-if="!layout.wide"
@@ -57,9 +75,12 @@
 <script>
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { markRaw } from 'vue'
 import AppVersion from './components/AppVersion.vue'
 import AppOverlays from './components/ui/AppOverlays.vue'
 import PageStack from './components/ui/PageStack.vue'
+import FeedPage from './pages/FeedPage.vue'
+import SavedPage from './pages/SavedPage.vue'
 import { cameFromMail, goBack, router } from './router.js'
 import { consumePendingShares, listenForSharedLinks } from './utils/shareTarget.js'
 import { parseSetupLink, describeSetupConfig } from '@quell-feed/core/setupLink.js'
@@ -74,6 +95,8 @@ import { isExtension, isWebApp } from './utils/target.js'
 const LAST_TAB_KEY = 'quell:lastTab'
 // Settings is a tab too, but nobody wants the app to open there.
 const LISTS = ['/saved', '/feed']
+// Also per device: whether articles have the window to themselves.
+const LIST_HIDDEN_KEY = 'quell:listHidden'
 // Coming back to the app asks the server what is new, but not at every glance.
 const CATCH_UP_AFTER_MS = 60 * 1000
 
@@ -88,6 +111,8 @@ export default {
       isNative: Capacitor.isNativePlatform(),
       // No page before the stored articles are there: each one may expect them.
       isReady: false,
+      // The list that was open last. An article stands beside it.
+      list: LISTS[0],
       tabs: [
         { path: '/saved', icon: 'bookmark', activeIcon: 'bookmark-filled', label: 'nav.saved' },
         { path: '/feed', icon: 'rss', activeIcon: 'rss', label: 'nav.feed' },
@@ -101,6 +126,37 @@ export default {
       stopRemembering: null,
       stopExtensionBridge: null,
     }
+  },
+
+  computed: {
+    isList() {
+      return LISTS.includes(this.$route.path)
+    },
+    isArticle() {
+      return Boolean(this.$route.params.articleId)
+    },
+    showsList() {
+      return this.isList || (this.isArticle && !this.layout.listHidden)
+    },
+  },
+
+  watch: {
+    '$route.path'(path) {
+      if (LISTS.includes(path)) this.list = path
+    },
+    'layout.listHidden'(isHidden) {
+      storageSet(LIST_HIDDEN_KEY, isHidden ? '1' : '')
+    },
+  },
+
+  created() {
+    this.lists = { '/saved': markRaw(SavedPage), '/feed': markRaw(FeedPage) }
+    // Before anything is drawn, or the list would first appear in the wrong size.
+    this.$watch(
+      () => this.layout.split && this.isArticle && this.showsList,
+      isBeside => (this.layout.listBeside = isBeside),
+      { immediate: true, flush: 'sync' },
+    )
   },
 
   async mounted() {
@@ -162,6 +218,7 @@ export default {
 
   methods: {
     isActive(tab) {
+      if (this.isArticle && this.layout.wide) return tab.path === this.list
       return this.$route.path.startsWith(tab.path)
     },
     /** One page per article; the settings are one page, which changes its own inside. */
@@ -181,6 +238,8 @@ export default {
      */
     async openLastList() {
       const last = await storageGet(LAST_TAB_KEY)
+      this.layout.listHidden = Boolean(await storageGet(LIST_HIDDEN_KEY))
+      if (LISTS.includes(last)) this.list = last
       await router.isReady()
       if (router.currentRoute.value.path === '/') await router.replace(LISTS.includes(last) ? last : LISTS[0])
       this.stopRemembering = router.afterEach(({ path }) => {

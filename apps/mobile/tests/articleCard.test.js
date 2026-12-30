@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import ArticleCard from '../src/components/ArticleCard.vue'
+import { router } from '../src/router.js'
+import { layout } from '../src/utils/layout.js'
 import { shareArticle } from '../src/utils/share.js'
 import { ui } from '../src/utils/ui.js'
 import { mountInApp } from './setup/mount.js'
@@ -118,5 +120,37 @@ describe('the card itself', () => {
     const isUnread = props => Boolean(mount({ article: article(props) }).querySelector('.is-unread'))
     expect(isUnread({})).toBe(true)
     expect(isUnread({ isRead: true })).toBe(false)
+  })
+})
+
+describe('a card in the list beside an open article', () => {
+  afterEach(async () => {
+    layout.listBeside = false
+    await router.replace('/saved')
+  })
+
+  it('is marked while its article is open, and only then', async () => {
+    layout.listBeside = true
+    const open = mount({ article: article() })
+    const other = mount({ article: article({ id: 'a-2' }) })
+    await router.push('/article/a-1')
+    await nextTick()
+    expect(open.querySelector('h2 a').getAttribute('aria-current')).toBe('page')
+    expect(other.querySelector('h2 a').getAttribute('aria-current')).toBeNull()
+  })
+
+  it('takes the place of the open article, so closing leads back to the list', async () => {
+    const replace = vi.spyOn(router, 'replace')
+    const push = vi.spyOn(router, 'push')
+    const host = mount({ article: article() })
+    host.querySelector('h2 a').click()
+    expect(push).toHaveBeenCalledTimes(1)
+
+    layout.listBeside = true
+    await nextTick()
+    host.querySelector('h2 a').click()
+    expect(replace).toHaveBeenCalledTimes(1)
+    replace.mockRestore()
+    push.mockRestore()
   })
 })
