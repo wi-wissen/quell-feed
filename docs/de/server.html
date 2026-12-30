@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quell Feed auf deinem eigenen Server</title>
-<meta name="description" content="In fünf Schritten zum eigenen Quell Feed Server mit Docker: eine Leseliste auf allen Geräten, bei dir zu Hause.">
+<meta name="description" content="In drei Schritten zum eigenen Quell Feed Server mit Docker: eine Leseliste auf allen Geräten, bei dir zu Hause.">
 <link rel="alternate" hreflang="en" href="https://quellfeed.de/server">
 <link rel="alternate" hreflang="de" href="https://quellfeed.de/de/server">
 <link rel="alternate" hreflang="x-default" href="https://quellfeed.de/server">
@@ -23,46 +23,59 @@
 
 <main class="guide">
   <h1>Dein eigener Server</h1>
-  <p class="lede">Ein Container mit einer Datenbank darin, der etwa 250 MB Arbeitsspeicher braucht. Er läuft auf einem kleinen gemieteten Server, einem NAS oder einem Raspberry Pi (64 Bit). Du brauchst nur <a href="https://docs.docker.com/engine/install/">Docker</a> und eine Adresse.</p>
+  <p class="lede">Eine Leseliste auf allen Geräten, bei dir zu Hause. Du brauchst nur <a href="https://docs.docker.com/engine/install/">Docker</a> und einen Befehl. Es läuft auf einem NAS, einem Raspberry Pi (64 Bit) oder einem gemieteten Server. Dahinter steckt <a href="https://trailbase.io/">TrailBase</a> mit einem Modul von uns.</p>
 
   <ol class="steps">
     <li>
-      <h2>Zwei Dateien holen</h2>
-      <p>Leg einen Ordner an und lade die Beschreibung des Containers und die Einstellungen hinein. Mehr brauchst du nicht, auch nicht den Quelltext.</p>
-      <div class="code"><pre tabindex="0"><code>mkdir quell-feed && cd quell-feed
-curl -fLO https://raw.githubusercontent.com/wi-wissen/quell-feed/main/apps/server/compose.yaml
-curl -fL -o .env https://raw.githubusercontent.com/wi-wissen/quell-feed/main/apps/server/.env.example</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
-    </li>
-    <li>
-      <h2>Adresse eintragen</h2>
-      <p>Öffne <code>.env</code> in einem Texteditor und trag ein, unter welcher Adresse der Server erreichbar sein soll. Die zweite Zeile startet Caddy mit, das sich um das HTTPS-Zertifikat kümmert.</p>
-      <div class="code"><pre tabindex="0"><code>PUBLIC_URL=https://quell.example.com
-COMPOSE_PROFILES=https</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
-      <p class="aside">Die Adresse muss auf deinen Server zeigen, und die Ports 80 und 443 müssen offen sein. Du hast schon einen Reverse-Proxy? Dann lass die zweite Zeile weg und leite ihn auf <code>127.0.0.1:4000</code>.</p>
-    </li>
-    <li>
       <h2>Starten</h2>
-      <div class="code"><pre tabindex="0"><code>docker compose up -d</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
+      <div class="code"><pre tabindex="0"><code>docker run -d --name quell-feed --restart unless-stopped \
+  -p 4000:4000 -v quell:/data \
+  ghcr.io/wi-wissen/quell-feed-server</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
     </li>
     <li>
-      <h2>Konto anlegen</h2>
-      <p>Beim ersten Start entsteht ein Administrator. Sein Passwort steht im Protokoll:</p>
-      <div class="code"><pre tabindex="0"><code>docker compose logs quell | grep -A3 "admin user"</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
-      <p class="aside">Melde dich damit unter <code>https://quell.example.com/_/admin/</code> an, als <code>admin@localhost</code>. Ändere das Passwort und leg unter <em>Users</em> ein Konto für dich an.</p>
+      <h2>Passwort ansehen</h2>
+      <p>Beim ersten Start entsteht dein Konto <code>admin@localhost</code>. Das Passwort steht im Protokoll:</p>
+      <div class="code"><pre tabindex="0"><code>docker logs quell-feed 2>&1 | grep password</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
     </li>
     <li>
-      <h2>Geräte verbinden</h2>
-      <p>In der App: <em>Einstellungen → Synchronisieren → Quell Feed Server</em>, dann Adresse, E-Mail und Passwort. In der Browser-Erweiterung geht es genauso. Am Rechner öffnest du einfach die Adresse deines Servers.</p>
+      <h2>Anmelden</h2>
+      <p>Öffne im Browser <code>http://</code>, die Adresse des Rechners und <code>:4000</code>, zum Beispiel <code>http://192.168.1.20:4000</code>. In der App und in der Erweiterung trägst du dieselbe Adresse unter <em>Einstellungen → Synchronisieren → Quell Feed Server</em> ein. Fertig.</p>
     </li>
   </ol>
 
   <section class="more">
-    <div><h3>Wer darf mitmachen?</h3><p>Am Anfang nur, wem du ein Konto anlegst. Mit <code>SIGNUP=approval</code> kann sich jeder anmelden und du lässt die Leute einzeln zu, mit <code>SIGNUP=open</code> genügt eine bestätigte E-Mail-Adresse. Beides braucht einen Mailserver, die Zeilen <code>SMTP_…</code> stehen in <code>.env</code>.</p></div>
-    <div><h3>KI für alle</h3><p>Trag <code>AI_API_KEY</code> ein, und alle auf deinem Server können zusammenfassen und übersetzen. Der Schlüssel bleibt auf dem Server, <code>AI_DAILY_LIMIT</code> begrenzt die Anfragen pro Person und Tag.</p></div>
-    <div><h3>Aktualisieren</h3><div class="code"><pre tabindex="0"><code>docker compose pull && docker compose up -d</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
-    <div><h3>Sichern</h3><p>Alles liegt im Docker-Volume <code>quell</code>. Halte den Container kurz an, während du es kopierst.</p></div>
+    <div><h3>Ohne Docker</h3><p>Unter Linux und macOS geht es auch direkt. Der erste Befehl lädt TrailBase und unser Modul, der zweite startet den Server und zeigt beim ersten Mal das Passwort:</p><div class="code"><pre tabindex="0"><code>curl -sSL https://quellfeed.de/install.sh | sh
+~/.local/bin/quell-feed-server</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div><p>Er läuft, solange das Fenster offen ist. Als Dienst richtest du ihn mit der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#without-docker">Readme</a> ein. Zum Aktualisieren führst du den ersten Befehl noch einmal aus.</p></div>
+    <div><h3>Was drinsteckt</h3><p><a href="https://trailbase.io/">TrailBase</a> ist ein einzelnes Programm mit einer SQLite-Datenbank. Es bringt Konten, Mailversand, Dateien und die Verwaltung unter <code>/_/admin/</code> mit. Von uns kommt dazu:</p>
+      <ul>
+        <li>der Abgleich deiner Leseliste, Feeds und Lesestände</li>
+        <li>die Freigabe neuer Personen</li>
+        <li>eine KI für alle auf dem Server, ohne dass jemand den Schlüssel sieht</li>
+        <li>das Laden von Artikeln und die Quell Feed App im Browser</li>
+      </ul></div>
+    <div><h3>Auch von unterwegs</h3><p>Dafür brauchst du eine eigene Adresse mit HTTPS. Hast du schon einen Reverse-Proxy, leite ihn auf Port 4000. Sonst erledigt <a href="https://caddyserver.com/docs/install">Caddy</a> das samt Zertifikat:</p><div class="code"><pre tabindex="0"><code>caddy reverse-proxy --from quell.example.com --to :4000</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
+    <div><h3>Freunde einladen</h3><p>Von allein kommt niemand auf deinen Server. Unter <code>/_/admin/accounts</code> legst du mit <em>Add</em> ein Konto an und gibst Adresse und Passwort weiter. Das geht sofort und ohne Mailversand. Ein neues Passwort setzt du an derselben Stelle.</p></div>
+    <div><h3>Registrierung öffnen</h3><p>Sollen sich Leute selbst anmelden, braucht der Server ein Postfach zum Versenden, denn neue Adressen werden per Mail bestätigt. Auch „Passwort vergessen“ läuft darüber. Starte ihn mit diesen Angaben neu, deine Daten bleiben erhalten:</p><div class="code"><pre tabindex="0"><code>docker rm -f quell-feed
+docker run -d --name quell-feed --restart unless-stopped \
+  -p 4000:4000 -v quell:/data \
+  -e PUBLIC_URL=https://quell.example.com \
+  -e SIGNUP=open \
+  -e SMTP_HOST=smtp.example.com \
+  -e SMTP_USER=quell@example.com \
+  -e SMTP_PASSWORD=geheim \
+  -e MAIL_FROM=quell@example.com \
+  ghcr.io/wi-wissen/quell-feed-server</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
+      <ul>
+        <li><code>SIGNUP=open</code>: Wer seine Adresse bestätigt, kann loslegen.</li>
+        <li><code>SIGNUP=approval</code>: Du gibst jede Person frei. Nach ihrer ersten Anmeldung steht sie unter <code>/_/admin/table/access</code>, dort setzt du <code>approved</code> auf 1.</li>
+        <li><code>SIGNUP=closed</code>: Nur du legst Konten an. So ist es ohne Angabe.</li>
+      </ul>
+      <p>Der Versand läuft über Port 587 mit STARTTLS. Verlangt dein Anbieter Port 465, ergänze <code>-e SMTP_PORT=465 -e SMTP_ENCRYPTION=tls</code>.</p></div>
+    <div><h3>Einstellungen</h3><p>Jede ist eine Umgebungsvariable beim Starten. Mit <code>-e AI_API_KEY=…</code>, einem Schlüssel von <a href="https://openrouter.ai/">OpenRouter</a>, können zum Beispiel alle auf deinem Server zusammenfassen und übersetzen. Die ganze Liste steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme</a>.</p></div>
+    <div><h3>Aktualisieren</h3><p>Führe diese beiden Befehle aus und starte danach wieder wie beim letzten Mal. Deine Daten bleiben im Volume <code>quell</code>, das ist auch alles, was du sichern musst.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
+docker rm -f quell-feed</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
   </section>
-  <p class="aside">Alles Weitere, auch S3-Speicher und eigene Änderungen, steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme des Servers</a> (auf Englisch).</p>
+  <p class="aside">Alles Weitere, auch Docker Compose und S3-Speicher, steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme des Servers</a> (auf Englisch).</p>
 </main>
 
 <footer>

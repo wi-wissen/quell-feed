@@ -22,6 +22,7 @@
         <AppIcon :name="isActive(tab) ? tab.activeIcon : tab.icon" />
         {{ $t(tab.label) }}
       </RouterLink>
+      <AppVersion class="mt-auto px-3" />
     </nav>
 
     <main class="relative min-w-0 flex-1 overflow-hidden">
@@ -56,6 +57,7 @@
 <script>
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import AppVersion from './components/AppVersion.vue'
 import AppOverlays from './components/ui/AppOverlays.vue'
 import PageStack from './components/ui/PageStack.vue'
 import { cameFromMail, goBack, router } from './router.js'
@@ -78,7 +80,7 @@ const CATCH_UP_AFTER_MS = 60 * 1000
 export default {
   name: 'App',
 
-  components: { AppOverlays, PageStack },
+  components: { AppOverlays, AppVersion, PageStack },
 
   data() {
     return {

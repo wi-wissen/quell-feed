@@ -21,12 +21,15 @@ export const DEFAULT_SERVER_SETTINGS = {
 }
 
 /** The address as people type it, as an origin plus path. '' when it cannot be one. */
+/** Computers at home rarely have a certificate, so an address without a scheme means http there. */
+const AT_HOME =
+  /^(localhost|\[::1\]|[\w-]+(?=:)|127(\.\d+){3}|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|[\w.-]+\.(local|lan|home\.arpa|fritz\.box))(:|\/|$)/i
+
 export function normalizeServerUrl(input) {
   const raw = String(input || '').trim()
   if (!raw) return ''
-  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(raw)
   try {
-    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `${isLocal ? 'http' : 'https'}://${raw}`)
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `${AT_HOME.test(raw) ? 'http' : 'https'}://${raw}`)
     if (url.username || url.password) return ''
     return (url.origin + url.pathname).replace(/\/+$/, '')
   } catch {

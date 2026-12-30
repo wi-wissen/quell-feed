@@ -1,3 +1,5 @@
+import { newId as randomId } from './id.js'
+
 // The sync state: its format and the merge. Two ways of moving it use this module, a file on
 // a WebDAV server (apps/mobile/src/utils/sync.js) and Quell Feed's own server (serverSync.js).
 //
@@ -576,7 +578,7 @@ function mergeArticle(local, remote, feedId, newId) {
  */
 export function mergeSyncState(local, remote, options = {}) {
   const now = options.now ? new Date(toMs(options.now)) : new Date()
-  const newId = options.newId || (() => crypto.randomUUID())
+  const newId = options.newId || randomId
 
   const remotePayload = remote == null ? emptyPayload() : parseSyncPayload(remote)
 

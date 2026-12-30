@@ -51,14 +51,26 @@ const manifests = {
 }
 
 /**
- * Tabler icons in the grey Firefox gives its own, light or dark with its theme. For Chrome
- * the same drawings are PNGs, see drawIcons.mjs.
+ * Tabler icons that look like Firefox's own next to them. Those have lines of 1.5 px at 16 px,
+ * Tabler's would be 1.33 px. The bookmark gets there by filling the square, which also makes it
+ * as tall as the star; the book is large enough already and gets a thicker line. The address bar
+ * is darker than the toolbar. For Chrome the same drawings are PNGs, see drawIcons.mjs.
  */
-const FIREFOX_ICONS = { 'unsaved': 'outline/bookmark', 'saved': 'filled/bookmark', 'open': 'outline/book' }
-function firefoxIcon(name) {
-  const file = fileURLToPath(import.meta.resolve(`@tabler/icons/${name}.svg`))
-  const style = '<style>svg{color:#5b5b66}@media(prefers-color-scheme:dark){svg{color:#fbfbfe}}</style>'
-  return fs.readFileSync(file, 'utf8').replace(/(<svg[^>]*>)/, `$1${style}`)
+const IN_ADDRESS_BAR = { color: '#2a292e', viewBox: '1.5 1.5 21 21' }
+const IN_TOOLBAR = { color: '#5b5b66', strokeWidth: 2.25 }
+const FIREFOX_ICONS = {
+  unsaved: { drawing: 'outline/bookmark', ...IN_ADDRESS_BAR },
+  saved: { drawing: 'filled/bookmark', ...IN_ADDRESS_BAR },
+  open: { drawing: 'outline/book', ...IN_TOOLBAR },
+}
+function firefoxIcon({ drawing, color, viewBox = '0 0 24 24', strokeWidth = 2 }) {
+  const file = fileURLToPath(import.meta.resolve(`@tabler/icons/${drawing}.svg`))
+  const style = `<style>svg{color:${color}}@media(prefers-color-scheme:dark){svg{color:#fbfbfe}}</style>`
+  return fs
+    .readFileSync(file, 'utf8')
+    .replace('viewBox="0 0 24 24"', `viewBox="${viewBox}"`)
+    .replace('stroke-width="2"', `stroke-width="${strokeWidth}"`)
+    .replace(/(<svg[^>]*>)/, `$1${style}`)
 }
 
 async function bundle(name) {

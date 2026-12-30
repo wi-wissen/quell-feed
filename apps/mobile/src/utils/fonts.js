@@ -219,30 +219,22 @@ const LEGACY_PX_BASE = 17
 const LEGACY_PX_THRESHOLD = 3
 
 /**
- * Reading width in `ch`, not px: typographically what matters is line length in
- * *characters*, and `ch` automatically scales with the chosen font and font size
- * — a fixed px width would simply be wrong for a font that runs very narrow.
+ * Reading width in `ch`, not px: what matters is the length of a line in *characters*, and `ch`
+ * grows with the chosen font and size.
  *
- * The established rule of thumb for body text is 45–75 characters per line, with
- * ~66 as the ideal (Bringhurst). All three steps sit inside this band, evenly
- * spaced 10 ch apart:
- *
- * - `narrow` 55ch — lower half of the band: a calm, narrow column, good on small
- *   displays and with large fonts; below ~45 ch line breaks would get choppy.
- * - `normal` 65ch — the rule's ideal value (and exactly what Tailwind's
- *   `max-w-prose` uses). Default.
- * - `wide`  75ch — the upper bound of the rule: more text per line for large
- *   displays; beyond that the eye loses the line on the return sweep.
- *
- * (`ch` is the width of "0" and thus usually somewhat narrower than the average
- * character in body text — so 65ch lands close to the ~66-character ideal in
- * practice.)
+ * - `narrow` and `normal` follow the rule for body text, 45 to 75 characters a line.
+ * - `wide` leaves it on purpose. Whoever picks it wants to use the window, so the text becomes as
+ *   wide as the pictures are (IMAGE_RATIO × normal).
  */
 export const READING_WIDTHS = [
-  { id: 'narrow', ch: 55, value: '55ch' },
-  { id: 'normal', ch: 65, value: '65ch' },
-  { id: 'wide', ch: 75, value: '75ch' },
+  { id: 'narrow', ch: 55 },
+  { id: 'normal', ch: 65 },
+  { id: 'wide', ch: 95 },
 ]
+
+/** The opening picture is wider than the text, as in a newspaper, but never wider than this. */
+const IMAGE_RATIO = 1.45
+const MAX_WIDTH = '70rem'
 
 const WIDE_COLUMN = 1.1
 const WIDE_LETTERS = 1.2
@@ -366,11 +358,6 @@ export function resolveReadingWidth(widthId) {
   return getReadingWidth(widthId).id
 }
 
-/** CSS value of the width, e.g. `'65ch'` — for direct use in `--q-reading-width`. */
-export function resolveReadingWidthValue(widthId) {
-  return getReadingWidth(widthId).value
-}
-
 /**
  * Normalizes the stored reading prefs into safe values.
  *
@@ -380,7 +367,8 @@ export function resolveReadingWidthValue(widthId) {
  * `sizeFactor`.
  *
  * `prefs.width` is the width id; the result carries `width` (the normalized id,
- * for the UI picker) and `widthValue` (the CSS value for `--q-reading-width`).
+ * for the UI picker), `widthValue` (the CSS value for `--q-reading-width`) and
+ * `imageWidthValue` (the same for the opening picture).
  */
 export function resolveReadingPrefs(prefs = {}) {
   const font = getReadingFont(prefs?.font).id
@@ -398,7 +386,8 @@ export function resolveReadingPrefs(prefs = {}) {
     stack: resolveFontStack(font),
     faces: buildFontFaceCss(font),
     width: width.id,
-    widthValue: `${widthCh}ch`,
+    widthValue: `min(${widthCh}ch, ${MAX_WIDTH})`,
+    imageWidthValue: `min(${width.id === 'wide' ? widthCh : Math.round(widthCh * IMAGE_RATIO)}ch, ${MAX_WIDTH})`,
     widthCh,
   }
 }

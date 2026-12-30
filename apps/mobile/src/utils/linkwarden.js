@@ -1,3 +1,4 @@
+import { newId as randomId } from '@quell-feed/core/id.js'
 import { debug } from '@quell-feed/core/log.js'
 // Linkwarden sync for the saved articles.
 //
@@ -760,7 +761,7 @@ export async function pullFromLinkwarden(settings, options = {}) {
   const config = resolveLinkwardenConfig(settings)
   if (!isLinkwardenConfigured(config)) throw new Error('not_configured')
 
-  const newId = options.newId || (() => crypto.randomUUID())
+  const newId = options.newId || randomId
   const scope = options.scope || (await resolveScope(config, { create: true }))
 
   // Deduped by URL, not by id: a library can hold the same link twice (and a broken
@@ -874,7 +875,7 @@ export async function syncWithLinkwarden(localArticles, settings, options = {}) 
   const config = resolveLinkwardenConfig(settings)
   if (!isLinkwardenConfigured(config)) throw new Error('not_configured')
 
-  const newId = options.newId || (() => crypto.randomUUID())
+  const newId = options.newId || randomId
   const locals = Array.isArray(localArticles) ? localArticles : []
 
   // Once per run — never per link, or every push would create a new collection.

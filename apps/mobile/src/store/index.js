@@ -1,3 +1,4 @@
+import { newId } from '@quell-feed/core/id.js'
 import { debug } from '@quell-feed/core/log.js'
 import { defineStore, createPinia } from 'pinia'
 import { storageGet, storageSet, storageRemove } from '../utils/storage.js'
@@ -503,7 +504,7 @@ export const useQuellStore = defineStore('quell', {
       debug('[store] fetching feed:', feedUrl)
       const parsed = await fetchAndParseFeed(feedUrl)
       const feed = {
-        id: crypto.randomUUID(),
+        id: newId(),
         url: feedUrl,
         title: parsed.title || new URL(feedUrl).hostname,
         // The channel's declared language — decides whether the reading view offers
@@ -629,7 +630,7 @@ export const useQuellStore = defineStore('quell', {
       if (this.articles.some(a => a.url === metadata.url)) throw new Error('already_added')
 
       const article = {
-        id: crypto.randomUUID(),
+        id: newId(),
         feedId: null,
         source: metadata.source,
         url: metadata.url,
@@ -673,7 +674,7 @@ export const useQuellStore = defineStore('quell', {
         if (known.has(entry.url)) continue
 
         this.articles.push({
-          id: crypto.randomUUID(),
+          id: newId(),
           feedId: null,
           source: hostnameOf(entry.url),
           url: entry.url,
