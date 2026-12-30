@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { layout } from './utils/layout.js'
+import { SHELVES } from './utils/shelves.js'
 import { isWebApp } from './utils/target.js'
 import FeedPage from './pages/FeedPage.vue'
 import SavedPage from './pages/SavedPage.vue'
@@ -32,9 +33,14 @@ if (cameFromMail) window.history.replaceState(null, '', '/')
  * there is nothing to go back to, because the page was opened by its address.
  */
 export const routes = [
-  // App.vue decides which of the two lists the app opens on.
+  // App.vue decides which list the app opens on.
   { path: '/', component: { render: () => null } },
-  { path: '/saved', component: SavedPage, meta: { depth: 0 } },
+  ...SHELVES.map(({ id, path }) => ({
+    path,
+    component: SavedPage,
+    props: { shelf: id },
+    meta: { depth: 0 },
+  })),
   { path: '/feed', component: FeedPage, meta: { depth: 0 } },
   { path: '/article/:articleId', component: ReadingView, props: true, meta: { depth: 2, parent: '/saved' } },
   {

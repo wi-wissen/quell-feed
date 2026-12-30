@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AI_PRESETS, summarizeArticle, withCurrentModel } from '../src/ai.js'
+import { AI_PROVIDERS, summarizeArticle, withCurrentModel } from '../src/ai.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('models', () => {
   it('moves a former preset on, but leaves a model somebody typed in', () => {
-    const current = provider => AI_PRESETS.find(preset => preset.provider === provider).model
+    const current = provider => AI_PROVIDERS.find(({ id }) => id === provider).model
     expect(withCurrentModel({ provider: 'openrouter', model: 'deepseek/deepseek-v4-flash' }).model).toBe(
       current('openrouter'),
     )

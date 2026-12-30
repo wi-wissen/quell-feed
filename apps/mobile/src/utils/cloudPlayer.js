@@ -1,25 +1,53 @@
 // Reads an article aloud with a voice from the cloud. From the outside it is the same player as
 // speech.js, which uses the voice of the device: a queue of paragraphs to play, pause and seek.
 //
-// One paragraph is one recording. The first is played as soon as it is there, the next ones are
+// One paragraph is one recording, or several short ones together if the voice is free: there the
+// number of requests is what runs out. The first is played as soon as it is there, the next ones are
 // fetched meanwhile. If one is late, the player waits for it and asks again; it does not give
 // up, and it does not fall silent either: between recordings the same <audio> plays silence.
 // Without that, a phone takes the app for finished and stops it as soon as it is out of sight.
 
-import { detectArticleLanguage } from '@quell-feed/core/ai.js'
 import { splitIntoUtterances } from '@quell-feed/core/articleText.js'
 import { createSilence } from './silence.js'
+import { detectArticleLanguage } from '@quell-feed/core/ai.js'
 import { fetchSpeech, isTemporary } from './voices.js'
 
 /** Fetched while one is playing. More would be paid for and perhaps never heard. */
 const AHEAD = 2
 /** A longer paragraph is cut between sentences, or its start would take too long. */
 const MAX_CHARS = 700
+/**
+ * What a free voice is asked for at once, because it allows few requests a day. The beginning
+ * is short: a minute of speech takes it up to 15 seconds.
+ */
+const MAX_CHARS_FREE = 1000
+const MAX_CHARS_FREE_START = 300
 /** How long to wait before asking again. After the last one it is a real error. */
 const PAUSES = [1000, 2000, 4000, 8000, 15000, 15000, 30000, 30000]
 
+/** Cuts the paragraphs from `first` on into what is asked for at once, with the place of each. */
+function toChunks(units, first, isFree) {
+  const chunks = []
+  units.slice(first).forEach((text, offset) => {
+    const unit = first + offset
+    for (const part of text.length > MAX_CHARS ? splitIntoUtterances(text, MAX_CHARS) : [text]) {
+      const last = chunks.at(-1)
+      if (
+        isFree &&
+        last &&
+        last.text.length + part.length < (chunks.length > 1 ? MAX_CHARS_FREE : MAX_CHARS_FREE_START)
+      ) {
+        last.starts.push({ unit, at: last.text.length })
+        last.text += `\n\n${part}`
+      } else chunks.push({ text: part, starts: [{ unit, at: 0 }] })
+    }
+  })
+  return chunks
+}
+
 /** Takes the same `handlers` as createSpeechController; onStateChange also says `waiting`. */
 export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
+  const ahead = voice.isFree ? 1 : AHEAD
   const audio = new Audio()
   audio.preload = 'auto'
 
@@ -29,9 +57,11 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
   let paused = false
   let waiting = false
   let units = []
+  let language = 'en'
   let chunks = []
   let current = 0
-  let language = 'en'
+  let unitNow = 0
+  // By text, so that a jump, which cuts anew, does not pay twice.
   let clips = new Map()
   let silence = null
   // Called when the recording is over, or cannot be played.
@@ -53,21 +83,37 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
     if (speaking && !audio.ended && settle) set({ speaking: false, paused: true })
   })
 
+  function showUnit(unit) {
+    if (unit === unitNow) return
+    unitNow = unit
+    handlers.onProgress?.(unit, units.length)
+  }
+
+  // Which paragraph of several is being read. Nobody says, but the length of the text tells
+  // well enough.
+  audio.addEventListener('timeupdate', () => {
+    if (!settle || !(audio.duration > 0) || !chunks[current]) return
+    const { text, starts } = chunks[current]
+    const at = (audio.currentTime / audio.duration) * text.length
+    showUnit(starts.findLast(start => start.at <= at).unit)
+  })
+
   // ── The recordings ────────────────────────────────────────────────────────
 
   function getClip(index) {
-    if (!clips.has(index)) {
+    const { text } = chunks[index]
+    if (!clips.has(text)) {
       const mine = clips
       const clip = { isReady: false }
-      clip.url = fetchSpeech(chunks[index].text, voice, language).then(blob => {
+      clip.url = fetchSpeech(text, voice, language).then(blob => {
         clip.isReady = true
         return URL.createObjectURL(blob)
       })
-      mine.set(index, clip)
+      mine.set(text, clip)
       // The next one who needs it asks again.
-      clip.url.catch(() => mine.get(index) === clip && mine.delete(index))
+      clip.url.catch(() => mine.get(text) === clip && mine.delete(text))
     }
-    return clips.get(index).url
+    return clips.get(text).url
   }
 
   function sleep(ms) {
@@ -127,22 +173,19 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
     playSilence()
     set({ speaking: true, paused: false, waiting: true })
 
-    let lastUnit = -1
     let failures = 0
     try {
       for (let index = from; index < chunks.length; index++) {
         current = index
-        const { unit } = chunks[index]
-        if (unit !== lastUnit) handlers.onProgress?.(unit, units.length)
-        lastUnit = unit
+        showUnit(chunks[index].starts[0].unit)
 
-        if (!waiting && !clips.get(index)?.isReady) {
+        if (!waiting && !clips.get(chunks[index].text)?.isReady) {
           playSilence()
           set({ waiting: true })
         }
         const url = await waitForClip(index, mine)
         if (mine !== run) return
-        for (let next = index + 1; next <= index + AHEAD && next < chunks.length; next++) {
+        for (let next = index + 1; next <= index + ahead && next < chunks.length; next++) {
           getClip(next).catch(() => {})
         }
 
@@ -158,7 +201,7 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
         if (!isFine) {
           // Damaged on the way. Once more, then it is an error.
           if (++failures > 1) throw new Error('speech_failed')
-          clips.delete(index)
+          clips.delete(chunks[index].text)
           index--
         } else failures = 0
       }
@@ -181,23 +224,18 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
   async function speak(input, options = {}) {
     await stop()
     units = input.units
-    chunks = units.flatMap((text, unit) =>
-      (text.length > MAX_CHARS ? splitIntoUtterances(text, MAX_CHARS) : [text]).map(part => ({
-        unit,
-        text: part,
-      })),
-    )
-    if (chunks.length === 0) throw new Error('no_content')
     language = detectArticleLanguage(units.join('\n\n'), options.language)
+    if (units.length === 0) throw new Error('no_content')
     handlers.onStart?.(units.length)
-    await play(firstChunkOf(options.startAt || 0))
+    await playFrom(options.startAt || 0)
   }
 
-  const firstChunkOf = unit =>
-    Math.max(
-      0,
-      chunks.findIndex(chunk => chunk.unit === unit),
-    )
+  /** Starts exactly there, even if it was in the middle of a recording before. */
+  function playFrom(unit) {
+    chunks = toChunks(units, Math.min(Math.max(0, unit), units.length - 1), voice.isFree)
+    unitNow = -1
+    return play(0)
+  }
 
   async function stop() {
     const wasActive = speaking || paused
@@ -243,10 +281,8 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
       return
     }
     // Lasts until the end of the article; whoever seeks does not wait for that.
-    play(firstChunkOf(Math.max(0, unit)))
+    playFrom(unit)
   }
-
-  const unitNow = () => chunks[current]?.unit ?? 0
 
   return {
     speak,
@@ -254,7 +290,7 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
     pause,
     resume,
     seekTo,
-    next: () => seekTo(unitNow() + 1),
-    previous: () => seekTo(unitNow() - 1),
+    next: () => seekTo(unitNow + 1),
+    previous: () => seekTo(unitNow - 1),
   }
 }

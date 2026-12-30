@@ -10,7 +10,11 @@
       v-if="isRoomy || !isSearching"
       class="mr-auto truncate text-xl font-bold tracking-tight roomy:text-3xl"
     >
-      {{ title }}
+      <button v-if="menu" type="button" class="flex h-11 items-center gap-1" @click="menu">
+        {{ title }}
+        <AppIcon name="chevron-down" class="mt-0.5 text-xl text-muted" />
+      </button>
+      <template v-else>{{ title }}</template>
     </h1>
     <label
       v-if="isRoomy || isSearching"
@@ -45,6 +49,7 @@
     />
     <slot></slot>
     <RouterLink
+      v-if="addPath"
       :to="addPath"
       class="ml-1 flex h-9 flex-none items-center gap-1.5 rounded-full bg-fill px-2 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 roomy:h-10 roomy:pr-4.5 roomy:pl-3"
       :title="$t('add.title')"
@@ -65,7 +70,9 @@ export default {
     title: { type: String, required: true },
     query: { type: String, default: '' },
     placeholder: { type: String, required: true },
-    addPath: { type: String, required: true },
+    addPath: { type: String, default: '' },
+    // Opens the other lists; then the title is a button.
+    menu: { type: Function, default: null },
   },
 
   emits: ['update:query'],

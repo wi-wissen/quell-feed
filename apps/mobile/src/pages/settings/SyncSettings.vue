@@ -18,6 +18,11 @@
         <p>{{ $t('settings.syncIndex.hint') }}</p>
       </template>
     </SettingsGroup>
+    <SettingsGroup
+      v-if="!isWebApp"
+      :title="$t('settings.transfer.title')"
+      :hint="$t('settings.transfer.hint')"
+    />
   </AppPage>
 </template>
 

@@ -3,6 +3,7 @@ const KEYS = {
   no_content: 'speakNoContent',
   unauthorized: 'speakUnauthorized',
   no_credit: 'speakNoCredit',
+  daily_limit: 'speakDailyLimit',
   rate_limited: 'speakOffline',
   network_error: 'speakOffline',
   server_error: 'speakOffline',

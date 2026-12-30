@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quell Feed: Einrichten</title>
+<meta name="description" content="Trag KI-Schlüssel und Zugänge deiner Dienste am großen Bildschirm ein und gib sie per QR-Code ans Handy weiter. Alles bleibt in deinem Browser.">
+<meta name="robots" content="noindex">
+<link rel="alternate" hreflang="en" href="https://quellfeed.de/setup">
+<link rel="alternate" hreflang="de" href="https://quellfeed.de/de/setup">
+<link rel="alternate" hreflang="x-default" href="https://quellfeed.de/setup">
+<script src="../assets/language.js"></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../assets/site.css">
+
+<link rel="stylesheet" href="../assets/setup.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <a class="brand" href="index.html">
+      <svg viewBox="214 214 596 596" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M233.6 512C233.6 363.546 353.946 243.2 502.4 243.2C650.854 243.2 771.2 363.546 771.2 512C771.2 545.824 764.954 578.189 753.549 608L596.461 608C621.357 583.603 636.8 549.606 636.8 512C636.8 437.773 576.627 377.6 502.4 377.6C428.173 377.6 368 437.773 368 512C368 586.227 428.173 646.4 502.4 646.4L502.4 780.8C353.946 780.8 233.6 660.454 233.6 512ZM566.4 646.4L784 646.4Q803.2 646.4 803.2 665.6L803.2 761.6Q803.2 780.8 784 780.8L566.4 780.8Q547.2 780.8 547.2 761.6L547.2 665.6Q547.2 646.4 566.4 646.4Z"/></svg>
+      Quell Feed
+    </a>
+  </header>
+
+  <h1>Handy einrichten</h1>
+  <p class="sub">
+    Lange Schlüssel tippt niemand gern am Handy. Trag hier ein, was du nutzt, und scanne den QR-Code mit der Kamera deines Handys. Quell Feed fragt nach, bevor es etwas speichert. Alles ist freiwillig. <strong>Nichts, was du hier eingibst, verlässt diesen Browser-Tab.</strong>
+  </p>
+
+  <div class="grid">
+    <form class="sections" autocomplete="off">
+    <details class="card" data-section="ai" open>
+      <summary><span><b>KI</b><small>Zusammenfassen, Übersetzen, Filter und HD-Stimmen</small></span></summary>
+      <label for="preset">Anbieter</label>
+      <select id="preset">
+        <optgroup label="OpenRouter">
+          <option value="openrouter-free">Automatisch (kostenlos)</option>
+          <option value="openrouter-glm-free">GLM (kostenlos)</option>
+          <option value="openrouter-gemma-free">Gemma 4 (kostenlos)</option>
+          <option value="openrouter-deepseek" selected>DeepSeek V4.1 Flash (günstig, empfohlen)</option>
+        </optgroup>
+        <optgroup label="OpenAI">
+          <option value="openai-luna">GPT-6 Luna</option>
+        </optgroup>
+        <option value="custom">Eigener (jeder OpenAI-kompatible Dienst)</option>
+      </select>
+
+      <div id="custom-fields" hidden>
+        <label for="baseUrl">Basis-URL</label>
+        <input id="baseUrl" type="url" placeholder="https://my-server.example/v1" spellcheck="false">
+
+        <label for="model">Modell</label>
+        <input id="model" type="text" placeholder="z. B. llama-3.3-70b" spellcheck="false">
+        <p class="field-hint">Was dein Dienst im Feld <code>model</code> erwartet.</p>
+      </div>
+
+      <label for="apiKey">API-Schlüssel</label>
+      <div class="key-wrap">
+        <input id="apiKey" name="apiKey" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Anzeigen" data-show="Anzeigen" data-hide="Verbergen">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint">Den legst du beim Anbieter an: bei OpenRouter unter <em>Keys</em>, bei OpenAI unter <em>API keys</em>. <a href="#get-key">So bekommst du einen</a></p>
+    </details>
+    <details class="card" data-section="server">
+      <summary><span><b>Quell Feed Server</b><small>Alles auf allen Geräten gleich</small></span></summary>
+      <label for="server-baseUrl">Adresse des Servers</label>
+      <input id="server-baseUrl" name="server-baseUrl" type="url" placeholder="https://quell.example" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="server-email">E-Mail</label>
+      <input id="server-email" name="server-email" type="email" placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="server-password">Passwort</label>
+      <div class="key-wrap">
+        <input id="server-password" name="server-password" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Anzeigen" data-show="Anzeigen" data-hide="Verbergen">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint">Das Konto muss es schon geben.</p>
+    </details>
+    <details class="card" data-section="webdav">
+      <summary><span><b>WebDAV</b><small>Nextcloud, ownCloud, Synology und andere</small></span></summary>
+      <label for="webdav-baseUrl">Adresse des Servers</label>
+      <input id="webdav-baseUrl" name="webdav-baseUrl" type="url" placeholder="https://cloud.example/remote.php/dav/files/NAME/" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="webdav-username">Benutzername</label>
+      <input id="webdav-username" name="webdav-username" type="text" placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="webdav-password">Passwort</label>
+      <div class="key-wrap">
+        <input id="webdav-password" name="webdav-password" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Anzeigen" data-show="Anzeigen" data-hide="Verbergen">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint">Leg dafür am besten ein App-Passwort an. Mit Zwei-Faktor-Anmeldung geht es nur so.</p>
+      <label for="webdav-path">Dateiname <small>(freiwillig)</small></label>
+      <input id="webdav-path" name="webdav-path" type="text" placeholder="quellfeed-sync.json" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </details>
+    <details class="card" data-section="karakeep">
+      <summary><span><b>Karakeep</b><small>Deine gespeicherten Artikel in Karakeep</small></span></summary>
+      <label for="karakeep-baseUrl">Adresse des Servers</label>
+      <input id="karakeep-baseUrl" name="karakeep-baseUrl" type="url" placeholder="https://karakeep.example" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="karakeep-apiKey">API-Schlüssel</label>
+      <div class="key-wrap">
+        <input id="karakeep-apiKey" name="karakeep-apiKey" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Anzeigen" data-show="Anzeigen" data-hide="Verbergen">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint">Den legst du in Karakeep unter Einstellungen → API Keys an.</p>
+    </details>
+    <details class="card" data-section="linkwarden">
+      <summary><span><b>Linkwarden</b><small>Deine gespeicherten Artikel in Linkwarden</small></span></summary>
+      <label for="linkwarden-baseUrl">Adresse des Servers</label>
+      <input id="linkwarden-baseUrl" name="linkwarden-baseUrl" type="url" placeholder="https://linkwarden.example" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="linkwarden-apiKey">Access Token</label>
+      <div class="key-wrap">
+        <input id="linkwarden-apiKey" name="linkwarden-apiKey" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="key-toggle" aria-pressed="false" aria-label="Anzeigen" data-show="Anzeigen" data-hide="Verbergen">
+          <svg class="eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <p class="field-hint">Den legst du in Linkwarden unter Settings → Access Tokens an.</p>
+      <label for="linkwarden-collectionName">Collection <small>(freiwillig)</small></label>
+      <input id="linkwarden-collectionName" name="linkwarden-collectionName" type="text" placeholder="Quell Feed" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </details>
+    <p class="field-hint"><strong>Instapaper</strong> fehlt hier, weil die Anmeldung dort über die eigene Webseite läuft. Du startest sie in der App unter Einstellungen → Synchronisieren.</p>
+    </form>
+
+    <div class="card qr-card">
+      <div class="qr-empty" id="qr-empty">Der QR-Code erscheint, sobald ein Abschnitt vollständig ist.</div>
+      <canvas id="qr" hidden></canvas>
+      <p class="qr-hint" id="qr-included" role="status" data-included="Enthalten:" hidden></p>
+      <p class="qr-hint" id="qr-hint" hidden>Mit der Kamera des Handys scannen und „Mit Quell Feed öffnen“ antippen.</p>
+      <p class="qr-hint" id="qr-partial" data-partial="Noch unvollständig:" hidden></p>
+      <div class="warn">Dieser QR-Code enthält deine echten Schlüssel und Passwörter. Behandle ihn wie ein Passwort: Teile keine Screenshots davon und schließe den Tab, wenn du fertig bist.</div>
+    </div>
+  </div>
+
+  <h2 id="get-key" style="margin:8px 0 10px">Woher bekomme ich einen Schlüssel?</h2>
+  <p class="sub" style="margin-bottom:20px">
+    Den brauchst du nur für die KI.
+    Ein Schlüssel ist wie eine Prepaidkarte für KI: Du legst ihn einmal beim Anbieter an, lädst
+    ein paar Euro auf, und die App nutzt ihn nur, wenn du auf Zusammenfassen oder Übersetzen
+    tippst oder ein Feed-Filter läuft.
+  </p>
+
+  <div class="card" style="margin-bottom:16px">
+    <details open>
+      <summary style="font-weight:600;cursor:pointer">OpenRouter (empfohlen: ein Schlüssel, viele Modelle)</summary>
+      <ol style="margin:12px 0 4px;padding-left:20px;color:var(--muted)">
+        <li>Öffne <strong>openrouter.ai</strong> und melde dich an (geht auch mit Google oder GitHub).</li>
+        <li>Menü oben rechts → <strong>Credits</strong> → einen kleinen Betrag aufladen (5&nbsp;€ reichen lange, eine Zusammenfassung kostet Bruchteile eines Cents).</li>
+        <li>Menü oben rechts → <strong>Keys</strong> → <strong>Create key</strong>, als Name zum Beispiel „Quell Feed“.</li>
+        <li>Den Schlüssel (beginnt mit <code>sk-or-</code>) oben in das Feld kopieren. Fertig.</li>
+      </ol>
+    </details>
+  </div>
+
+  <div class="card" style="margin-bottom:64px">
+    <details>
+      <summary style="font-weight:600;cursor:pointer">OpenAI</summary>
+      <ol style="margin:12px 0 4px;padding-left:20px;color:var(--muted)">
+        <li>Öffne <strong>platform.openai.com</strong> und melde dich an (das ist die Seite für Entwickler; ein ChatGPT-Abo ist etwas anderes und nicht nötig).</li>
+        <li><strong>Settings → Billing</strong> → Zahlungsmittel oder Guthaben hinterlegen.</li>
+        <li><strong>API keys</strong> → <strong>Create new secret key</strong>.</li>
+        <li>Den Schlüssel (beginnt mit <code>sk-</code>) oben in das Feld kopieren. Er wird nur einmal angezeigt.</li>
+      </ol>
+    </details>
+  </div>
+
+  <footer>
+    <a href="index.html">Quell Feed</a> ·
+    <a href="https://wi-wissen.de/impressum.html">Impressum</a> ·
+    <a href="https://wi-wissen.de/datenschutz.html">Datenschutz</a> ·
+    <a href="/setup" hreflang="en" lang="en">English</a>
+  </footer>
+</div>
+
+<script src="../assets/qrcode.min.js"></script>
+<script src="../assets/setup.js"></script>
+
+</body>
+</html>

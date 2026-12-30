@@ -2,7 +2,7 @@
 <template>
   <!-- Pressing a button must not end the selection. -->
   <div
-    class="pointer-events-auto flex h-12 items-center rounded-full border bg-raised px-1 shadow-lg"
+    class="pointer-events-auto flex items-center rounded-2xl border bg-raised p-1 shadow-lg wide:rounded-full"
     role="toolbar"
     :aria-label="$t('highlight.selection')"
     @pointerdown.prevent
@@ -11,7 +11,7 @@
       v-for="action in actions"
       :key="action.id"
       type="button"
-      class="flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-semibold hover:bg-ink/6 active:bg-ink/10"
+      class="flex min-w-20 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-semibold hover:bg-ink/6 active:bg-ink/10 wide:h-10 wide:min-w-0 wide:flex-row wide:gap-2 wide:rounded-full wide:px-3.5 wide:text-[0.9375rem]"
       @click="$emit(action.id)"
     >
       <AppIcon :name="action.icon" class="text-xl" />
@@ -24,14 +24,21 @@
 export default {
   name: 'SelectionBar',
 
-  emits: ['highlight', 'note', 'copy'],
+  props: {
+    canTranslate: { type: Boolean, default: false },
+  },
 
-  created() {
-    this.actions = [
-      { id: 'highlight', icon: 'highlight', label: 'highlight.add' },
-      { id: 'note', icon: 'note', label: 'highlight.note' },
-      { id: 'copy', icon: 'copy', label: 'highlight.copy' },
-    ]
+  emits: ['highlight', 'note', 'translate', 'copy'],
+
+  computed: {
+    actions() {
+      return [
+        { id: 'highlight', icon: 'highlight', label: 'highlight.add' },
+        { id: 'note', icon: 'note', label: 'highlight.note' },
+        this.canTranslate && { id: 'translate', icon: 'language', label: 'highlight.translate' },
+        { id: 'copy', icon: 'copy', label: 'highlight.copy' },
+      ].filter(Boolean)
+    },
   },
 }
 </script>

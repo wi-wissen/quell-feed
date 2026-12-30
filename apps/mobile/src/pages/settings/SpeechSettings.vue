@@ -1,68 +1,79 @@
 <template>
   <AppPage beside-list :title="$t('settings.sections.speech.title')">
+    <!-- First who speaks and what that costs, then which of the voices. -->
     <SettingsGroup>
       <ChoiceRow
-        name="voice"
+        name="provider"
         :title="$t('settings.speech.device')"
         :text="$t('settings.speech.deviceText')"
-        :model-value="speech.voice === 'device'"
+        :model-value="!provider"
         @update:model-value="choose('device')"
+      />
+      <ChoiceRow
+        v-for="(item, id) in PROVIDERS"
+        :key="id"
+        name="provider"
+        :title="item.name"
+        :text="priceOf(item)"
+        :model-value="provider === id"
+        @update:model-value="choose(voicesOf(id)[0])"
       />
     </SettingsGroup>
 
-    <SettingsGroup :title="$t('settings.speech.cloud')" :hint="$t('settings.speech.cloudHint')">
-      <form v-if="!usesAiKey" class="mb-2" @submit.prevent>
-        <FormField
-          type="password"
-          autocomplete="off"
-          :label="$t('settings.speech.apiKey')"
-          :model-value="speech.apiKey"
-          @update:model-value="$store.setSpeechSettings({ apiKey: $event.trim() })"
-        />
-        <p class="mt-1 text-sm text-muted">{{ $t('settings.speech.apiKeyHint') }}</p>
-      </form>
+    <SettingsGroup v-if="provider" :title="$t('settings.speech.voice')">
       <ChoiceRow
-        v-for="(voice, id) in VOICES"
+        v-for="id in voicesOf(provider)"
         :key="id"
         name="voice"
-        :title="voice.name"
-        :text="$t('settings.speech.price', { maker: voice.maker, cents: voice.cents })"
+        :title="VOICES[id].name || $t(`settings.speech.names.${id}`)"
+        :text="$t(`settings.speech.${VOICES[id].kind}`)"
         :model-value="speech.voice === id"
         @update:model-value="choose(id)"
       >
-        <!-- Inside the label, so it has to say that it is not the choice. -->
         <IconButton
           :label="$t(sample === id ? 'settings.speech.stopSample' : 'settings.speech.playSample')"
-          :disabled="!hasKey"
-          @click.prevent="toggleSample(id)"
+          @click="toggleSample(id)"
         >
-          <AppSpinner v-if="sample === id && isWaiting" />
-          <AppIcon v-else :name="sample === id ? 'player-pause-filled' : 'player-play-filled'" />
+          <AppIcon :name="sample === id ? 'player-pause-filled' : 'player-play-filled'" />
         </IconButton>
       </ChoiceRow>
+      <template #hint>
+        <p>{{ $t('settings.speech.cloudHint', { maker: PROVIDERS[provider].name }) }}</p>
+        <p v-if="!PROVIDERS[provider].cents">{{ $t('settings.speech.limitHint') }}</p>
+      </template>
     </SettingsGroup>
+
+    <form v-if="provider && !usesAiKey" class="mt-6" @submit.prevent>
+      <FormField
+        type="password"
+        autocomplete="off"
+        :label="$t('settings.speech.apiKey')"
+        :model-value="speech.apiKey"
+        @update:model-value="$store.setSpeechSettings({ apiKey: $event.trim() })"
+      />
+      <p class="mt-1 text-sm text-muted">{{ $t('settings.speech.apiKeyHint') }}</p>
+    </form>
   </AppPage>
 </template>
 
 <script>
-import { createCloudPlayer } from '../../utils/cloudPlayer.js'
-import { VOICES, getVoiceKey } from '../../utils/voices.js'
-import { speechErrorKey } from '../../utils/speechErrors.js'
-import { showToast } from '../../utils/ui.js'
+import { PROVIDERS, VOICES, sampleUrl, voicesOf } from '../../utils/voices.js'
 
 export default {
   name: 'SpeechSettings',
 
   data() {
-    return { VOICES, sample: '', isWaiting: false }
+    // `sample` is the id of the voice that is being tried out.
+    return { PROVIDERS, VOICES, sample: '' }
   },
 
   computed: {
     speech() {
       return this.$store.settings.speech
     },
-    hasKey() {
-      return Boolean(getVoiceKey(this.$store.settings))
+    /** Whose voice it is, or undefined for the one of the device. */
+    provider() {
+      return VOICES[this.speech.voice]?.provider
     },
     usesAiKey() {
       const { provider, apiKey } = this.$store.settings.ai
@@ -71,40 +82,39 @@ export default {
   },
 
   beforeUnmount() {
-    this.player?.stop()
+    this.audio?.pause()
   },
 
   methods: {
+    voicesOf,
+
+    priceOf({ cents }) {
+      if (!cents) return this.$t('settings.speech.free')
+      const amount = cents.toLocaleString(this.$store.settings.language)
+      return this.$t('settings.speech.price', { cents: amount })
+    },
+
     choose(voice) {
+      this.stopSample()
       return this.$store.setSpeechSettings({ voice })
     },
 
-    async toggleSample(id) {
-      const isPlaying = this.sample === id
+    stopSample() {
+      this.audio?.pause()
       this.sample = ''
-      this.player?.stop()
-      if (isPlaying) return
+    },
 
-      this.sample = id
-      const done = () => {
+    toggleSample(id) {
+      const isPlaying = this.sample === id
+      this.stopSample()
+      if (isPlaying) return
+      const stop = () => {
         if (this.sample === id) this.sample = ''
       }
-      const voice = { ...VOICES[id], apiKey: getVoiceKey(this.$store.settings) }
-      const handlers = {
-        onStateChange: ({ waiting }) => (this.isWaiting = waiting),
-        onEnd: done,
-        onError: error => {
-          done()
-          console.error('[Speech] sample failed:', error.message)
-          showToast(this.$t(speechErrorKey(error)), { timeout: 4000 })
-        },
-      }
-      // Nobody waits minutes for a sample.
-      this.player = createCloudPlayer(handlers, voice, { pauses: [1000] })
-      await this.player.speak(
-        { units: [this.$t('settings.speech.sample')] },
-        { language: this.$store.settings.language },
-      )
+      this.sample = id
+      this.audio = new Audio(sampleUrl(id, this.$store.settings.language))
+      this.audio.addEventListener('ended', stop)
+      this.audio.play().catch(stop)
     },
   },
 }

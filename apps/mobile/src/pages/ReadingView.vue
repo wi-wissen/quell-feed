@@ -103,8 +103,10 @@
           v-if="selection && hasMouse"
           class="absolute -translate-x-1/2 -translate-y-full"
           :style="selectionPlace"
+          :can-translate="aiReady"
           @highlight="addHighlight"
           @note="addNote"
+          @translate="translateSelection"
           @copy="copySelection"
         />
       </div>
@@ -117,8 +119,10 @@
       >
         <SelectionBar
           v-if="selection && !hasMouse"
+          :can-translate="aiReady"
           @highlight="addHighlight"
           @note="addNote"
+          @translate="translateSelection"
           @copy="copySelection"
         />
         <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
@@ -212,6 +216,7 @@
         </div>
       </div>
 
+      <PassageTranslation :passage="passage" :anchor="passageAnchor" @close="passage = null" />
       <ReadingDisplaySheet :open="displayOpened" :anchor="displayAnchor" @close="displayOpened = false" />
     </template>
   </AppPage>
@@ -227,6 +232,7 @@ import {
   collectSpeechBlocks,
 } from '@quell-feed/core/articleText.js'
 import { getHighlights } from '@quell-feed/core/highlights.js'
+import PassageTranslation from '../components/PassageTranslation.vue'
 import SelectionBar from '../components/SelectionBar.vue'
 import { askForNote, copyQuote, openHighlightMenu } from '../utils/highlightActions.js'
 import { HIGHLIGHT_CSS, findMark, paintHighlights, readSelection } from '../utils/highlighter.js'
@@ -324,7 +330,7 @@ function buildArticleDebugMeta(article) {
 export default {
   name: 'ReadingView',
 
-  components: { ArticleSummary, EmptyState, ReadingDisplaySheet, SelectionBar },
+  components: { ArticleSummary, EmptyState, ReadingDisplaySheet, PassageTranslation, SelectionBar },
 
   props: {
     articleId: {
@@ -367,6 +373,9 @@ export default {
       speechWaiting: false,
       // The words selected in the article: `{ text, position, rect }`.
       selection: null,
+      // What is being translated, and where that opens.
+      passage: null,
+      passageAnchor: null,
       hasMouse: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
       speechIndex: 0,
       speechTotal: 0,
@@ -489,7 +498,7 @@ export default {
       const { left, width, top, bottom } = this.selection.rect
       // Above the words, or below if there is no room; never over the edge.
       return {
-        left: `clamp(11rem, ${left + width / 2}px, 100% - 11rem)`,
+        left: `clamp(15rem, ${left + width / 2}px, 100% - 15rem)`,
         top: `${top > 60 ? top - 8 : bottom + 56}px`,
       }
     },
@@ -873,6 +882,18 @@ export default {
       this.endSelection()
       const note = await askForNote(this.$t, { text })
       if (note !== null) await this.$store.addHighlight(this.article.id, { text, position, note })
+    },
+    translateSelection() {
+      const { text, sentence, rect } = this.selection
+      const frame = this.iframeEl.getBoundingClientRect()
+      this.passageAnchor = {
+        left: frame.left + rect.left,
+        right: frame.left + rect.right,
+        top: frame.top + rect.top,
+        bottom: frame.top + rect.bottom,
+      }
+      this.passage = { text, sentence }
+      this.endSelection()
     },
     copySelection() {
       const { text } = this.selection

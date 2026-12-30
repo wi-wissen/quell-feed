@@ -100,6 +100,41 @@ describe('reading paragraph after paragraph', () => {
   })
 })
 
+describe('a free voice', () => {
+  const short = 'x'.repeat(400)
+  const units = [`0${short}`, `1${short}`, `2${short}`, `3${short}`, `4${short}`]
+
+  beforeEach(async () => {
+    player = createCloudPlayer(handlers, { ...VOICE, isFree: true })
+    player.speak({ units }, { language: 'de' })
+    await tick()
+  })
+
+  it('is asked for one paragraph to begin with, then for several at once', () => {
+    expect(asked()).toEqual([units[0], `${units[1]}\n\n${units[2]}`])
+  })
+
+  it('still says which paragraph is being read', async () => {
+    audio.end()
+    await tick()
+    const progress = () => handlers.onProgress.mock.lastCall[0]
+    audio.duration = 100
+    audio.currentTime = 20
+    audio.dispatchEvent(new Event('timeupdate'))
+    expect(progress()).toBe(1)
+    audio.currentTime = 60
+    audio.dispatchEvent(new Event('timeupdate'))
+    expect(progress()).toBe(2)
+  })
+
+  it('starts exactly at a paragraph from the middle', async () => {
+    player.seekTo(2)
+    await tick()
+    expect(audio.src).toBe(`blob:${units[2]}`)
+    expect(handlers.onProgress.mock.lastCall[0]).toBe(2)
+  })
+})
+
 describe('when a recording is late', () => {
   it('plays silence meanwhile, so the phone does not end the app', async () => {
     let deliver

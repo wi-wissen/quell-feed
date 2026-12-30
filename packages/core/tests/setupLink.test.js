@@ -49,7 +49,7 @@ describe('parseSetupLink', () => {
   })
 
   it('rejects unknown versions and unknown providers', () => {
-    expect(() => parseSetupLink(link({ ...VALID, v: 2 }))).toThrow('invalid_setup_link')
+    expect(() => parseSetupLink(link({ ...VALID, v: 3 }))).toThrow('invalid_setup_link')
     expect(() => parseSetupLink(link({ v: 1, ai: { ...VALID.ai, provider: 'evilcorp' } }))).toThrow(
       'invalid_setup_link',
     )
@@ -89,6 +89,48 @@ describe('parseSetupLink', () => {
   it('survives unicode in the key', () => {
     const ai = { ...VALID.ai, apiKey: 'sk-ü🔑-abcdef' }
     expect(parseSetupLink(link({ v: 1, ai })).ai.apiKey).toBe('sk-ü🔑-abcdef')
+  })
+})
+
+describe('the sync services in a setup link', () => {
+  const services = {
+    server: { baseUrl: 'https://quell.example', email: 'me@example.org', password: 'pass word' },
+    webdav: { baseUrl: 'https://cloud.example/remote.php/dav/files/me/', username: 'me', password: 'app' },
+    karakeep: { baseUrl: 'https://keep.example', apiKey: 'ak1_x' },
+    linkwarden: { baseUrl: 'https://links.example', apiKey: 'token', collectionName: 'Quell' },
+  }
+
+  it('carries all of them, with or without the AI', () => {
+    const { server, webdav, karakeep, linkwarden, ai } = parseSetupLink(link({ v: 2, ...services }))
+    expect(server).toEqual(services.server)
+    expect(webdav).toEqual({ ...services.webdav, baseUrl: 'https://cloud.example/remote.php/dav/files/me' })
+    expect(karakeep).toEqual(services.karakeep)
+    expect(linkwarden).toEqual(services.linkwarden)
+    expect(ai).toBeUndefined()
+    expect(parseSetupLink(link({ ...VALID, v: 2, ...services })).ai.provider).toBe('openrouter')
+  })
+
+  it('takes nothing but the known sections and fields', () => {
+    const karakeep = { ...services.karakeep, enabled: true, favouritesOnly: false }
+    const patch = parseSetupLink(link({ v: 2, karakeep, instapaper: { accessToken: 'x' } }))
+    expect(patch).toEqual({ karakeep: services.karakeep })
+  })
+
+  it('ignores services in version 1, and turns an empty link down', () => {
+    expect(Object.keys(parseSetupLink(link({ ...VALID, ...services })))).toEqual(['ai'])
+    expect(() => parseSetupLink(link({ v: 2 }))).toThrow('invalid_setup_link')
+  })
+
+  it.each([
+    ['a missing password', { server: { ...services.server, password: '' } }],
+    ['no web address', { karakeep: { ...services.karakeep, baseUrl: 'javascript:alert(1)' } }],
+    [
+      'a name before the host',
+      { karakeep: { ...services.karakeep, baseUrl: 'https://my.cloud@evil.example' } },
+    ],
+    ['a line break', { webdav: { ...services.webdav, username: 'me\nServer: https://good.example' } }],
+  ])('turns down %s', (_, payload) => {
+    expect(() => parseSetupLink(link({ v: 2, ...payload }))).toThrow('invalid_setup_link')
   })
 })
 

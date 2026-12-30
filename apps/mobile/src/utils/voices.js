@@ -2,36 +2,74 @@
 // they cost a little and need the network. The device's own voice stays the default.
 
 import { CapacitorHttp } from '@capacitor/core'
-import { LOCALE_BY_LANGUAGE } from './speech.js'
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech'
 
-const microsoft = name => ({
-  name,
-  maker: 'Microsoft',
-  model: 'microsoft/mai-voice-2.1-flash',
-  // The same person has a voice for every language.
-  voice: language => `${LOCALE_BY_LANGUAGE[language]}-${name}:MAI-Voice-2.1-Flash`,
-  cents: 15,
-})
-const multilingual = (name, maker, model, cents, voice = name) => ({
-  name,
-  maker,
-  model,
-  voice: () => voice,
-  cents,
-})
+/**
+ * Who makes the voices, the cheapest first. `cents` is what ten minutes cost, measured. A free
+ * model allows only some requests a day, so the player asks it for longer pieces.
+ * Every voice speaks every language and finds out by itself which one it is.
+ */
+export const PROVIDERS = {
+  fish: { name: 'Fish Audio', model: 'fish-audio/s3-pro:free', cents: 0 },
+  heygenFree: { name: 'HeyGen', model: 'heygen/heygen-voice-1-turbo:free', cents: 0 },
+  qwen: { name: 'Qwen', model: 'qwen/qwen-audio-3.1-tts-flash', cents: 1.4 },
+  heygen: { name: 'HeyGen', model: 'heygen/heygen-voice-1-turbo', cents: 4 },
+  gemini: { name: 'Google Gemini', model: 'google/gemini-3.8-flash-lite-tts', cents: 9 },
+}
 
-/** `cents` is roughly what ten minutes cost. */
+/** `voice` is the name the model knows. Fish has none, see getReference(). */
 export const VOICES = {
-  harper: microsoft('Harper'),
-  grant: microsoft('Grant'),
-  kore: multilingual('Kore', 'Google', 'google/gemini-3.8-flash-lite-tts', 9),
-  charon: multilingual('Charon', 'Google', 'google/gemini-3.8-flash-lite-tts', 9),
-  eve: multilingual('Eve', 'Grok', 'x-ai/grok-voice-tts-1.0', 15, 'eve'),
-  leo: multilingual('Leo', 'Grok', 'x-ai/grok-voice-tts-1.0', 15, 'leo'),
-  sarah: multilingual('Sarah', 'ElevenLabs', 'elevenlabs/eleven-flash-v2.5', 40, 'sarah'),
-  george: multilingual('George', 'ElevenLabs', 'elevenlabs/eleven-flash-v2.5', 40, 'george'),
+  'fish-clear': { provider: 'fish', kind: 'female' },
+  'fish-narrator': { provider: 'fish', kind: 'female' },
+  'fish-natural': { provider: 'fish', kind: 'male' },
+  'fish-deep': { provider: 'fish', kind: 'male' },
+  'tabitha-free': { provider: 'heygenFree', name: 'Tabitha', voice: 'tabitha', kind: 'female' },
+  'nadine-free': { provider: 'heygenFree', name: 'Nadine', voice: 'nadine', kind: 'female' },
+  'weston-free': { provider: 'heygenFree', name: 'Weston', voice: 'weston', kind: 'male' },
+  'vincent-free': { provider: 'heygenFree', name: 'Vincent', voice: 'vincent', kind: 'male' },
+  ava: { provider: 'qwen', name: 'Ava', voice: 'Ava_v3.1', kind: 'female' },
+  luna: { provider: 'qwen', name: 'Luna', voice: 'Luna_v3.1', kind: 'female' },
+  luca: { provider: 'qwen', name: 'Luca', voice: 'Luca_v3.1', kind: 'maleAccent' },
+  eric: { provider: 'qwen', name: 'Eric', voice: 'Eric_v3.1', kind: 'maleAccent' },
+  tabitha: { provider: 'heygen', name: 'Tabitha', voice: 'tabitha', kind: 'female' },
+  nadine: { provider: 'heygen', name: 'Nadine', voice: 'nadine', kind: 'female' },
+  weston: { provider: 'heygen', name: 'Weston', voice: 'weston', kind: 'male' },
+  vincent: { provider: 'heygen', name: 'Vincent', voice: 'vincent', kind: 'male' },
+  leda: { provider: 'gemini', name: 'Leda', voice: 'Leda', kind: 'female' },
+  zephyr: { provider: 'gemini', name: 'Zephyr', voice: 'Zephyr', kind: 'female' },
+  gacrux: { provider: 'gemini', name: 'Gacrux', voice: 'Gacrux', kind: 'female' },
+  algieba: { provider: 'gemini', name: 'Algieba', voice: 'Algieba', kind: 'male' },
+  charon: { provider: 'gemini', name: 'Charon', voice: 'Charon', kind: 'male' },
+  zubenelgenubi: { provider: 'gemini', name: 'Zubenelgenubi', voice: 'Zubenelgenubi', kind: 'male' },
+}
+
+export const voicesOf = provider => Object.keys(VOICES).filter(id => VOICES[id].provider === provider)
+
+/** Recorded once and part of the app: listening costs nothing and needs no key. */
+export const sampleUrl = (id, language) =>
+  `${import.meta.env.BASE_URL}voices/${id.replace('-free', '')}-${language}.mp3`
+
+/** What the samples of Fish say, word for word. */
+const REFERENCE_TEXTS = {
+  de: 'Seit dreißig Jahren hängen Freiwillige jede Nacht ein weißes Laken zwischen zwei Birken auf und zählen, wer kommt. Was als Hobby begann, ist heute eine der längsten Aufzeichnungen ihrer Art.',
+  en: 'For thirty years volunteers have hung a white sheet between two birches every night and counted who comes.',
+}
+
+/**
+ * Fish makes up a new speaker for every request, unless it hears one to imitate. That is the
+ * sample, which it made up itself.
+ */
+async function getReference(id, language) {
+  const spoken = REFERENCE_TEXTS[language] ? language : 'en'
+  const response = await fetch(sampleUrl(id, spoken))
+  if (!response.ok) throw new Error('speech_failed')
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  const data = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
+  return [
+    { type: 'input_audio', input_audio: { data, format: 'mp3' } },
+    { type: 'text', text: REFERENCE_TEXTS[spoken] },
+  ]
 }
 
 export const DEFAULT_SPEECH_SETTINGS = {
@@ -49,8 +87,11 @@ export function getVoiceKey({ speech, ai }) {
 /** The voice to read with, or null for the one of the device. */
 export function getCloudVoice(settings) {
   const apiKey = getVoiceKey(settings)
-  const voice = VOICES[settings.speech.voice]
-  return voice && apiKey ? { ...voice, apiKey } : null
+  const id = settings.speech.voice
+  const voice = VOICES[id]
+  if (!voice || !apiKey) return null
+  const { model, cents } = PROVIDERS[voice.provider]
+  return { id, model, voice: voice.voice, isFree: cents === 0, apiKey }
 }
 
 // ── Asking for speech ───────────────────────────────────────────────────────
@@ -65,7 +106,18 @@ const ERRORS = {
 /** Those go away by themselves; it is worth asking again. */
 export const isTemporary = error => ['network_error', 'rate_limited', 'server_error'].includes(error.message)
 
-/** Google sends bare samples, and no browser plays those. This is the header of a WAV file. */
+/** Used up for today, which waiting a few seconds does not change. The body may be base64. */
+function isDailyLimit(data) {
+  let text = typeof data === 'string' ? data : JSON.stringify(data ?? '')
+  try {
+    text += atob(text)
+  } catch {
+    // It was plain text.
+  }
+  return /per-day/i.test(text)
+}
+
+/** They send bare samples, and no browser plays those. This is the header of a WAV file. */
 function toWav(samples, contentType) {
   const read = (name, fallback) => Number(contentType.match(new RegExp(`${name}=(\\d+)`))?.[1]) || fallback
   const rate = read('rate', 24000)
@@ -88,19 +140,15 @@ function toWav(samples, contentType) {
 }
 
 /** @returns {Promise<Blob>} something an <audio> can play */
-export async function fetchSpeech(text, { model, voice, apiKey }, language) {
+export async function fetchSpeech(text, { id, model, voice, apiKey }, language) {
+  const speaker = voice ? { voice } : { input_references: await getReference(id, language) }
   let response
   try {
     response = await CapacitorHttp.request({
       method: 'POST',
       url: ENDPOINT,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      data: {
-        model,
-        voice: voice(language),
-        input: text,
-        response_format: model.startsWith('google/') ? 'pcm' : 'mp3',
-      },
+      data: { model, input: text, response_format: 'pcm', ...speaker },
       // Arrives as base64: the way from Android and iOS to here carries only text.
       responseType: 'blob',
       connectTimeout: 15000,
@@ -110,11 +158,12 @@ export async function fetchSpeech(text, { model, voice, apiKey }, language) {
     throw new Error('network_error')
   }
   const { status, data, headers } = response
+  if (status === 429 && isDailyLimit(data)) throw new Error('daily_limit')
   if (status !== 200) throw new Error(ERRORS[status] || (status >= 500 ? 'server_error' : 'speech_failed'))
   if (typeof data !== 'string' || !data) throw new Error('server_error')
 
   const bytes = Uint8Array.from(atob(data.replace(/\s/g, '')), c => c.charCodeAt(0))
   const type =
     Object.entries(headers || {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1] || ''
-  return type.startsWith('audio/pcm') ? toWav(bytes, type) : new Blob([bytes], { type: 'audio/mpeg' })
+  return toWav(bytes, type)
 }

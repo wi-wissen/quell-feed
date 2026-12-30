@@ -24,7 +24,7 @@
 
     <!-- Archive — the same bookmark format, its own file: a round trip restores
          each article onto the shelf it came from. -->
-    <SettingsGroup :title="$t('list.archive')" :hint="$t('settings.bookmarksHint')">
+    <SettingsGroup :title="$t('nav.archive')" :hint="$t('settings.bookmarksHint')">
       <SettingsRow icon="file-import" :title="$t('settings.importArchive')" @click="importArchive" />
       <SettingsRow
         icon="file-export"

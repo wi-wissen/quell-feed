@@ -90,8 +90,9 @@ if a name is used that the list does not know.
 
 ## Navigation
 
-Three tabs: **reading list** (where the app opens), **feeds**, **settings**. The archive is
-the other half of the reading list, behind a switch at its top. The app looks the same
+Three tabs: **reading list** (where the app opens), **feeds**, **settings**. Favorites,
+quotes and archive are lines of their own in a wide window; on a phone the title of the reading
+list opens them. The app looks the same
 everywhere and behaves like the device it is on: a tab bar at the bottom on a phone, a list on
 the left in a window from 960 px, the system's own font, back gesture and back button.
 
@@ -213,6 +214,10 @@ megabytes, and is locally rebuildable.
 a note. They live in their article and sync through the server and WebDAV, each on its own: two
 devices can mark the same article at the same time. They do not go to Instapaper, Karakeep or
 Linkwarden.
+
+**Setup by QR code** ([`setupLink.js`](packages/core/src/setupLink.js)): quellfeed.de/setup turns the AI key
+and the logins of the server, WebDAV, KaraKeep and Linkwarden into a QR code, inside the browser. The
+app shows what would change and asks before it applies anything.
 
 **Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
 the archive and the favorites, both directions, deletions included. It stamps no time on a

@@ -11,14 +11,13 @@ export default {
     label: 'Hauptmenü',
     feed: 'Feeds',
     saved: 'Leseliste',
+    favorites: 'Favoriten',
+    quotes: 'Zitate',
+    archive: 'Archiv',
     settings: 'Einstellungen',
   },
   list: {
     pickOne: 'Wähle links einen Artikel.',
-    open: 'Ungelesen',
-    favorites: 'Favoriten',
-    quotes: 'Zitate',
-    archive: 'Archiv',
     all: 'Alle',
     search: 'Suchen',
     searchSaved: 'Leseliste durchsuchen',
@@ -68,6 +67,8 @@ export default {
     add: 'Hervorheben',
     note: 'Notiz',
     copy: 'Kopieren',
+    translate: 'Übersetzen',
+    translation: 'Übersetzung',
     addNote: 'Notiz hinzufügen',
     editNote: 'Notiz bearbeiten',
     remove: 'Hervorhebung entfernen',
@@ -139,6 +140,8 @@ export default {
     speakNoContent: 'Dieser Artikel hat keinen Text zum Vorlesen.',
     speakFailed: 'Vorlesen fehlgeschlagen.',
     speakUnauthorized: 'OpenRouter nimmt den Schlüssel für die Stimme nicht an.',
+    speakDailyLimit:
+      'Für heute ist das kostenlose Limit aufgebraucht. In den Einstellungen kannst du eine andere Stimme wählen.',
     speakNoCredit: 'Das Guthaben bei OpenRouter ist aufgebraucht.',
     speakOffline:
       'Die Stimme ist gerade nicht erreichbar. Tippe auf Weiterlesen, um es nochmal zu versuchen.',
@@ -202,6 +205,10 @@ export default {
       wide: 'Breit',
     },
     feedCount: '{n} abonnierte Feeds',
+    transfer: {
+      title: 'Vom Rechner übertragen',
+      hint: 'Öffne quellfeed.de/setup am Rechner und trag dort deinen KI-Schlüssel und die Zugänge deiner Dienste ein. Dann scannst du den QR-Code mit der Kamera deines Handys. Die App fragt nach, bevor sie etwas übernimmt.',
+    },
     syncIndex: {
       hint: 'Alles läuft direkt zwischen deinem Gerät und deinem Server. Wir betreiben nichts davon und sehen nichts davon.',
       on: 'An',
@@ -316,16 +323,25 @@ export default {
     speech: {
       device: 'Stimme des Geräts',
       deviceText: 'Kostenlos und auch ohne Internet.',
-      cloud: 'HD-Stimmen',
-      cloudHint:
-        'Klingen fast wie ein Mensch. Der Text des Artikels geht dafür an OpenRouter und von dort an den Anbieter der Stimme. Bezahlt wird über deinen Schlüssel.',
+      voice: 'Stimme',
+      free: 'Kostenlos, mit Tageslimit',
+      price: 'Etwa {cents} US-Cent für 10 Minuten',
+      cloudHint: 'Der Text des Artikels geht zum Vorlesen an OpenRouter und von dort an {maker}.',
+      limitHint:
+        'OpenRouter erlaubt 50 kostenlose Anfragen am Tag, ab 10 gekauften Credits 1000. Eine Anfrage liest etwa eine Minute vor.',
+      names: {
+        'fish-clear': 'Klare Stimme',
+        'fish-narrator': 'Erzählerin',
+        'fish-natural': 'Natürliche Stimme',
+        'fish-deep': 'Tiefe Stimme',
+      },
       apiKey: 'Schlüssel von OpenRouter',
       apiKeyHint: 'Nutzt du OpenRouter schon für die KI, nimmt die App diesen Schlüssel.',
-      price: '{maker}, etwa {cents} US-Cent für 10 Minuten',
+      female: 'Frauenstimme',
+      male: 'Männerstimme',
+      maleAccent: 'Männerstimme, auf Deutsch mit Akzent',
       playSample: 'Probe hören',
       stopSample: 'Probe beenden',
-      sample:
-        'Seit dreißig Jahren hängen Freiwillige jede Nacht ein weißes Laken zwischen zwei Birken auf und zählen, wer kommt.',
     },
     instapaper: {
       title: 'Instapaper',
@@ -492,60 +508,53 @@ export default {
     domainConfigHint:
       'Lese-Regeln für einzelne Websites, geladen von dieser Adresse (unter /<domain>.json). Leer lassen, um den Abruf ganz abzuschalten — dann rendert überall die eingebaute Automatik.',
     ai: {
-      title: 'KI-Zusammenfassung',
       providers: {
-        openrouter: 'OpenRouter',
-        openai: 'OpenAI',
-        custom: 'Eigener Endpunkt',
+        'server': {
+          title: 'Dein Quell Feed Server',
+          text: 'Kein eigener Schlüssel nötig. Der Betreiber stellt die KI.',
+        },
+        'openrouter': { title: 'OpenRouter', text: 'Ein Schlüssel für viele Modelle, auch kostenlose.' },
+        'openai': { title: 'OpenAI', text: 'Direkt beim Anbieter von ChatGPT.' },
+        'custom': {
+          title: 'Eigener Endpunkt',
+          text: 'Alles, was OpenAI-kompatibel spricht: Ollama, LM Studio, Groq …',
+        },
       },
       presets: {
-        server: {
-          title: 'Dein Quell Feed Server',
-          subtitle: 'Kein eigener Key nötig. Der Betreiber stellt die KI.',
-        },
+        'openrouter-free': { title: 'Automatisch', text: 'OpenRouter nimmt, was gerade verfügbar ist.' },
+        'openrouter-glm-free': { title: 'GLM', text: 'Immer die neueste Version, zeitweise überlastet.' },
+        'openrouter-gemma-free': { title: 'Gemma 4', text: 'Von Google, zeitweise überlastet.' },
         'openrouter-deepseek': {
-          title: 'OpenRouter · DeepSeek V4.1 Flash',
-          subtitle: 'Schnell und sehr günstig.',
+          title: 'DeepSeek V4.1 Flash',
+          text: 'Schnell und zuverlässig, unsere Empfehlung.',
         },
-        'openrouter-free': {
-          title: 'OpenRouter · Free Models Router',
-          subtitle: 'Kostenlose Modelle, du brauchst nur einen eigenen Key.',
-        },
-        'openai-luna': {
-          title: 'OpenAI · GPT-6 Luna',
-          subtitle: 'Direkt bei OpenAI, das günstigste Chat-Modell.',
-        },
-        custom: {
-          title: 'Eigener Endpunkt',
-          subtitle: 'Alles, was OpenAI-kompatibel spricht — Ollama, LM Studio, Groq …',
-        },
+        'openai-luna': { title: 'GPT-6 Luna', text: 'Das günstigste Modell von OpenAI.' },
       },
+      free: 'Kostenlos.',
+      price: 'Etwa {cents} US-Cent für 100 Zusammenfassungen.',
+      otherModel: 'Anderes Modell',
+      otherModelText: 'Gib den Namen selbst ein.',
+      modelName: 'Name des Modells',
       model: 'Modell',
       modelPlaceholder: 'z. B. deepseek/deepseek-v4.1-flash',
       features: 'Was die KI macht',
       featuresHint:
         'Zusammenfassen: das Wichtigste oben im Artikel, auf Tipp. Übersetzen: das Sprach-Symbol in der Artikelleiste übersetzt den ganzen Text in deine App-Sprache. Beides läuft nur, wenn du es anstößt — es wird nie ungefragt dein Guthaben verbraucht.',
-      transfer: {
-        title: 'Vom Rechner übertragen',
-        hint: 'Öffne quellfeed.de/setup-ai am Rechner, fülle dort Anbieter, Key und Modell aus und scanne den angezeigten QR-Code mit der Kamera-App deines Handys. Die App fragt vor dem Übernehmen nach — nichts wird ungefragt gespeichert.',
-      },
-      customModel: 'Eigenes Modell bei {endpoint}. Die Voreinstellung oben ist damit überschrieben.',
       baseUrl: 'Base-URL',
       baseUrlPlaceholder: 'https://localhost:11434/v1',
       apiKey: 'API-Key',
       apiKeyPlaceholder: 'sk-…',
       hint: 'Dein Key bleibt auf dem Gerät und geht nur an den gewählten Anbieter. Wir bekommen ihn nie zu sehen.',
       notConfigured: 'Kein API-Key hinterlegt.',
-      notes: {
-        freeRouter:
-          'Der Free Models Router nutzt kostenfreie Modelle — du brauchst nur einen eigenen Key. Ob deren Ausgaben weiterverwendet werden dürfen, ist ungeklärt; wir wandeln nichts um.',
-      },
+      freeHint:
+        'Auch kostenlose Modelle brauchen einen eigenen Schlüssel von OpenRouter und haben ein Tageslimit. Ob ihre Ausgaben weiterverwendet werden dürfen, ist ungeklärt.',
       errors: {
         notConfigured: 'Bitte zuerst einen API-Key in den Einstellungen hinterlegen.',
         noContent: 'Der Artikel hat keinen Text zum Zusammenfassen.',
         unauthorized: 'API-Key wurde abgelehnt.',
         insufficientCredits: 'Kein Guthaben beim Anbieter.',
-        rateLimited: 'Zu viele Anfragen — bitte kurz warten.',
+        rateLimited:
+          'Das Modell ist gerade überlastet oder dein Limit ist erreicht. Warte kurz oder wähle in den Einstellungen ein anderes.',
         serverError: 'Der Anbieter hat einen Fehler gemeldet.',
         requestFailed: 'Anfrage fehlgeschlagen.',
         networkError: 'Keine Verbindung zum Anbieter.',
@@ -577,11 +586,17 @@ export default {
     error: 'Fehler beim Hinzufügen.',
   },
   setupLink: {
-    title: 'KI-Konfiguration übernehmen?',
-    body: 'Anbieter: {provider}\nServer: {baseUrl}\nModell: {model}\nAPI-Key endet auf {keyEnding}\n\nNur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    title: 'Einrichtung übernehmen?',
+    ai: 'KI: {provider}\n{baseUrl}\nModell: {model}\nSchlüssel endet auf {keyEnding}',
+    warning:
+      'Übernimm das nur, wenn du den QR-Code selbst erzeugt hast. Bisherige Zugänge zu diesen Diensten werden ersetzt.',
     apply: 'Übernehmen',
-    applied: 'KI-Konfiguration gespeichert.',
-    invalid: 'Dieser Einrichtungs-Link ist beschädigt oder ungültig.',
+    connecting: 'Wird eingerichtet …',
+    applied: 'Alles eingerichtet.',
+    failed: 'Nicht alles hat geklappt',
+    failedHint: 'Der Rest ist eingerichtet.',
+    openSettings: 'Einstellungen',
+    invalid: 'Dieser QR-Code ist beschädigt, oder die App ist zu alt dafür.',
   },
   addLink: {
     title: 'Links speichern',
