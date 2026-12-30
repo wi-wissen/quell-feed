@@ -5,6 +5,7 @@
       <span class="block" :style="titleStyle">{{ title }}</span>
       <span v-if="text" class="mt-0.5 block text-sm text-pretty text-muted">{{ text }}</span>
     </span>
+    <slot></slot>
     <input
       :type="name ? 'radio' : 'checkbox'"
       :name="name || undefined"

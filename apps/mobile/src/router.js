@@ -8,6 +8,7 @@ import AddPage from './pages/AddPage.vue'
 import SettingsLayout from './pages/settings/SettingsLayout.vue'
 import SettingsPage from './pages/settings/SettingsPage.vue'
 import AppearanceSettings from './pages/settings/AppearanceSettings.vue'
+import SpeechSettings from './pages/settings/SpeechSettings.vue'
 import FeedSettings from './pages/settings/FeedSettings.vue'
 import FeedDetailPage from './pages/settings/FeedDetailPage.vue'
 import SyncSettings from './pages/settings/SyncSettings.vue'
@@ -56,6 +57,7 @@ export const routes = [
       ...[
         ['appearance', AppearanceSettings],
         ['ai', AiSettings],
+        ['speech', SpeechSettings],
         ['feeds', FeedSettings],
         ['sync', SyncSettings],
         ['paywall', PaywallSettings],

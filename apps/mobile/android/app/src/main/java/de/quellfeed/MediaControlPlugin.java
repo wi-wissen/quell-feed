@@ -1,7 +1,6 @@
 package de.quellfeed;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -16,7 +15,6 @@ import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
 
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
@@ -52,11 +50,9 @@ import com.getcapacitor.annotation.PermissionCallback;
  * quiet degradation: the session is still created (headset buttons keep working), only
  * the visible card is skipped — reading aloud itself never depends on any of this.
  *
- * Honest limitation, not solved here: this is a plain notification, NOT a foreground
- * service. The read-aloud queue lives in JS inside the WebView, and Android may pause
- * that WebView (and with it the queue) when the app leaves the foreground. The card then
- * still shows, but the buttons only take effect again once the WebView runs. Doing better
- * means a MediaSessionService owning playback natively — a much bigger rebuild.
+ * The card belongs to a foreground service ({@link ReadAloudService}). The read-aloud queue
+ * lives in JS inside the WebView, and without a service Android freezes the whole app a
+ * while after it leaves the foreground — between two paragraphs, for example.
  */
 @CapacitorPlugin(
     name = "MediaControl",
@@ -68,7 +64,6 @@ public class MediaControlPlugin extends Plugin {
 
     private static final String EVENT_ACTION = "mediaAction";
     private static final String CHANNEL_ID = "quell_read_aloud";
-    private static final int NOTIFICATION_ID = 41;
 
     /** App-private broadcast the notification buttons fire; EXTRA carries which one. */
     private static final String ACTION_BROADCAST = "de.quellfeed.MEDIA_CONTROL";
@@ -296,11 +291,8 @@ public class MediaControlPlugin extends Plugin {
         );
     }
 
-    @SuppressLint("MissingPermission") // guarded by hasNotificationPermission()
     private void postNotification() {
         Context context = getContext();
-        if (!hasNotificationPermission()) return; // no permission — no card, no nagging
-
         ensureChannel(context);
 
         // Tapping the card body brings the app (and with it the article) back up.
@@ -336,7 +328,8 @@ public class MediaControlPlugin extends Plugin {
                     .setShowActionsInCompactView(0, 1, 2)
             );
 
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build());
+        // Without the permission there is no card, but the service still keeps the app awake.
+        ReadAloudService.show(context, builder.build(), playing);
     }
 
     private void ensureChannel(Context context) {
@@ -353,7 +346,7 @@ public class MediaControlPlugin extends Plugin {
 
     private void teardown() {
         shown = false;
-        NotificationManagerCompat.from(getContext()).cancel(NOTIFICATION_ID);
+        ReadAloudService.hide(getContext());
 
         if (session != null) {
             session.setActive(false);

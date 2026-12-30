@@ -22,6 +22,7 @@ export const SECRET_FIELDS = [
   ['karakeep', 'apiKey'],
   ['linkwarden', 'apiKey'],
   ['instapaper', 'accessToken'],
+  ['speech', 'apiKey'],
   ['server', 'refreshToken'],
 ]
 

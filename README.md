@@ -263,7 +263,7 @@ articles[]  id, feedId, source?, url, title, description, image,
             isRead, isSaved, isArchived, isFavorite, publishedAt, updatedAt, cachedHtml?
 tombstones  deletions, so a sync cannot resurrect what you removed
 settings    language, theme, reading{font,size,width},
-            ai, server, webdav, instapaper, karakeep, linkwarden, paywall
+            ai, server, speech, webdav, instapaper, karakeep, linkwarden, paywall
 ```
 
 `source` is only set on link articles; for feed articles the feed title is the source name.

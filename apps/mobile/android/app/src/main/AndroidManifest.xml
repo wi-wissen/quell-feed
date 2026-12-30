@@ -61,6 +61,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Keeps the app awake while it reads aloud, and owns the media card. -->
+        <service
+            android:name=".ReadAloudService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -79,4 +85,8 @@
          runtime permission. Asked once on the first play; a refusal only costs the
          system card, never the reading itself. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- For ReadAloudService. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 </manifest>

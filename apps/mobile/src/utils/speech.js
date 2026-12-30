@@ -335,9 +335,11 @@ export function createSpeechController(handlers = {}) {
     chunks = []
     chunkIndex = 0
     chunkOffset = 0
-    handlers.onStateChange?.(state())
 
+    // Every start begins with a stop. Reporting that one would take down the system's media
+    // card, which has just been put up for this very start.
     if (!wasActive) return
+    handlers.onStateChange?.(state())
     await releaseRanges()
     await silence()
   }

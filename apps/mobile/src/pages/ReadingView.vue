@@ -117,12 +117,10 @@
             :disabled="speechIndex <= 0"
             @click="speechPrevious"
           />
-          <IconButton
-            class="bg-fill text-on-fill hover:bg-fill"
-            :icon="speaking ? 'player-pause-filled' : 'player-play-filled'"
-            :label="playLabel"
-            @click="togglePlayback"
-          />
+          <IconButton class="bg-fill text-on-fill hover:bg-fill" :label="playLabel" @click="togglePlayback">
+            <AppSpinner v-if="speechWaiting" />
+            <AppIcon v-else :name="speaking ? 'player-pause-filled' : 'player-play-filled'" />
+          </IconButton>
           <IconButton
             icon="player-skip-forward-filled"
             :label="$t('article.player.next')"
@@ -210,7 +208,10 @@ import {
   extractArticleMarkdown,
   collectSpeechBlocks,
 } from '@quell-feed/core/articleText.js'
+import { createCloudPlayer } from '../utils/cloudPlayer.js'
 import { createSpeechController, isSpeechAvailable } from '../utils/speech.js'
+import { speechErrorKey } from '../utils/speechErrors.js'
+import { getCloudVoice } from '../utils/voices.js'
 import { createMediaSession } from '../utils/mediaSession.js'
 import { buildIframeDoc, FEED_FALLBACK_MARKER_CLASS } from '../utils/articleParser.js'
 import { getDomainConfig } from '../utils/domainConfig.js'
@@ -249,12 +250,6 @@ function topLevelNodes(container) {
   return Array.from(container.childNodes).filter(
     node => node.nodeType === 1 || (node.nodeType === 3 && node.textContent.trim()),
   )
-}
-
-const SPEECH_ERROR_KEYS = {
-  unsupported: 'speakUnsupported',
-  no_content: 'speakNoContent',
-  speech_failed: 'speakFailed',
 }
 
 const SPEECH_STYLE_ID = 'q-speech-style'
@@ -346,6 +341,8 @@ export default {
       speechActive: false,
       speaking: false,
       speechPaused: false,
+      // The recording of a voice from the cloud is still on its way.
+      speechWaiting: false,
       speechIndex: 0,
       speechTotal: 0,
     }
@@ -505,29 +502,8 @@ export default {
     this.translationJob = null
     this.previewedBlocks = 0
 
-    this.speech = createSpeechController({
-      onStart: total => {
-        this.speechTotal = total
-        this.speechIndex = 0
-      },
-      onProgress: index => {
-        this.speechIndex = index
-        this.highlightBlock(index)
-      },
-      onStateChange: ({ speaking, paused }) => {
-        this.speaking = speaking
-        this.speechPaused = paused
-        this.media?.setPlaybackState(speaking ? 'playing' : paused ? 'paused' : 'none')
-      },
-      onEnd: () => {
-        // The player stays: the article is read, but the reader may well want it again.
-        this.speechIndex = 0
-        this.clearHighlight()
-        this.media?.release()
-      },
-      onError: err => this.showSpeechError(err),
-    })
-    this.speechAvailable = await isSpeechAvailable()
+    this.speech = null
+    this.speechAvailable = Boolean(getCloudVoice(this.$store.settings)) || (await isSpeechAvailable())
 
     if (!this.article) {
       this.error = true
@@ -801,6 +777,35 @@ export default {
     // only then does every spoken paragraph know its node, which is what the
     // highlight, the auto-scroll and "tap a paragraph" all hang off.
 
+    /** With the voice chosen in the settings, which may have changed since the last time. */
+    createPlayer() {
+      const handlers = {
+        onStart: total => {
+          this.speechTotal = total
+          this.speechIndex = 0
+        },
+        onProgress: index => {
+          this.speechIndex = index
+          this.highlightBlock(index)
+        },
+        onStateChange: ({ speaking, paused, waiting = false }) => {
+          this.speaking = speaking
+          this.speechPaused = paused
+          this.speechWaiting = waiting && speaking
+          this.media?.setPlaybackState(speaking ? 'playing' : paused ? 'paused' : 'none')
+        },
+        onEnd: () => {
+          // The player stays: the article is read, but the reader may well want it again.
+          this.speechIndex = 0
+          this.clearHighlight()
+          this.media?.release()
+        },
+        onError: err => this.showSpeechError(err),
+      }
+      const voice = getCloudVoice(this.$store.settings)
+      return voice ? createCloudPlayer(handlers, voice) : createSpeechController(handlers)
+    },
+
     async openSpeech() {
       // The blocks first, the bar second: the player opens knowing how many
       // paragraphs it has, so it never shows "paragraph 1 of 0".
@@ -812,6 +817,7 @@ export default {
       this.speechIndex = 0
       this.speechTotal = this.speechBlocks.length
       this.speechActive = true
+      this.speech = this.createPlayer()
 
       await this.speakFrom(0)
     },
@@ -994,8 +1000,7 @@ export default {
     showSpeechError(err) {
       console.error('[ReadingView] speech failed:', err?.message)
 
-      const key = SPEECH_ERROR_KEYS[err?.message] || 'speakFailed'
-      showToast(this.$t(`article.${key}`), { timeout: 3000 })
+      showToast(this.$t(speechErrorKey(err)), { timeout: 4000 })
     },
 
     async summarize() {
