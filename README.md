@@ -221,7 +221,8 @@ still missing.
 
 **Setup by QR code** ([`setupLink.js`](packages/core/src/setupLink.js)): quellfeed.de/setup turns the AI key
 and the logins of the server, WebDAV, Instapaper, KaraKeep and Linkwarden into a QR code, inside the browser. The
-app shows what would change and asks before it applies anything.
+app reads it with its own scanner ([`QrScanner.vue`](apps/mobile/src/components/QrScanner.vue), [jsQR](https://github.com/cozmo/jsQR) on the
+pictures of the camera, nothing native) or is opened by the camera app, shows what would change and asks before it applies anything.
 
 **Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
 the archive and the favorites, both directions, deletions included. It stamps no time on a

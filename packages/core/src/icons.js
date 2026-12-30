@@ -28,6 +28,7 @@ import headphones from '@tabler/icons/outline/headphones.svg?raw'
 import { instapaper, karakeep, linkwarden } from './brandIcons.js'
 import highlight from '@tabler/icons/outline/highlight.svg?raw'
 import note from '@tabler/icons/outline/note.svg?raw'
+import qrcode from '@tabler/icons/outline/qrcode.svg?raw'
 import quote from '@tabler/icons/outline/quote.svg?raw'
 import language from '@tabler/icons/outline/language.svg?raw'
 import letterCase from '@tabler/icons/outline/letter-case.svg?raw'
@@ -93,6 +94,7 @@ export const ICONS = {
   login,
   news,
   plus,
+  qrcode,
   refresh,
   rss,
   search,

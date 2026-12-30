@@ -1,10 +1,11 @@
 import { reactive } from 'vue'
 
 /**
- * What lies over the pages: one short message, one menu, one question, one share sheet.
+ * What lies over the pages: one short message, one menu, one question, one share sheet,
+ * the scanner.
  * Anything may ask for them from here; AppOverlays.vue draws them.
  */
-export const ui = reactive({ toast: null, menu: null, question: null, share: null })
+export const ui = reactive({ toast: null, menu: null, question: null, share: null, isScanning: false })
 
 let toastTimer = null
 

@@ -18,19 +18,18 @@
         <p>{{ $t('settings.syncIndex.hint') }}</p>
       </template>
     </SettingsGroup>
-    <SettingsGroup
-      v-if="!isWebApp"
-      :title="$t('settings.transfer.title')"
-      :hint="$t('settings.transfer.hint')"
-    />
+    <SetupTransfer />
   </AppPage>
 </template>
 
 <script>
+import SetupTransfer from '../../components/SetupTransfer.vue'
 import { isWebApp } from '../../utils/target.js'
 
 export default {
   name: 'SyncSettings',
+
+  components: { SetupTransfer },
 
   data() {
     return { isWebApp }

@@ -69,6 +69,9 @@
     </main>
 
     <AppOverlays />
+    <AppDialog :open="ui.isScanning" :label="$t('scanner.title')" @close="ui.isScanning = false">
+      <QrScanner @found="onScanned" @close="ui.isScanning = false" />
+    </AppDialog>
   </div>
 </template>
 
@@ -78,6 +81,8 @@ import { Capacitor } from '@capacitor/core'
 import { markRaw } from 'vue'
 import AppVersion from './components/AppVersion.vue'
 import EmptyState from './components/EmptyState.vue'
+import QrScanner from './components/QrScanner.vue'
+import AppDialog from './components/ui/AppDialog.vue'
 import AppOverlays from './components/ui/AppOverlays.vue'
 import PageStack from './components/ui/PageStack.vue'
 import FeedPage from './pages/FeedPage.vue'
@@ -90,7 +95,7 @@ import { syncErrorText } from './utils/syncErrorText.js'
 import { storageGet, storageSet } from './utils/storage.js'
 import { layout } from './utils/layout.js'
 import { SHELVES } from './utils/shelves.js'
-import { askUser, closeTopmost, hideToast, showToast } from './utils/ui.js'
+import { askUser, closeTopmost, hideToast, showToast, ui } from './utils/ui.js'
 import { isExtension, isWebApp } from './utils/target.js'
 import { finishSignIn } from './utils/instapaperSignIn.js'
 import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
@@ -110,11 +115,12 @@ const CATCH_UP_AFTER_MS = 60 * 1000
 export default {
   name: 'App',
 
-  components: { AppOverlays, AppVersion, EmptyState, PageStack },
+  components: { AppDialog, AppOverlays, AppVersion, EmptyState, PageStack, QrScanner },
 
   data() {
     return {
       layout,
+      ui,
       isNative: Capacitor.isNativePlatform(),
       // No page before the stored articles are there: each one may expect them.
       isReady: false,
@@ -453,6 +459,11 @@ export default {
         confirmLabel: this.$t('setupLink.openSettings'),
       })
       if (isOpening) this.$router.push('/settings/sync')
+    },
+
+    onScanned(text) {
+      ui.isScanning = false
+      return this.onAppUrl(text)
     },
 
     describeSetup(setup) {
