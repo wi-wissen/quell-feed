@@ -29,6 +29,8 @@ const store = {
   archiveArticle: vi.fn(),
   unarchiveArticle: vi.fn(),
   removeArticle: vi.fn(),
+  toggleFavorite: vi.fn(),
+  restoreArticle: vi.fn(),
 }
 const mount = props => mountInApp(ArticleCard, { props, store })
 
@@ -54,6 +56,32 @@ const openMenu = host => host.querySelector('[title="[[article.more]]"]').click(
 beforeEach(() => {
   vi.clearAllMocks()
   document.body.innerHTML = ''
+})
+
+describe('the actions on the card', () => {
+  const titlesIn = host => [...host.querySelectorAll('button')].map(button => button.title)
+
+  it('has star, archive and delete in the reading list', async () => {
+    const host = mount({ article: article({ isSaved: true, feedId: null }), context: 'saved' })
+    expect(titlesIn(host)).toEqual([
+      '[[article.favorite]]',
+      '[[article.archive]]',
+      '[[article.delete]]',
+      '[[article.more]]',
+    ])
+    host.querySelector('[title="[[article.favorite]]"]').click()
+    expect(store.toggleFavorite).toHaveBeenCalledWith('a-1')
+    host.querySelector('[title="[[article.delete]]"]').click()
+    expect(store.toggleSave).toHaveBeenCalledWith('a-1')
+  })
+
+  it('offers no deleting in a feed', () => {
+    expect(titlesIn(mount({ article: article({ isSaved: true }), context: 'feed' }))).toEqual([
+      '[[article.favorite]]',
+      '[[article.unsave]]',
+      '[[article.more]]',
+    ])
+  })
 })
 
 // One verb, every list: a gesture whose meaning depends on the tab cannot be learned.

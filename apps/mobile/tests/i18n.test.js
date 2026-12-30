@@ -140,7 +140,7 @@ describe('the sync pages use their own i18n namespace', () => {
     const { SYNC_ERROR_KEYS } = await import('@quell-feed/core/syncErrors.js')
 
     for (const locale of [de, en]) {
-      for (const namespace of ['sync', 'karakeep', 'linkwarden']) {
+      for (const namespace of ['sync', 'instapaper', 'karakeep', 'linkwarden']) {
         for (const key of Object.values(SYNC_ERROR_KEYS)) {
           expect(locale.settings[namespace].errors[key], `settings.${namespace}.errors.${key}`).toBeTruthy()
         }

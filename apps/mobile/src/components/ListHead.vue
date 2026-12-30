@@ -4,11 +4,11 @@
 -->
 <template>
   <div
-    class="mx-auto flex h-16 w-full max-w-3xl items-center gap-1 pr-3 pl-5 wide:h-20 roomy:gap-2 roomy:px-5"
+    class="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 pr-3 pl-4 roomy:h-20 roomy:gap-2 roomy:px-5"
   >
     <h1
       v-if="isRoomy || !isSearching"
-      class="mr-auto truncate text-2xl font-bold tracking-tight roomy:text-3xl"
+      class="mr-auto truncate text-xl font-bold tracking-tight roomy:text-3xl"
     >
       {{ title }}
     </h1>
@@ -46,7 +46,7 @@
     <slot></slot>
     <RouterLink
       :to="addPath"
-      class="ml-1 flex h-10 flex-none items-center gap-1.5 rounded-full bg-fill px-2.5 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 roomy:pr-4.5"
+      class="ml-1 flex h-9 flex-none items-center gap-1.5 rounded-full bg-fill px-2 font-semibold text-on-fill transition-opacity hover:opacity-85 active:opacity-70 roomy:h-10 roomy:pr-4.5 roomy:pl-3"
       :title="$t('add.title')"
     >
       <AppIcon name="plus" class="text-xl" />

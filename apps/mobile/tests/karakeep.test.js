@@ -8,8 +8,8 @@ import {
   resolveKarakeepConfig,
   syncWithKarakeep,
   testKarakeepConnection,
-  urlKey,
 } from '../src/utils/karakeep.js'
+import { urlKey } from '@quell-feed/core/links.js'
 
 const API_KEY = 'ak1_super_secret_key_1234567890'
 

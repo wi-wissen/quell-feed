@@ -1,6 +1,6 @@
 <template>
   <AppPage beside-list :title="$t('settings.sections.sync.title')">
-    <!-- The text of each row is the point of this page: the four are not interchangeable, and
+    <!-- The text of each row is the point of this page: they are not interchangeable, and
          each says in one sentence what it does and what it cannot do. -->
     <SettingsGroup>
       <SettingsRow
@@ -48,6 +48,12 @@ export default {
           route: '/settings/sync/webdav',
           icon: 'cloud',
           enabled: this.$store.settings.webdav.enabled,
+        },
+        {
+          id: 'instapaper',
+          route: '/settings/sync/instapaper',
+          icon: 'bookmark',
+          enabled: this.$store.instapaperConnected,
         },
         {
           id: 'karakeep',

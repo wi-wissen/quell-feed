@@ -28,3 +28,18 @@ export function extractLinks(text) {
   }
   return [...links]
 }
+
+/**
+ * What two addresses of the same page have in common: without the part behind #, a slash at
+ * the end or `www.`. For comparing only.
+ */
+export function urlKey(url) {
+  const text = String(url ?? '').trim()
+  try {
+    const { protocol, hostname, port, pathname, search } = new URL(text)
+    const host = hostname.toLowerCase().replace(/^www\./, '')
+    return `${protocol}//${host}${port && `:${port}`}${pathname.replace(/\/+$/, '')}${search}`
+  } catch {
+    return text.toLowerCase()
+  }
+}

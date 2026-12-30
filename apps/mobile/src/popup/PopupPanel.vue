@@ -44,7 +44,10 @@
       <p v-if="error" class="panel__error" role="alert">{{ error }}</p>
     </template>
 
-    <button type="button" class="panel__open" @click="open(false)">{{ $t('popup.openList') }}</button>
+    <button type="button" class="panel__open" @click="open(false)">
+      <img src="/favicon.svg" alt="" />
+      {{ $t('popup.openApp') }}
+    </button>
   </main>
 </template>
 

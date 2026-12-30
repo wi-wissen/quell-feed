@@ -164,12 +164,21 @@ button.panel__article:hover {
 }
 
 .panel__open {
-  justify-self: start;
-  padding: 0;
-  color: var(--q-accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -18px -18px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--q-border);
   font-size: 14px;
+  font-weight: 600;
+}
+
+.panel__open img {
+  width: 18px;
+  height: 18px;
 }
 
 .panel__open:hover {
-  text-decoration: underline;
+  background: var(--q-surface);
 }

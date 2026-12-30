@@ -33,6 +33,9 @@ function fakeStore(articles = ARTICLES) {
     get archivedArticles() {
       return this.articles.filter(a => Boolean(a.isArchived))
     },
+    get favoriteArticles() {
+      return this.articles.filter(a => Boolean(a.isFavorite))
+    },
     getSourceLabel: () => 'source',
     getArticleById: id => ARTICLES.find(a => a.id === id),
   }
@@ -53,6 +56,17 @@ const cardsIn = host => [...host.querySelectorAll('.stub-card')]
 
 afterEach(() => {
   document.body.innerHTML = ''
+})
+
+describe('the favorites', () => {
+  it('shows the starred ones of both halves, each with the actions of its own', async () => {
+    const host = mountPage(
+      SavedPage,
+      fakeStore([ARTICLES[0], ...ARTICLES.map(a => ({ ...a, id: `${a.id}-f`, isFavorite: true }))]),
+    )
+    await show(host, 'favorites')
+    expect(cardsIn(host).map(card => card.dataset.context)).toEqual(['saved', 'archive'])
+  })
 })
 
 describe('the archive half of the reading list', () => {

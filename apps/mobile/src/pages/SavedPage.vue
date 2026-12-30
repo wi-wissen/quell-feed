@@ -11,9 +11,9 @@
 
     <SegmentedControl
       v-model="segment"
-      class="mx-5 mb-2 roomy:w-fit"
+      class="mx-4 mb-2 roomy:w-fit"
       :label="$t('nav.saved')"
-      :options="['open', 'archive'].map(id => ({ value: id, label: $t(`list.${id}`) }))"
+      :options="['open', 'favorites', 'archive'].map(id => ({ value: id, label: $t(`list.${id}`) }))"
     />
 
     <EmptyState v-if="articles.length === 0" :icon="emptyIcon" :text="emptyText" />
@@ -23,7 +23,7 @@
         :key="article.id"
         :article="article"
         :source-label="$store.getSourceLabel(article)"
-        :context="segment === 'archive' ? 'archive' : 'saved'"
+        :context="article.isArchived ? 'archive' : 'saved'"
       />
     </div>
   </AppPage>
@@ -42,7 +42,8 @@ export default {
 
   data() {
     return {
-      // 'open' is the reading list, 'archive' what was filed away from it.
+      // 'open' is the reading list, 'archive' what was filed away from it, 'favorites' the
+      // starred ones of both.
       segment: 'open',
       query: '',
     }
@@ -50,18 +51,21 @@ export default {
 
   computed: {
     shelf() {
-      return this.segment === 'archive' ? this.$store.archivedArticles : this.$store.savedArticles
+      const { savedArticles, favoriteArticles, archivedArticles } = this.$store
+      return { open: savedArticles, favorites: favoriteArticles, archive: archivedArticles }[this.segment]
     },
     articles() {
       return this.shelf.filter(a => matchesQuery(a, this.$store.getSourceLabel(a), this.query))
     },
     emptyIcon() {
       if (this.query) return 'search'
-      return this.segment === 'archive' ? 'archive' : 'bookmark'
+      return { open: 'bookmark', favorites: 'star', archive: 'archive' }[this.segment]
     },
     emptyText() {
       if (this.query) return this.$t('list.noResults')
-      return this.$t(this.segment === 'archive' ? 'archive.empty' : 'saved.empty')
+      return this.$t(
+        { open: 'saved.empty', favorites: 'favorites.empty', archive: 'archive.empty' }[this.segment],
+      )
     },
   },
 }

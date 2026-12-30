@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quell Feed: Instapaper</title>
+<meta name="robots" content="noindex">
+<!-- Instapaper leads back here after signing in, and the address contains a code that works once.
+     The app takes it from here; nothing on this page loads or sends anything elsewhere. -->
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main { display: grid; gap: 20px; place-content: center; justify-items: center; min-height: 100vh; padding: 24px; text-align: center; }
+main img { width: 56px; }
+main h1, main p { margin: 0; }
+main a { padding: 12px 24px; border-radius: 12px; background: #1f4f8f; color: #fff; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <img src="assets/favicon.svg" alt="">
+  <h1 id="title">Almost done</h1>
+  <p id="text">Go back to Quell Feed to finish connecting Instapaper.</p>
+  <a id="open" href="de.quellfeed://instapaper">Open Quell Feed</a>
+</main>
+<script>
+if (navigator.language.startsWith('de')) {
+  document.documentElement.lang = 'de'
+  document.getElementById('title').textContent = 'Fast fertig'
+  document.getElementById('text').textContent = 'Geh zurück zu Quell Feed, um Instapaper zu verbinden.'
+  document.getElementById('open').textContent = 'Quell Feed öffnen'
+}
+const app = 'de.quellfeed://instapaper' + location.search
+document.getElementById('open').href = app
+// Only a phone has the app. In a browser the extension takes over and closes this tab.
+if (/Android|iPhone|iPad/.test(navigator.userAgent)) location.href = app
+</script>
+</body>
+</html>

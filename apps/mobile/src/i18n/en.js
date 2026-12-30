@@ -15,6 +15,7 @@ export default {
   list: {
     pickOne: 'Pick an article on the left.',
     open: 'Unread',
+    favorites: 'Favorites',
     archive: 'Archive',
     all: 'All',
     search: 'Search',
@@ -40,7 +41,7 @@ export default {
     archive: 'Archive',
     restore: 'Back to the list',
     read: 'Open in the reading view',
-    openList: 'Open reading list',
+    openApp: 'Open Quell Feed',
   },
   share: {
     title: 'Share',
@@ -59,6 +60,9 @@ export default {
   saved: {
     empty: 'Nothing saved yet. Swipe an article to the left.',
   },
+  favorites: {
+    empty: 'No favorites yet. Tap the star of an article.',
+  },
   archive: {
     archived: 'Archived.',
     restored: 'Back on your reading list.',
@@ -73,6 +77,11 @@ export default {
     hideList: 'Hide list',
     showList: 'Show list',
     more: 'More',
+    favorite: 'Mark as favorite',
+    unfavorite: 'Remove from favorites',
+    isFavorite: 'Favorite',
+    minutesShort: '{n} min',
+    deleted: 'Deleted.',
     share: 'Share',
     save: 'Save',
     unsave: 'Unsave',
@@ -193,6 +202,10 @@ export default {
         subtitle:
           'Your own KaraKeep server — saved articles only, but the best field fit: publication date, archive and the saved flag all have a home there.',
       },
+      instapaper: {
+        title: 'Instapaper',
+        subtitle: 'Reading list, archive and favorites, in both directions, by itself.',
+      },
       linkwarden: {
         title: 'Linkwarden',
         subtitle:
@@ -278,6 +291,40 @@ export default {
         invalidPayload: 'KaraKeep answered, but the app cannot make sense of the answer.',
         requestFailed: 'Request to KaraKeep failed.',
         notConfigured: 'Enter the server URL and API key first.',
+      },
+    },
+    instapaper: {
+      title: 'Instapaper',
+      hint: 'Syncs reading list, archive and favorites in both directions. What you delete in one place disappears from the other. Folders stay at Instapaper, your read state stays here.',
+      signIn: 'Sign in to Instapaper',
+      ownToken: 'Or with a token of your own',
+      createApp: 'Create an app of your own at Instapaper.',
+      generateToken: 'Generate an access token on the page of that app. It is shown only once.',
+      pasteToken: 'Paste it here.',
+      help: 'How Instapaper explains it',
+      token: 'Access token',
+      connect: 'Connect',
+      connected: 'Connected to Instapaper.',
+      connectedHint: 'Changes go back and forth by themselves.',
+      account: 'Account',
+      lastSync: 'Last sync',
+      never: 'Never',
+      syncNow: 'Sync now',
+      disconnect: 'Disconnect',
+      done: 'Synced with Instapaper: {pushed} up, {pulled} down.',
+      errors: {
+        signInFailed: 'Signing in to Instapaper did not work. Please try again.',
+        unauthorized: 'Instapaper does not accept this token.',
+        forbidden: 'Instapaper does not allow this app.',
+        notFound: 'Instapaper no longer has this article.',
+        conflict: 'Something was changed at the same time. Try again.',
+        rateLimited: 'Too many requests to Instapaper. Please wait a moment.',
+        aborted: 'Cancelled.',
+        serverError: 'Instapaper reported an error.',
+        networkError: 'Could not reach Instapaper.',
+        invalidPayload: 'Instapaper sent an unexpected answer.',
+        requestFailed: 'Request to Instapaper failed.',
+        notConfigured: 'Connect your account first.',
       },
     },
     linkwarden: {

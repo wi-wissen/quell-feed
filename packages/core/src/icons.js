@@ -39,6 +39,7 @@ import server2 from '@tabler/icons/outline/server-2.svg?raw'
 import settings from '@tabler/icons/outline/settings.svg?raw'
 import share2 from '@tabler/icons/outline/share-2.svg?raw'
 import sparkles from '@tabler/icons/outline/sparkles.svg?raw'
+import star from '@tabler/icons/outline/star.svg?raw'
 import tool from '@tabler/icons/outline/tool.svg?raw'
 import transfer from '@tabler/icons/outline/transfer.svg?raw'
 import trash from '@tabler/icons/outline/trash.svg?raw'
@@ -49,6 +50,7 @@ import playerPlayFilled from '@tabler/icons/filled/player-play.svg?raw'
 import playerSkipBackFilled from '@tabler/icons/filled/player-skip-back.svg?raw'
 import playerSkipForwardFilled from '@tabler/icons/filled/player-skip-forward.svg?raw'
 import settingsFilled from '@tabler/icons/filled/settings.svg?raw'
+import starFilled from '@tabler/icons/filled/star.svg?raw'
 
 export const ICONS = {
   'alert-circle': alertCircle,
@@ -85,6 +87,7 @@ export const ICONS = {
   settings,
   'share-2': share2,
   sparkles,
+  star,
   tool,
   transfer,
   trash,
@@ -95,6 +98,7 @@ export const ICONS = {
   'player-skip-back-filled': playerSkipBackFilled,
   'player-skip-forward-filled': playerSkipForwardFilled,
   'settings-filled': settingsFilled,
+  'star-filled': starFilled,
 }
 
 export function getIconSvg(name) {

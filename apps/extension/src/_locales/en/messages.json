@@ -4,5 +4,5 @@
   },
   "save": { "message": "Save to Quell Feed" },
   "saved": { "message": "Saved in Quell Feed" },
-  "open": { "message": "Open reading list" }
+  "open": { "message": "Open Quell Feed" }
 }

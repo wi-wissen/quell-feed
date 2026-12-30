@@ -63,6 +63,10 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          # Our application at Instapaper. Without it people can still use a token of their own.
+          VITE_INSTAPAPER_CLIENT_ID: ${{ secrets.INSTAPAPER_CLIENT_ID }}
+          VITE_INSTAPAPER_CLIENT_SECRET: ${{ secrets.INSTAPAPER_CLIENT_SECRET }}
       - run: npx cap sync android
         working-directory: apps/mobile
 
@@ -106,6 +110,10 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          # Our application at Instapaper. Without it people can still use a token of their own.
+          VITE_INSTAPAPER_CLIENT_ID: ${{ secrets.INSTAPAPER_CLIENT_ID }}
+          VITE_INSTAPAPER_CLIENT_SECRET: ${{ secrets.INSTAPAPER_CLIENT_SECRET }}
       - run: npx cap sync ios
         working-directory: apps/mobile
 
@@ -155,6 +163,10 @@ jobs:
       # Mozilla refuses a version they have seen before, so it comes from the tag, too.
       - run: npm version --no-git-tag-version --allow-same-version -w @quell-feed/extension "${GITHUB_REF_NAME#v}"
       - run: npm run build:extension
+        env:
+          # Our application at Instapaper. Without it people can still use a token of their own.
+          VITE_INSTAPAPER_CLIENT_ID: ${{ secrets.INSTAPAPER_CLIENT_ID }}
+          VITE_INSTAPAPER_CLIENT_SECRET: ${{ secrets.INSTAPAPER_CLIENT_SECRET }}
       - run: npm run lint -w @quell-feed/extension
       - name: Sign for Firefox
         env:
