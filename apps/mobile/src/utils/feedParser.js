@@ -1,3 +1,4 @@
+import { newId } from '@quell-feed/core/id.js'
 import { httpGet } from './http.js'
 import { normalizeLanguageTag } from '@quell-feed/core/language.js'
 
@@ -126,7 +127,7 @@ export function extractImage(item) {
 
 export function normalizeArticle(item, feedId) {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     feedId,
     url: item.link || item.guid || '',
     title: normalizeFeedText(item.title || ''),

@@ -1,5 +1,5 @@
-# Quell Feed on your own machine. This file and .env are all you need:
-#   https://quellfeed.de/server explains it step by step.
+# Quell Feed with Docker Compose. You do not need this file, a single command is enough:
+#   https://quellfeed.de/server
 #
 #   docker compose up -d
 #   docker compose logs quell | grep -A3 "admin user"      the admin's first password

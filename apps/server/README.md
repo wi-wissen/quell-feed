@@ -9,19 +9,30 @@ One container, one file with settings, SQLite. It needs about 250 MB of memory.
 ## Start
 
 ```bash
-cp .env.example .env
-docker compose up -d
-docker compose logs quell | grep -A3 "admin user"
+docker run -d --name quell-feed --restart unless-stopped \
+  -p 4000:4000 -v quell:/data \
+  ghcr.io/wi-wissen/quell-feed-server
+docker logs quell-feed 2>&1 | grep password
 ```
 
-The last command shows the first admin's password. The admin interface is at `/_/admin/`,
-the user name is `admin@localhost`. Change the password there.
+That is all. The app is at `http://<address of the computer>:4000`. Sign in as `admin@localhost`
+with the password from the log, on every device. More accounts and a new password: `/_/admin/`.
 
-The container listens on `127.0.0.1:4000` only. `COMPOSE_PROFILES=https` in `.env` starts
-[Caddy](https://caddyserver.com/) in front of it, with a certificate for `PUBLIC_URL`. With a
-reverse proxy of your own, leave that out and point it at the port.
+Every setting is an environment variable (`-e NAME=value`), the list is in
+[.env.example](.env.example). To use the server away from home, put HTTPS in front of port 4000
+with any reverse proxy and set `PUBLIC_URL`, which links in e-mails start with.
 
-The same as a guide for people who do not have this repository: [quellfeed.de/server](https://quellfeed.de/server).
+### With Docker Compose
+
+[compose.yaml](compose.yaml) reads the settings from `.env` and can start
+[Caddy](https://caddyserver.com/) for HTTPS (`COMPOSE_PROFILES=https`) and an S3 server. It
+listens on `127.0.0.1:4000` only.
+
+```bash
+cp .env.example .env
+docker compose up -d
+docker compose logs quell | grep password
+```
 
 With your own changes, from this checkout:
 
@@ -31,7 +42,7 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 
 ## Who gets in
 
-`SIGNUP` in `.env` decides, and can be changed at any time followed by `docker compose up -d`:
+`SIGNUP` decides, and can be changed at any time, followed by a restart:
 
 | | Register | Then |
 |---|---|---|

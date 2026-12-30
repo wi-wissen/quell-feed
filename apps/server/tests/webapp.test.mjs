@@ -44,7 +44,9 @@ beforeAll(async () => {
     AI_API_KEY: 'key',
     AI_MODEL: 'model',
   })
-  browser = await chromium.launch()
+  browser = await chromium.launch({
+    args: ['--no-proxy-server', '--host-resolver-rules=MAP raspberrypi.home.arpa 127.0.0.1'],
+  })
 })
 afterAll(async () => {
   await browser?.close()
@@ -116,6 +118,27 @@ it('takes someone from the first visit to the summary of an article, and to the 
   await second.getByText('Ein stiller Morgen.').waitFor()
 
   expect(problems).toEqual([])
+})
+
+it('works in the home network without HTTPS', async () => {
+  const admin = await signInAdmin(server)
+  await admin.createUser('mia@example.com')
+  const page = await open(server.baseUrl.replace('127.0.0.1', 'raspberrypi.home.arpa'))
+  expect(await page.evaluate(() => isSecureContext)).toBe(false)
+  await fillIn(page, 'mia@example.com')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByText('Your account is waiting for approval').waitFor()
+  await admin.approve('mia@example.com')
+  await page.getByText('Check again').click()
+  await page.getByText('Changes go to the server by themselves').waitFor()
+  await page.getByRole('link', { name: 'Saved', exact: true }).click()
+  await page.locator('a[href="#/add/link"]').click()
+  await page.locator('textarea[name=links]').fill(`${site.url}/hafen`)
+  await page.locator('textarea[name=links]').press('Enter')
+  await page.getByText('Der Hafen').first().waitFor()
+
+  const mia = await ServerSession.login(server.baseUrl, 'mia@example.com', PASSWORD)
+  await until(async () => (await mia.pullLibrary()).items.length === 1, 'the article on the server')
 })
 
 it('says what is wrong with a login', async () => {

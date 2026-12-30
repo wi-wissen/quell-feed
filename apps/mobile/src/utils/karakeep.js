@@ -1,3 +1,4 @@
+import { newId as randomId } from '@quell-feed/core/id.js'
 import { debug } from '@quell-feed/core/log.js'
 import { timeoutSignal } from './http.js'
 
@@ -601,7 +602,7 @@ export async function pullFromKarakeep(settings, options = {}) {
   const config = resolveKarakeepConfig(settings)
   if (!isKarakeepConfigured(config)) throw new Error('not_configured')
 
-  const newId = options.newId || (() => crypto.randomUUID())
+  const newId = options.newId || randomId
   const bookmarks = await fetchAllBookmarks(config, options)
 
   // Deduped by URL, not by id: a library can hold the same link twice (and a broken
@@ -702,7 +703,7 @@ export async function syncWithKarakeep(localArticles, settings, options = {}) {
   const config = resolveKarakeepConfig(settings)
   if (!isKarakeepConfigured(config)) throw new Error('not_configured')
 
-  const newId = options.newId || (() => crypto.randomUUID())
+  const newId = options.newId || randomId
   const locals = Array.isArray(localArticles) ? localArticles : []
 
   const bookmarks = await fetchAllBookmarks(config, options)
