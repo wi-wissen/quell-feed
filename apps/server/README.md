@@ -4,6 +4,9 @@ Keeps feeds, reading list and read state the same on every device. It also offer
 to everyone who uses it, keeps the pages saved with the browser extension, and serves the app
 as a website. The app works without it.
 
+It is [TrailBase](https://trailbase.io/) with a module of ours, see
+[what it is made of](#what-it-is-made-of).
+
 One container, one file with settings, SQLite. It needs about 250 MB of memory.
 
 ## Start
@@ -21,6 +24,38 @@ with the password from the log, on every device. More accounts and a new passwor
 Every setting is an environment variable (`-e NAME=value`), the list is in
 [.env.example](.env.example). To use the server away from home, put HTTPS in front of port 4000
 with any reverse proxy and set `PUBLIC_URL`, which links in e-mails start with.
+
+### Without Docker
+
+On Linux and macOS, much like [TrailBase itself](https://trailbase.io/getting-started/install):
+
+```bash
+curl -sSL https://quellfeed.de/install.sh | sh
+~/.local/bin/quell-feed-server
+```
+
+[The script](../../docs/install.sh) downloads TrailBase from its own releases and our part from
+ours. The first start prints the password. Settings go in front of the command
+(`SIGNUP=open … quell-feed-server`), the data is in `~/.local/share/quell-feed/data`. Run the
+script again and restart to update.
+
+To keep it running on Linux, save this as `~/.config/systemd/user/quell-feed.service`:
+
+```ini
+[Service]
+ExecStart=%h/.local/bin/quell-feed-server
+#Environment=SIGNUP=closed
+Restart=always
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user enable --now quell-feed
+loginctl enable-linger
+journalctl --user -u quell-feed | grep password
+```
 
 ### With Docker Compose
 
@@ -90,6 +125,7 @@ guest/          a WebAssembly module in Rust that runs inside TrailBase
   guard.rs      … but never from the network the server stands in
 migrations/     the tables
 entrypoint.sh   turns the environment into TrailBase's configuration
+bundle.sh       packs all this for the way without Docker
 tests/          against the real server
 ```
 

@@ -23,7 +23,7 @@
 
 <main class="guide">
   <h1>Dein eigener Server</h1>
-  <p class="lede">Eine Leseliste auf allen Geräten, bei dir zu Hause. Du brauchst nur <a href="https://docs.docker.com/engine/install/">Docker</a> und einen Befehl. Es läuft auf einem NAS, einem Raspberry Pi (64 Bit) oder einem gemieteten Server.</p>
+  <p class="lede">Eine Leseliste auf allen Geräten, bei dir zu Hause. Du brauchst nur <a href="https://docs.docker.com/engine/install/">Docker</a> und einen Befehl. Es läuft auf einem NAS, einem Raspberry Pi (64 Bit) oder einem gemieteten Server. Dahinter steckt <a href="https://trailbase.io/">TrailBase</a> mit einem Modul von uns.</p>
 
   <ol class="steps">
     <li>
@@ -44,6 +44,15 @@
   </ol>
 
   <section class="more">
+    <div><h3>Ohne Docker</h3><p>Unter Linux und macOS geht es auch direkt. Der erste Befehl lädt TrailBase und unser Modul, der zweite startet den Server und zeigt beim ersten Mal das Passwort:</p><div class="code"><pre tabindex="0"><code>curl -sSL https://quellfeed.de/install.sh | sh
+~/.local/bin/quell-feed-server</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div><p>Er läuft, solange das Fenster offen ist. Als Dienst richtest du ihn mit der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#without-docker">Readme</a> ein. Zum Aktualisieren führst du den ersten Befehl noch einmal aus.</p></div>
+    <div><h3>Was drinsteckt</h3><p><a href="https://trailbase.io/">TrailBase</a> ist ein einzelnes Programm mit einer SQLite-Datenbank. Es bringt Konten, Mailversand, Dateien und die Verwaltung unter <code>/_/admin/</code> mit. Von uns kommt dazu:</p>
+      <ul>
+        <li>der Abgleich deiner Leseliste, Feeds und Lesestände</li>
+        <li>die Freigabe neuer Personen</li>
+        <li>eine KI für alle auf dem Server, ohne dass jemand den Schlüssel sieht</li>
+        <li>das Laden von Artikeln und die Quell Feed App im Browser</li>
+      </ul></div>
     <div><h3>Auch von unterwegs</h3><p>Dafür brauchst du eine eigene Adresse mit HTTPS. Hast du schon einen Reverse-Proxy, leite ihn auf Port 4000. Sonst erledigt <a href="https://caddyserver.com/docs/install">Caddy</a> das samt Zertifikat:</p><div class="code"><pre tabindex="0"><code>caddy reverse-proxy --from quell.example.com --to :4000</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
     <div><h3>Freunde einladen</h3><p>Von allein kommt niemand auf deinen Server. Unter <code>/_/admin/accounts</code> legst du mit <em>Add</em> ein Konto an und gibst Adresse und Passwort weiter. Das geht sofort und ohne Mailversand. Ein neues Passwort setzt du an derselben Stelle.</p></div>
     <div><h3>Registrierung öffnen</h3><p>Sollen sich Leute selbst anmelden, braucht der Server ein Postfach zum Versenden, denn neue Adressen werden per Mail bestätigt. Auch „Passwort vergessen“ läuft darüber. Starte ihn mit diesen Angaben neu, deine Daten bleiben erhalten:</p><div class="code"><pre tabindex="0"><code>docker rm -f quell-feed
@@ -62,7 +71,7 @@ docker run -d --name quell-feed --restart unless-stopped \
         <li><code>SIGNUP=closed</code>: Nur du legst Konten an. So ist es ohne Angabe.</li>
       </ul>
       <p>Der Versand läuft über Port 587 mit STARTTLS. Verlangt dein Anbieter Port 465, ergänze <code>-e SMTP_PORT=465 -e SMTP_ENCRYPTION=tls</code>.</p></div>
-    <div><h3>Einstellungen</h3><p>Jede ist eine Umgebungsvariable im ersten Befehl. Mit <code>-e AI_API_KEY=…</code>, einem Schlüssel von <a href="https://openrouter.ai/">OpenRouter</a>, können zum Beispiel alle auf deinem Server zusammenfassen und übersetzen. Die ganze Liste steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme</a>.</p></div>
+    <div><h3>Einstellungen</h3><p>Jede ist eine Umgebungsvariable beim Starten. Mit <code>-e AI_API_KEY=…</code>, einem Schlüssel von <a href="https://openrouter.ai/">OpenRouter</a>, können zum Beispiel alle auf deinem Server zusammenfassen und übersetzen. Die ganze Liste steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme</a>.</p></div>
     <div><h3>Aktualisieren</h3><p>Führe diese beiden Befehle aus und starte danach wieder wie beim letzten Mal. Deine Daten bleiben im Volume <code>quell</code>, das ist auch alles, was du sichern musst.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
 docker rm -f quell-feed</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
   </section>

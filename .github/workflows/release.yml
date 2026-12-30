@@ -9,6 +9,8 @@ name: Release
 #   firefox-updates.json           where installed extensions look for a newer version
 #   quell-feed-<tag>-chrome.zip    the extension for the Chrome Web Store
 #
+#   quell-feed-server.tar.gz       our part of the server, for quellfeed.de/install.sh
+#
 # and the server as a container image: ghcr.io/<owner>/quell-feed-server.
 #
 # The Android signature needs four repository secrets — see README, section "Releases".
@@ -174,7 +176,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
@@ -194,3 +196,9 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/quell-feed-server:latest
             ghcr.io/${{ github.repository_owner }}/quell-feed-server:${{ github.ref_name }}
+      # For quellfeed.de/install.sh: our part without TrailBase.
+      - run: apps/server/bundle.sh "ghcr.io/$GITHUB_REPOSITORY_OWNER/quell-feed-server:$GITHUB_REF_NAME" quell-feed-server.tar.gz
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: quell-feed-server.tar.gz
+          generate_release_notes: true

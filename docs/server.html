@@ -23,7 +23,7 @@
 
 <main class="guide">
   <h1>Your own server</h1>
-  <p class="lede">One reading list on every device, at your place. All you need is <a href="https://docs.docker.com/engine/install/">Docker</a> and one command. It runs on a NAS, a Raspberry Pi (64-bit) or a rented server.</p>
+  <p class="lede">One reading list on every device, at your place. All you need is <a href="https://docs.docker.com/engine/install/">Docker</a> and one command. It runs on a NAS, a Raspberry Pi (64-bit) or a rented server. Inside is <a href="https://trailbase.io/">TrailBase</a> with a module of ours.</p>
 
   <ol class="steps">
     <li>
@@ -44,6 +44,15 @@
   </ol>
 
   <section class="more">
+    <div><h3>Without Docker</h3><p>On Linux and macOS it also runs directly. The first command downloads TrailBase and our module, the second starts the server and shows the password the first time:</p><div class="code"><pre tabindex="0"><code>curl -sSL https://quellfeed.de/install.sh | sh
+~/.local/bin/quell-feed-server</code></pre><button type="button" data-copy="Copied">Copy</button></div><p>It runs as long as the window is open. The <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#without-docker">readme</a> shows how to make it a service. To update, run the first command again.</p></div>
+    <div><h3>What is inside</h3><p><a href="https://trailbase.io/">TrailBase</a> is a single program with an SQLite database. It brings accounts, mail, files and the administration at <code>/_/admin/</code>. We add:</p>
+      <ul>
+        <li>the sync of your reading list, feeds and what you have read</li>
+        <li>letting in new people one by one</li>
+        <li>an AI for everyone on the server, without anyone seeing the key</li>
+        <li>fetching articles, and the Quell Feed app in the browser</li>
+      </ul></div>
     <div><h3>Away from home</h3><p>This takes an address of your own with HTTPS. If you run a reverse proxy, point it at port 4000. Otherwise <a href="https://caddyserver.com/docs/install">Caddy</a> does it, certificate included:</p><div class="code"><pre tabindex="0"><code>caddy reverse-proxy --from quell.example.com --to :4000</code></pre><button type="button" data-copy="Copied">Copy</button></div></div>
     <div><h3>Invite friends</h3><p>Nobody gets onto your server by themselves. At <code>/_/admin/accounts</code> you create an account with <em>Add</em> and pass on the address and password. That works at once and without sending mail. You set a new password in the same place.</p></div>
     <div><h3>Open registration</h3><p>If people should sign up themselves, the server needs a mailbox to send from, because new addresses are confirmed by e-mail. “Forgot password” uses it too. Start it again with these settings, your data stays:</p><div class="code"><pre tabindex="0"><code>docker rm -f quell-feed
@@ -62,7 +71,7 @@ docker run -d --name quell-feed --restart unless-stopped \
         <li><code>SIGNUP=closed</code>: only you create accounts. This is the default.</li>
       </ul>
       <p>Mail goes out through port 587 with STARTTLS. If your provider wants port 465, add <code>-e SMTP_PORT=465 -e SMTP_ENCRYPTION=tls</code>.</p></div>
-    <div><h3>Settings</h3><p>Each one is an environment variable in the first command. With <code>-e AI_API_KEY=…</code>, a key from <a href="https://openrouter.ai/">OpenRouter</a>, everyone on your server can summarize and translate. The whole list is in the <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">readme</a>.</p></div>
+    <div><h3>Settings</h3><p>Each one is an environment variable at the start. With <code>-e AI_API_KEY=…</code>, a key from <a href="https://openrouter.ai/">OpenRouter</a>, everyone on your server can summarize and translate. The whole list is in the <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">readme</a>.</p></div>
     <div><h3>Update</h3><p>Run these two commands, then start again the way you did last time. Your data stays in the volume <code>quell</code>, which is also all you need to back up.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
 docker rm -f quell-feed</code></pre><button type="button" data-copy="Copied">Copy</button></div></div>
   </section>
