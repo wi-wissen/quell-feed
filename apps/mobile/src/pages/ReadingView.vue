@@ -9,12 +9,10 @@
           <AppIcon :name="primaryActionIcon" class="text-xl" />
           {{ primaryActionLabel }}
         </AppButton>
-        <IconButton
-          v-if="speechAvailable"
-          icon="headphones"
-          :label="$t('article.speak')"
-          @click="openSpeech"
-        />
+        <AppButton v-if="speechAvailable" class="mr-1 min-h-10" @click="openSpeech">
+          <AppIcon name="headphones" class="text-xl" />
+          {{ $t('article.speak') }}
+        </AppButton>
         <IconButton v-if="translateInToolbar" :label="translateLabel" @click="toggleTranslation">
           <AppSpinner v-if="translating" />
           <AppIcon v-else name="language" :class="showTranslation && 'text-accent'" :label="translateLabel" />

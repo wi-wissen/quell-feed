@@ -46,19 +46,21 @@ docker compose -f compose.yaml -f compose.build.yaml up -d --build
 
 | | Register | Then |
 |---|---|---|
-| `closed` (default) | nobody | You create accounts in the admin interface under *Users*. |
-| `approval` | anyone | They confirm their address, sign in and wait. In the admin interface, open the table `access`, find the e-mail address and set `approved` to 1. |
+| `closed` (default) | nobody | You create accounts at `/_/admin/accounts` with *Add* and pass on the password. Works without mail. |
+| `approval` | anyone | They confirm their address, sign in and wait. At `/_/admin/table/access`, find the e-mail address and set `approved` to 1. |
 | `open` | anyone | They confirm their address and can start. |
 
 `approval` and `open` need a mail server (`SMTP_…`), because addresses are confirmed by
-e-mail. "Forgot password" needs it as well.
+e-mail. "Forgot password" needs it as well; without one, you set the new password at
+`/_/admin/accounts`.
 
 Setting `approved` back to 0 locks a person out within seconds. Deleting the user deletes
 everything of theirs.
 
 ## AI
 
-With `AI_API_KEY` set, everyone who is let in can summarize and translate on your key.
+With `AI_API_KEY` set, everyone who is let in can summarize and translate on your key. It is a
+key for [OpenRouter](https://openrouter.ai/) unless `AI_BASE_URL` and `AI_MODEL` say otherwise.
 `AI_DAILY_LIMIT` caps the requests per person and day (UTC). The key, the address and the
 model never reach the app. Set a spending limit at your provider all the same.
 

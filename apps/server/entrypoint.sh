@@ -7,7 +7,9 @@ set -eu
 : "${DEPOT:=/data}" "${APP_DIR:=/app}" "${TRAIL:=/app/trail}" "${ADDRESS:=0.0.0.0:4000}"
 : "${PUBLIC_URL:=http://localhost:4000}" "${SIGNUP:=closed}"
 : "${SMTP_HOST:=}" "${SMTP_PORT:=587}" "${SMTP_USER:=}" "${SMTP_PASSWORD:=}" "${SMTP_ENCRYPTION:=starttls}"
-: "${MAIL_FROM:=}" "${AI_BASE_URL:=}" "${AI_API_KEY:=}" "${AI_MODEL:=}" "${AI_DAILY_LIMIT:=200}"
+: "${MAIL_FROM:=}" "${AI_API_KEY:=}" "${AI_DAILY_LIMIT:=200}"
+# The key alone switches the AI on.
+: "${AI_BASE_URL:=https://openrouter.ai/api/v1}" "${AI_MODEL:=deepseek/deepseek-v4.1-flash}"
 : "${S3_ENDPOINT:=}" "${S3_BUCKET:=}" "${S3_REGION:=us-east-1}" "${S3_ACCESS_KEY:=}" "${S3_SECRET_KEY:=}"
 : "${ALLOW_PRIVATE_HOSTS:=false}"
 

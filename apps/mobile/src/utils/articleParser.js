@@ -51,10 +51,11 @@ const READING_CSS = `
     .article-hero { margin-inline: 0; }
     .article-hero img { border-radius: 14px; }
   }
-  /* A big window: the opening picture is wider than the text, as in a newspaper. */
+  /* A big window: the opening picture is wider than the text, as in a newspaper. With the
+     widest setting the text catches up, and both have the same edges. */
   @media (min-width: 45rem) {
     .article-hero, .article-lead {
-      --wide: min(100vw - 4rem, 70rem, 1.45 * var(--q-reading-width, 65ch));
+      --wide: min(100vw - 2.5rem, var(--q-image-width, 94ch));
       width: var(--wide);
       max-width: none;
       margin-inline: calc(50% - var(--wide) / 2);

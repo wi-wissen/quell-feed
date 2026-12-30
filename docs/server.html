@@ -45,9 +45,25 @@
 
   <section class="more">
     <div><h3>Away from home</h3><p>This takes an address of your own with HTTPS. If you run a reverse proxy, point it at port 4000. Otherwise <a href="https://caddyserver.com/docs/install">Caddy</a> does it, certificate included:</p><div class="code"><pre tabindex="0"><code>caddy reverse-proxy --from quell.example.com --to :4000</code></pre><button type="button" data-copy="Copied">Copy</button></div></div>
-    <div><h3>More people</h3><p>At <code>/_/admin/</code> you add accounts and change your password.</p></div>
-    <div><h3>Settings</h3><p>Each one is an environment variable in the first command. With <code>-e AI_API_KEY=…</code>, for example, everyone on your server can summarize and translate. The whole list is in the <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">readme</a>.</p></div>
-    <div><h3>Update</h3><p>Then start again with the first command. Your data stays in the volume <code>quell</code>, which is also all you need to back up.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
+    <div><h3>Invite friends</h3><p>Nobody gets onto your server by themselves. At <code>/_/admin/accounts</code> you create an account with <em>Add</em> and pass on the address and password. That works at once and without sending mail. You set a new password in the same place.</p></div>
+    <div><h3>Open registration</h3><p>If people should sign up themselves, the server needs a mailbox to send from, because new addresses are confirmed by e-mail. “Forgot password” uses it too. Start it again with these settings, your data stays:</p><div class="code"><pre tabindex="0"><code>docker rm -f quell-feed
+docker run -d --name quell-feed --restart unless-stopped \
+  -p 4000:4000 -v quell:/data \
+  -e PUBLIC_URL=https://quell.example.com \
+  -e SIGNUP=open \
+  -e SMTP_HOST=smtp.example.com \
+  -e SMTP_USER=quell@example.com \
+  -e SMTP_PASSWORD=secret \
+  -e MAIL_FROM=quell@example.com \
+  ghcr.io/wi-wissen/quell-feed-server</code></pre><button type="button" data-copy="Copied">Copy</button></div>
+      <ul>
+        <li><code>SIGNUP=open</code>: whoever confirms their address can start.</li>
+        <li><code>SIGNUP=approval</code>: you let in each person. After their first sign-in they are listed at <code>/_/admin/table/access</code>, where you set <code>approved</code> to 1.</li>
+        <li><code>SIGNUP=closed</code>: only you create accounts. This is the default.</li>
+      </ul>
+      <p>Mail goes out through port 587 with STARTTLS. If your provider wants port 465, add <code>-e SMTP_PORT=465 -e SMTP_ENCRYPTION=tls</code>.</p></div>
+    <div><h3>Settings</h3><p>Each one is an environment variable in the first command. With <code>-e AI_API_KEY=…</code>, a key from <a href="https://openrouter.ai/">OpenRouter</a>, everyone on your server can summarize and translate. The whole list is in the <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">readme</a>.</p></div>
+    <div><h3>Update</h3><p>Run these two commands, then start again the way you did last time. Your data stays in the volume <code>quell</code>, which is also all you need to back up.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
 docker rm -f quell-feed</code></pre><button type="button" data-copy="Copied">Copy</button></div></div>
   </section>
   <p class="aside">Everything else, Docker Compose and S3 storage included, is in the <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">readme of the server</a>.</p>

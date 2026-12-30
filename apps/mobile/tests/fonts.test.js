@@ -22,7 +22,6 @@ import {
   resolveFontStack,
   resolveReadingPrefs,
   resolveReadingWidth,
-  resolveReadingWidthValue,
 } from '../src/utils/fonts.js'
 import { buildReadingThemeCss } from '../src/utils/theme.js'
 import { buildIframeDoc } from '../src/utils/articleParser.js'
@@ -312,7 +311,7 @@ describe('resolveFontSizeEm', () => {
 describe('READING_WIDTHS', () => {
   it('exposes three ch-based steps with speaking ids and no baked-in label', () => {
     expect(READING_WIDTH_IDS).toEqual(['narrow', 'normal', 'wide'])
-    expect(READING_WIDTHS.map(width => width.value)).toEqual(['55ch', '65ch', '75ch'])
+    expect(READING_WIDTHS.map(width => width.ch)).toEqual([55, 65, 95])
     expect(DEFAULT_READING_WIDTH).toBe('normal')
 
     for (const width of READING_WIDTHS) {
@@ -330,17 +329,20 @@ describe('READING_WIDTHS', () => {
     }
   })
 
-  it('stays inside the 45–75 characters-per-line rule of thumb', () => {
-    for (const width of READING_WIDTHS) {
-      expect(width.ch, width.id).toBeGreaterThanOrEqual(45)
-      expect(width.ch, width.id).toBeLessThanOrEqual(75)
-      expect(width.value).toBe(`${width.ch}ch`)
+  it('stays inside the 45–75 characters-per-line rule of thumb, except where asked not to', () => {
+    for (const id of ['narrow', 'normal']) {
+      expect(getReadingWidth(id).ch, id).toBeGreaterThanOrEqual(45)
+      expect(getReadingWidth(id).ch, id).toBeLessThanOrEqual(75)
     }
   })
 
-  it('never uses pixels', () => {
-    for (const width of READING_WIDTHS) {
-      expect(width.value, width.id).not.toContain('px')
+  it('makes the wide text as wide as the pictures, visibly wider than normal', () => {
+    for (const isWideWindow of [false, true]) {
+      const wide = resolveReadingPrefs({ width: 'wide', wide: isWideWindow })
+      const normal = resolveReadingPrefs({ width: 'normal', wide: isWideWindow })
+      expect(wide.widthValue).toBe(wide.imageWidthValue)
+      expect(wide.widthCh / normal.widthCh).toBeGreaterThan(1.4)
+      expect(normal.widthValue).not.toBe(normal.imageWidthValue)
     }
   })
 })
@@ -358,15 +360,8 @@ describe('resolveReadingWidth', () => {
     }
   })
 
-  it('resolves the id into the css value', () => {
-    expect(resolveReadingWidthValue('narrow')).toBe('55ch')
-    expect(resolveReadingWidthValue('normal')).toBe('65ch')
-    expect(resolveReadingWidthValue('wide')).toBe('75ch')
-    expect(resolveReadingWidthValue('nonsense')).toBe('65ch')
-  })
-
   it('returns the whole entry via getReadingWidth', () => {
-    expect(getReadingWidth('wide')).toEqual({ id: 'wide', ch: 75, value: '75ch' })
+    expect(getReadingWidth('wide')).toEqual({ id: 'wide', ch: 95 })
     expect(getReadingWidth('nope').id).toBe('normal')
   })
 })
@@ -383,20 +378,20 @@ describe('resolveReadingPrefs', () => {
     expect(prefs.faces).toBe('')
     expect(prefs.stack).toContain('-apple-system')
     expect(prefs.width).toBe('normal')
-    expect(prefs.widthValue).toBe('65ch')
+    expect(prefs.widthValue).toBe('min(65ch, 70rem)')
   })
 
   it('works without any argument at all', () => {
     expect(resolveReadingPrefs().font).toBe('system')
     expect(resolveReadingPrefs().fontScale).toBe(1)
     expect(resolveReadingPrefs().width).toBe('normal')
-    expect(resolveReadingPrefs().widthValue).toBe('65ch')
+    expect(resolveReadingPrefs().widthValue).toBe('min(65ch, 70rem)')
   })
 
   it('carries the chosen width through', () => {
-    expect(resolveReadingPrefs({ width: 'narrow' }).widthValue).toBe('55ch')
-    expect(resolveReadingPrefs({ width: 'wide' }).widthValue).toBe('75ch')
-    expect(resolveReadingPrefs({ width: 'wide' }).widthCh).toBe(75)
+    expect(resolveReadingPrefs({ width: 'narrow' }).widthValue).toBe('min(55ch, 70rem)')
+    expect(resolveReadingPrefs({ width: 'wide' }).widthValue).toBe('min(95ch, 70rem)')
+    expect(resolveReadingPrefs({ width: 'wide' }).widthCh).toBe(95)
   })
 
   it('drops a removed font back to the system font', () => {
@@ -431,7 +426,7 @@ describe('buildReadingThemeCss', () => {
     expect(css).toContain('--q-accent:')
     expect(css).toContain('--q-reading-font:')
     expect(css).toContain('--q-reading-font-size: 1em')
-    expect(css).toContain('--q-reading-width: 65ch')
+    expect(css).toContain('--q-reading-width: min(65ch, 70rem)')
     expect(css).not.toContain('@font-face')
   })
 
@@ -450,12 +445,14 @@ describe('buildReadingThemeCss', () => {
     expect(css).not.toMatch(/--q-reading-font-size:\s*[\d.]+px/)
     expect(css).not.toMatch(/--q-reading-width:\s*[\d.]+px/)
     expect(css).toContain('--q-reading-font-size: 1.15em')
-    expect(css).toContain('--q-reading-width: 75ch')
+    expect(css).toContain('--q-reading-width: min(95ch, 70rem)')
   })
 
   it('emits the chosen reading width', () => {
-    expect(buildReadingThemeCss('light', { width: 'narrow' })).toContain('--q-reading-width: 55ch')
-    expect(buildReadingThemeCss('light', { width: 'bogus' })).toContain('--q-reading-width: 65ch')
+    expect(buildReadingThemeCss('light', { width: 'narrow' })).toContain(
+      '--q-reading-width: min(55ch, 70rem)',
+    )
+    expect(buildReadingThemeCss('light', { width: 'bogus' })).toContain('--q-reading-width: min(65ch, 70rem)')
   })
 
   it('applies the size factor of the chosen font', () => {
@@ -512,7 +509,7 @@ describe('buildIframeDoc reading prefs', () => {
     expect(doc).toContain('@font-face')
     expect(doc).toContain('literata')
     expect(doc).toContain('--q-reading-font-size: 1.32em')
-    expect(doc).toContain('--q-reading-width: 55ch')
+    expect(doc).toContain('--q-reading-width: min(55ch, 70rem)')
   })
 
   it('embeds only the selected font, never all of them', () => {
@@ -533,7 +530,7 @@ describe('buildIframeDoc reading prefs', () => {
 
     expect(doc).not.toContain('@font-face')
     expect(doc).toContain('--q-reading-font-size: 1em')
-    expect(doc).toContain('--q-reading-width: 65ch')
+    expect(doc).toContain('--q-reading-width: min(65ch, 70rem)')
   })
 
   it('migrates a legacy pixel size coming from persisted settings', () => {

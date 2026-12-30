@@ -176,6 +176,7 @@ export function buildReadingThemeCss(choice = 'system', readingPrefs = {}) {
       --q-reading-font: ${reading.stack};
       --q-reading-font-size: ${reading.fontSizeEm}em;
       --q-reading-width: ${reading.widthValue};
+      --q-image-width: ${reading.imageWidthValue};
       color-scheme: ${palette['color-scheme']};
     }
   `

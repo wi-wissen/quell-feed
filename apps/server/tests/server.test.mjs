@@ -426,6 +426,15 @@ describe('a closed server', () => {
   })
 })
 
+it('switches the AI on with nothing but a key', async () => {
+  const server = await startServer({ AI_API_KEY: 'sk-test' })
+  try {
+    expect(await getServerInfo(server.baseUrl)).toEqual({ signup: 'closed', ai: true })
+  } finally {
+    await server.stop()
+  }
+})
+
 describe('settings that cannot work', () => {
   it.each([
     [{ SIGNUP: 'opne' }, 'SIGNUP must be'],

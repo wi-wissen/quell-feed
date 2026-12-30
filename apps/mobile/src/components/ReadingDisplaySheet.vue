@@ -33,22 +33,28 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-4 gap-2">
+      <div class="grid grid-cols-5 gap-2">
         <button
           v-for="theme in themes"
           :key="theme.id"
           type="button"
-          :aria-pressed="$store.resolvedTheme === theme.id"
+          :aria-pressed="$store.settings.theme === theme.id"
           :aria-label="$t(`settings.themeOptions.${theme.id}`)"
           :title="$t(`settings.themeOptions.${theme.id}`)"
           :class="[
-            'h-12 rounded-xl border text-lg font-semibold',
-            $store.resolvedTheme === theme.id && 'outline-2 outline-offset-2 outline-accent',
+            'flex h-12 overflow-hidden rounded-xl border text-lg font-semibold',
+            $store.settings.theme === theme.id && 'outline-2 outline-offset-2 outline-accent',
           ]"
-          :style="theme.style"
           @click="$store.setTheme(theme.id)"
         >
-          Aa
+          <!-- "System" is both papers, half and half. -->
+          <span
+            v-for="paper in theme.papers"
+            :key="paper.background"
+            class="grid h-full flex-1 place-items-center"
+            :style="paper"
+            >{{ theme.papers.length > 1 ? 'A' : 'Aa' }}</span
+          >
         </button>
       </div>
 
@@ -104,10 +110,13 @@ export default {
       fonts: READING_FONTS,
       scales: READING_FONT_SCALES,
       widths: READING_WIDTHS,
-      themes: ['light', 'sepia', 'slate', 'dark'].map(id => {
-        const palette = getThemePalette(id)
-        return { id, style: { background: palette['q-bg'], color: palette['q-text'] } }
-      }),
+      themes: ['system', 'light', 'sepia', 'slate', 'dark'].map(id => ({
+        id,
+        papers: (id === 'system' ? ['light', 'dark'] : [id]).map(paper => {
+          const palette = getThemePalette(paper)
+          return { background: palette['q-bg'], color: palette['q-text'] }
+        }),
+      })),
     }
   },
 

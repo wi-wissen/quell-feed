@@ -45,9 +45,25 @@
 
   <section class="more">
     <div><h3>Auch von unterwegs</h3><p>Dafür brauchst du eine eigene Adresse mit HTTPS. Hast du schon einen Reverse-Proxy, leite ihn auf Port 4000. Sonst erledigt <a href="https://caddyserver.com/docs/install">Caddy</a> das samt Zertifikat:</p><div class="code"><pre tabindex="0"><code>caddy reverse-proxy --from quell.example.com --to :4000</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
-    <div><h3>Mehr Personen</h3><p>Unter <code>/_/admin/</code> legst du weitere Konten an und änderst dein Passwort.</p></div>
-    <div><h3>Einstellungen</h3><p>Jede ist eine Umgebungsvariable im ersten Befehl. Mit <code>-e AI_API_KEY=…</code> können zum Beispiel alle auf deinem Server zusammenfassen und übersetzen. Die ganze Liste steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme</a>.</p></div>
-    <div><h3>Aktualisieren</h3><p>Danach startest du wieder mit dem ersten Befehl. Deine Daten bleiben im Volume <code>quell</code>, das ist auch alles, was du sichern musst.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
+    <div><h3>Freunde einladen</h3><p>Von allein kommt niemand auf deinen Server. Unter <code>/_/admin/accounts</code> legst du mit <em>Add</em> ein Konto an und gibst Adresse und Passwort weiter. Das geht sofort und ohne Mailversand. Ein neues Passwort setzt du an derselben Stelle.</p></div>
+    <div><h3>Registrierung öffnen</h3><p>Sollen sich Leute selbst anmelden, braucht der Server ein Postfach zum Versenden, denn neue Adressen werden per Mail bestätigt. Auch „Passwort vergessen“ läuft darüber. Starte ihn mit diesen Angaben neu, deine Daten bleiben erhalten:</p><div class="code"><pre tabindex="0"><code>docker rm -f quell-feed
+docker run -d --name quell-feed --restart unless-stopped \
+  -p 4000:4000 -v quell:/data \
+  -e PUBLIC_URL=https://quell.example.com \
+  -e SIGNUP=open \
+  -e SMTP_HOST=smtp.example.com \
+  -e SMTP_USER=quell@example.com \
+  -e SMTP_PASSWORD=geheim \
+  -e MAIL_FROM=quell@example.com \
+  ghcr.io/wi-wissen/quell-feed-server</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div>
+      <ul>
+        <li><code>SIGNUP=open</code>: Wer seine Adresse bestätigt, kann loslegen.</li>
+        <li><code>SIGNUP=approval</code>: Du gibst jede Person frei. Nach ihrer ersten Anmeldung steht sie unter <code>/_/admin/table/access</code>, dort setzt du <code>approved</code> auf 1.</li>
+        <li><code>SIGNUP=closed</code>: Nur du legst Konten an. So ist es ohne Angabe.</li>
+      </ul>
+      <p>Der Versand läuft über Port 587 mit STARTTLS. Verlangt dein Anbieter Port 465, ergänze <code>-e SMTP_PORT=465 -e SMTP_ENCRYPTION=tls</code>.</p></div>
+    <div><h3>Einstellungen</h3><p>Jede ist eine Umgebungsvariable im ersten Befehl. Mit <code>-e AI_API_KEY=…</code>, einem Schlüssel von <a href="https://openrouter.ai/">OpenRouter</a>, können zum Beispiel alle auf deinem Server zusammenfassen und übersetzen. Die ganze Liste steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme</a>.</p></div>
+    <div><h3>Aktualisieren</h3><p>Führe diese beiden Befehle aus und starte danach wieder wie beim letzten Mal. Deine Daten bleiben im Volume <code>quell</code>, das ist auch alles, was du sichern musst.</p><div class="code"><pre tabindex="0"><code>docker pull ghcr.io/wi-wissen/quell-feed-server
 docker rm -f quell-feed</code></pre><button type="button" data-copy="Kopiert">Kopieren</button></div></div>
   </section>
   <p class="aside">Alles Weitere, auch Docker Compose und S3-Speicher, steht in der <a href="https://github.com/wi-wissen/quell-feed/tree/main/apps/server#readme">Readme des Servers</a> (auf Englisch).</p>
