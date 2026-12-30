@@ -316,14 +316,13 @@ export default {
       deviceText: 'Free, and works without internet.',
       cloud: 'HD voices',
       cloudHint:
-        'Almost like a person. For that the text of the article goes to OpenRouter, and from there to the maker of the voice. Your key pays for it.',
+        'Almost like a person, for about {cents} US cents per 10 minutes, paid with your key. For that the text of the article goes to OpenRouter, and from there to Google.',
       apiKey: 'OpenRouter key',
       apiKeyHint: 'If you use OpenRouter for the AI already, the app takes that key.',
-      price: '{maker}, about {cents} US cents for 10 minutes',
+      female: 'Female voice',
+      male: 'Male voice',
       playSample: 'Play sample',
       stopSample: 'Stop sample',
-      sample:
-        'For thirty years volunteers have hung a white sheet between two birches every night and counted who comes.',
     },
     instapaper: {
       title: 'Instapaper',

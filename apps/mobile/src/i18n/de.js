@@ -319,14 +319,13 @@ export default {
       deviceText: 'Kostenlos und auch ohne Internet.',
       cloud: 'HD-Stimmen',
       cloudHint:
-        'Klingen fast wie ein Mensch. Der Text des Artikels geht dafür an OpenRouter und von dort an den Anbieter der Stimme. Bezahlt wird über deinen Schlüssel.',
+        'Klingen fast wie ein Mensch und kosten etwa {cents} US-Cent für 10 Minuten, bezahlt über deinen Schlüssel. Der Text des Artikels geht dafür an OpenRouter und von dort an Google.',
       apiKey: 'Schlüssel von OpenRouter',
       apiKeyHint: 'Nutzt du OpenRouter schon für die KI, nimmt die App diesen Schlüssel.',
-      price: '{maker}, etwa {cents} US-Cent für 10 Minuten',
+      female: 'Frauenstimme',
+      male: 'Männerstimme',
       playSample: 'Probe hören',
       stopSample: 'Probe beenden',
-      sample:
-        'Seit dreißig Jahren hängen Freiwillige jede Nacht ein weißes Laken zwischen zwei Birken auf und zählen, wer kommt.',
     },
     instapaper: {
       title: 'Instapaper',

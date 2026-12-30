@@ -1,18 +1,20 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CapacitorHttp } from '@capacitor/core'
-import { VOICES, fetchSpeech, getCloudVoice } from '../src/utils/voices.js'
+import { VOICES, fetchSpeech, getCloudVoice, sampleUrl } from '../src/utils/voices.js'
 
 vi.mock('@capacitor/core', async original => ({
   ...(await original()),
   CapacitorHttp: { request: vi.fn() },
 }))
 
-const answer = (status, type = 'audio/mpeg') => ({
+const answer = (status, type = 'audio/pcm;rate=24000;channels=1') => ({
   status,
   data: btoa('\x01\x02\x03\x04'),
   headers: { 'Content-Type': type },
 })
-const harper = { ...VOICES.harper, apiKey: 'key' }
+const leda = { ...VOICES.leda, apiKey: 'key' }
 
 beforeEach(() => {
   CapacitorHttp.request.mockReset()
@@ -23,9 +25,18 @@ describe('choosing a voice', () => {
 
   it('takes the key of the AI only if that is OpenRouter', () => {
     const ai = { provider: 'openrouter', apiKey: 'ai-key' }
-    expect(getCloudVoice(settings({ voice: 'harper' }, ai)).apiKey).toBe('ai-key')
-    expect(getCloudVoice(settings({ voice: 'harper', apiKey: 'own' }, ai)).apiKey).toBe('own')
-    expect(getCloudVoice(settings({ voice: 'harper' }, { ...ai, provider: 'openai' }))).toBeNull()
+    expect(getCloudVoice(settings({ voice: 'leda' }, ai)).apiKey).toBe('ai-key')
+    expect(getCloudVoice(settings({ voice: 'leda', apiKey: 'own' }, ai)).apiKey).toBe('own')
+    expect(getCloudVoice(settings({ voice: 'leda' }, { ...ai, provider: 'openai' }))).toBeNull()
+  })
+
+  it('has a sample of every voice in every language', () => {
+    for (const id of Object.keys(VOICES)) {
+      for (const language of ['de', 'en']) {
+        const file = join(import.meta.dirname, '../public', sampleUrl(id, language))
+        expect(existsSync(file), file).toBe(true)
+      }
+    }
   })
 
   it('leaves the voice of the device alone', () => {
@@ -35,21 +46,12 @@ describe('choosing a voice', () => {
 })
 
 describe('fetchSpeech', () => {
-  it('speaks the language of the article', async () => {
+  it('makes a file a browser can play of the bare samples', async () => {
     CapacitorHttp.request.mockResolvedValue(answer(200))
-    const blob = await fetchSpeech('Hallo', harper, 'de')
-    expect(blob.type).toBe('audio/mpeg')
-    expect(CapacitorHttp.request.mock.lastCall[0].data).toMatchObject({
-      voice: 'de-DE-Harper:MAI-Voice-2.1-Flash',
-      input: 'Hallo',
-    })
-  })
-
-  it('makes a WAV file of bare samples', async () => {
-    CapacitorHttp.request.mockResolvedValue(answer(200, 'audio/pcm;rate=16000;channels=1'))
-    const blob = await fetchSpeech('Hallo', { ...VOICES.kore, apiKey: 'key' }, 'de')
+    const blob = await fetchSpeech('Hallo', leda)
     expect(blob.type).toBe('audio/wav')
     expect(blob.size).toBe(48)
+    expect(CapacitorHttp.request.mock.lastCall[0].data).toMatchObject({ voice: 'Leda', input: 'Hallo' })
   })
 
   it('says what is wrong', async () => {
@@ -61,9 +63,9 @@ describe('fetchSpeech', () => {
       [400, 'speech_failed'],
     ]) {
       CapacitorHttp.request.mockResolvedValue(answer(status))
-      await expect(fetchSpeech('Hallo', harper, 'de')).rejects.toThrow(message)
+      await expect(fetchSpeech('Hallo', leda)).rejects.toThrow(message)
     }
     CapacitorHttp.request.mockRejectedValue(new Error('offline'))
-    await expect(fetchSpeech('Hallo', harper, 'de')).rejects.toThrow('network_error')
+    await expect(fetchSpeech('Hallo', leda)).rejects.toThrow('network_error')
   })
 })

@@ -2,37 +2,26 @@
 // they cost a little and need the network. The device's own voice stays the default.
 
 import { CapacitorHttp } from '@capacitor/core'
-import { LOCALE_BY_LANGUAGE } from './speech.js'
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech'
 
-const microsoft = name => ({
-  name,
-  maker: 'Microsoft',
-  model: 'microsoft/mai-voice-2.1-flash',
-  // The same person has a voice for every language.
-  voice: language => `${LOCALE_BY_LANGUAGE[language]}-${name}:MAI-Voice-2.1-Flash`,
-  cents: 15,
-})
-const multilingual = (name, maker, model, cents, voice = name) => ({
-  name,
-  maker,
-  model,
-  voice: () => voice,
-  cents,
-})
+const MODEL = 'google/gemini-3.8-flash-lite-tts'
 
-/** `cents` is roughly what ten minutes cost. */
+/** Roughly what ten minutes cost, in US cents. */
+export const CENTS_PER_10_MINUTES = 9
+
+/** They speak every language, and find out by themselves which one it is. */
 export const VOICES = {
-  harper: microsoft('Harper'),
-  grant: microsoft('Grant'),
-  kore: multilingual('Kore', 'Google', 'google/gemini-3.8-flash-lite-tts', 9),
-  charon: multilingual('Charon', 'Google', 'google/gemini-3.8-flash-lite-tts', 9),
-  eve: multilingual('Eve', 'Grok', 'x-ai/grok-voice-tts-1.0', 15, 'eve'),
-  leo: multilingual('Leo', 'Grok', 'x-ai/grok-voice-tts-1.0', 15, 'leo'),
-  sarah: multilingual('Sarah', 'ElevenLabs', 'elevenlabs/eleven-flash-v2.5', 40, 'sarah'),
-  george: multilingual('George', 'ElevenLabs', 'elevenlabs/eleven-flash-v2.5', 40, 'george'),
+  leda: { name: 'Leda', kind: 'female' },
+  zephyr: { name: 'Zephyr', kind: 'female' },
+  gacrux: { name: 'Gacrux', kind: 'female' },
+  algieba: { name: 'Algieba', kind: 'male' },
+  charon: { name: 'Charon', kind: 'male' },
+  zubenelgenubi: { name: 'Zubenelgenubi', kind: 'male' },
 }
+
+/** Recorded once and part of the app: listening costs nothing and needs no key. */
+export const sampleUrl = (id, language) => `${import.meta.env.BASE_URL}voices/${id}-${language}.mp3`
 
 export const DEFAULT_SPEECH_SETTINGS = {
   // A key of VOICES, or 'device'.
@@ -88,19 +77,14 @@ function toWav(samples, contentType) {
 }
 
 /** @returns {Promise<Blob>} something an <audio> can play */
-export async function fetchSpeech(text, { model, voice, apiKey }, language) {
+export async function fetchSpeech(text, { name, apiKey }) {
   let response
   try {
     response = await CapacitorHttp.request({
       method: 'POST',
       url: ENDPOINT,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      data: {
-        model,
-        voice: voice(language),
-        input: text,
-        response_format: model.startsWith('google/') ? 'pcm' : 'mp3',
-      },
+      data: { model: MODEL, voice: name, input: text, response_format: 'pcm' },
       // Arrives as base64: the way from Android and iOS to here carries only text.
       responseType: 'blob',
       connectTimeout: 15000,
@@ -116,5 +100,5 @@ export async function fetchSpeech(text, { model, voice, apiKey }, language) {
   const bytes = Uint8Array.from(atob(data.replace(/\s/g, '')), c => c.charCodeAt(0))
   const type =
     Object.entries(headers || {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1] || ''
-  return type.startsWith('audio/pcm') ? toWav(bytes, type) : new Blob([bytes], { type: 'audio/mpeg' })
+  return toWav(bytes, type)
 }

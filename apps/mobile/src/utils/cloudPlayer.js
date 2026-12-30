@@ -6,7 +6,6 @@
 // up, and it does not fall silent either: between recordings the same <audio> plays silence.
 // Without that, a phone takes the app for finished and stops it as soon as it is out of sight.
 
-import { detectArticleLanguage } from '@quell-feed/core/ai.js'
 import { splitIntoUtterances } from '@quell-feed/core/articleText.js'
 import { createSilence } from './silence.js'
 import { fetchSpeech, isTemporary } from './voices.js'
@@ -31,7 +30,6 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
   let units = []
   let chunks = []
   let current = 0
-  let language = 'en'
   let clips = new Map()
   let silence = null
   // Called when the recording is over, or cannot be played.
@@ -59,7 +57,7 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
     if (!clips.has(index)) {
       const mine = clips
       const clip = { isReady: false }
-      clip.url = fetchSpeech(chunks[index].text, voice, language).then(blob => {
+      clip.url = fetchSpeech(chunks[index].text, voice).then(blob => {
         clip.isReady = true
         return URL.createObjectURL(blob)
       })
@@ -188,7 +186,6 @@ export function createCloudPlayer(handlers, voice, { pauses = PAUSES } = {}) {
       })),
     )
     if (chunks.length === 0) throw new Error('no_content')
-    language = detectArticleLanguage(units.join('\n\n'), options.language)
     handlers.onStart?.(units.length)
     await play(firstChunkOf(options.startAt || 0))
   }
