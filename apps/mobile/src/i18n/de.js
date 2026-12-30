@@ -125,6 +125,10 @@ export default {
     speakUnsupported: 'Dieses Gerät kann nicht vorlesen.',
     speakNoContent: 'Dieser Artikel hat keinen Text zum Vorlesen.',
     speakFailed: 'Vorlesen fehlgeschlagen.',
+    speakUnauthorized: 'OpenRouter nimmt den Schlüssel für die Stimme nicht an.',
+    speakNoCredit: 'Das Guthaben bei OpenRouter ist aufgebraucht.',
+    speakOffline:
+      'Die Stimme ist gerade nicht erreichbar. Tippe auf Weiterlesen, um es nochmal zu versuchen.',
     copy: 'Text kopieren',
     copyTitle: 'Was möchtest du kopieren?',
     copyPlain: 'Nur Text',
@@ -152,8 +156,9 @@ export default {
     tagline: 'Das ist eine gute Quelle.',
     sections: {
       appearance: { title: 'Darstellung', subtitle: 'Farbschema, Schrift, Größe, Lesebreite' },
+      speech: { title: 'Vorlesen', subtitle: 'Stimme auswählen' },
       feeds: { title: 'Feeds', subtitle: 'Abonnierte Feeds verwalten' },
-      sync: { title: 'Synchronisieren', subtitle: 'Quell Feed Server, WebDAV, KaraKeep, Linkwarden' },
+      sync: { title: 'Synchronisieren', subtitle: 'Quell Feed Server, WebDAV, Instapaper und mehr' },
       paywall: { title: 'Angemeldete Seiten', subtitle: 'Artikel hinter deinem eigenen Abo lesen' },
       ai: { title: 'KI', subtitle: 'Zusammenfassen, Übersetzen, Filter' },
       data: { title: 'Import & Export', subtitle: 'OPML für Feeds, Lesezeichen für Artikel' },
@@ -294,6 +299,20 @@ export default {
         requestFailed: 'Anfrage an KaraKeep fehlgeschlagen.',
         notConfigured: 'Bitte zuerst Server-URL und API-Key eintragen.',
       },
+    },
+    speech: {
+      device: 'Stimme des Geräts',
+      deviceText: 'Kostenlos und auch ohne Internet.',
+      cloud: 'HD-Stimmen',
+      cloudHint:
+        'Klingen fast wie ein Mensch. Der Text des Artikels geht dafür an OpenRouter und von dort an den Anbieter der Stimme. Bezahlt wird über deinen Schlüssel.',
+      apiKey: 'Schlüssel von OpenRouter',
+      apiKeyHint: 'Nutzt du OpenRouter schon für die KI, nimmt die App diesen Schlüssel.',
+      price: '{maker}, etwa {cents} US-Cent für 10 Minuten',
+      playSample: 'Probe hören',
+      stopSample: 'Probe beenden',
+      sample:
+        'Seit dreißig Jahren hängen Freiwillige jede Nacht ein weißes Laken zwischen zwei Birken auf und zählen, wer kommt.',
     },
     instapaper: {
       title: 'Instapaper',

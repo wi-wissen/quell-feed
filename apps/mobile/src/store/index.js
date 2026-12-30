@@ -35,6 +35,7 @@ import { getSystemAccent } from '../utils/systemColor.js'
 import { DEFAULT_PAYWALL_SETTINGS } from '../utils/paywall.js'
 import { DEFAULT_KARAKEEP_SETTINGS, syncWithKarakeep, deleteFromKarakeep } from '../utils/karakeep.js'
 import { DEFAULT_LINKWARDEN_SETTINGS, syncWithLinkwarden, deleteFromLinkwarden } from '../utils/linkwarden.js'
+import { DEFAULT_SPEECH_SETTINGS } from '../utils/voices.js'
 import {
   DEFAULT_INSTAPAPER_SETTINGS,
   carryOut,
@@ -126,6 +127,7 @@ export const useQuellStore = defineStore('quell', {
       karakeep: { ...DEFAULT_KARAKEEP_SETTINGS },
       linkwarden: { ...DEFAULT_LINKWARDEN_SETTINGS },
       instapaper: { ...DEFAULT_INSTAPAPER_SETTINGS },
+      speech: { ...DEFAULT_SPEECH_SETTINGS },
       paywall: { ...DEFAULT_PAYWALL_SETTINGS },
       server: { ...DEFAULT_SERVER_SETTINGS },
       // Android: paint in the phone's own accent colour instead of ours.
@@ -254,13 +256,14 @@ export const useQuellStore = defineStore('quell', {
 
       // `ai` and `webdav` are nested, so a plain assign would replace the whole object —
       // a settings blob written by an older version would arrive missing keys.
-      const { ai, webdav, karakeep, linkwarden, instapaper, paywall, server, ...flat } = saved
+      const { ai, webdav, karakeep, linkwarden, instapaper, speech, paywall, server, ...flat } = saved
       Object.assign(this.settings, flat)
       this.settings.ai = withCurrentModel({ ...DEFAULT_AI_SETTINGS, ...(ai || {}) })
       this.settings.webdav = { ...DEFAULT_WEBDAV_SETTINGS, ...(webdav || {}) }
       this.settings.karakeep = { ...DEFAULT_KARAKEEP_SETTINGS, ...(karakeep || {}) }
       this.settings.linkwarden = { ...DEFAULT_LINKWARDEN_SETTINGS, ...(linkwarden || {}) }
       this.settings.instapaper = { ...DEFAULT_INSTAPAPER_SETTINGS, ...(instapaper || {}) }
+      this.settings.speech = { ...DEFAULT_SPEECH_SETTINGS, ...(speech || {}) }
       this.settings.paywall = { ...DEFAULT_PAYWALL_SETTINGS, ...(paywall || {}) }
       this.settings.server = { ...DEFAULT_SERVER_SETTINGS, ...(server || {}) }
 
@@ -365,6 +368,11 @@ export const useQuellStore = defineStore('quell', {
       } finally {
         this.syncing = false
       }
+    },
+
+    async setSpeechSettings(patch) {
+      this.settings.speech = { ...this.settings.speech, ...patch }
+      await this.saveSettings()
     },
 
     // ── Instapaper ────────────────────────────────────────────

@@ -124,6 +124,9 @@ export default {
     speakUnsupported: 'This device cannot read aloud.',
     speakNoContent: 'This article has no text to read aloud.',
     speakFailed: 'Reading aloud failed.',
+    speakUnauthorized: 'OpenRouter does not accept the key for the voice.',
+    speakNoCredit: 'Your credit at OpenRouter is used up.',
+    speakOffline: 'The voice cannot be reached right now. Tap Continue to try again.',
     copy: 'Copy text',
     copyTitle: 'What would you like to copy?',
     copyPlain: 'Plain text',
@@ -151,8 +154,9 @@ export default {
     tagline: 'Quell the noise.',
     sections: {
       appearance: { title: 'Appearance', subtitle: 'Theme, font, size, line width' },
+      speech: { title: 'Read aloud', subtitle: 'Choose a voice' },
       feeds: { title: 'Feeds', subtitle: 'Manage your subscriptions' },
-      sync: { title: 'Sync', subtitle: 'Quell Feed server, WebDAV, KaraKeep, Linkwarden' },
+      sync: { title: 'Sync', subtitle: 'Quell Feed server, WebDAV, Instapaper and more' },
       paywall: { title: 'Logged-in sites', subtitle: 'Read articles behind your own subscription' },
       ai: { title: 'AI', subtitle: 'Summaries, translation, filter' },
       data: { title: 'Import & export', subtitle: 'OPML for feeds, bookmarks for articles' },
@@ -292,6 +296,20 @@ export default {
         requestFailed: 'Request to KaraKeep failed.',
         notConfigured: 'Enter the server URL and API key first.',
       },
+    },
+    speech: {
+      device: 'Voice of the device',
+      deviceText: 'Free, and works without internet.',
+      cloud: 'HD voices',
+      cloudHint:
+        'Almost like a person. For that the text of the article goes to OpenRouter, and from there to the maker of the voice. Your key pays for it.',
+      apiKey: 'OpenRouter key',
+      apiKeyHint: 'If you use OpenRouter for the AI already, the app takes that key.',
+      price: '{maker}, about {cents} US cents for 10 minutes',
+      playSample: 'Play sample',
+      stopSample: 'Stop sample',
+      sample:
+        'For thirty years volunteers have hung a white sheet between two birches every night and counted who comes.',
     },
     instapaper: {
       title: 'Instapaper',

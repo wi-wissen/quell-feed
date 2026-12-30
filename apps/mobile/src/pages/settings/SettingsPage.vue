@@ -30,6 +30,7 @@ export default {
       layout,
       sections: [
         { id: 'ai', icon: 'sparkles' },
+        { id: 'speech', icon: 'headphones' },
         { id: 'appearance', icon: 'letter-case' },
         { id: 'feeds', icon: 'rss' },
         { id: 'sync', icon: 'cloud' },
