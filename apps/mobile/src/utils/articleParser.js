@@ -254,9 +254,13 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
   }
 }
 
+const CONSENT_WORDS =
+  /cookie|zustimm|einwillig|consent|tracking|werbung|datenschutz|privacy|verarbeite|personalisier|\babo\b|pur-|nutzung|browser/i
+
 /**
  * Some publishers show nothing but a question about cookies until it is answered. That
- * answer is the reader's: the page has to be opened once, see paywall.js.
+ * answer is the reader's: the page has to be opened once, see paywall.js. A page that shows
+ * its article behind a cookie banner is none of these: the article is there to be read.
  */
 function isConsentPage(doc) {
   if (doc.querySelector('article, meta[property="og:title"], meta[property="article:published_time"]')) {
@@ -264,11 +268,17 @@ function isConsentPage(doc) {
   }
   const body = doc.body.cloneNode(true)
   body.querySelectorAll('script, style').forEach(el => el.remove())
-  const text = body.textContent.replace(/\s+/g, ' ')
-  return (
-    text.length < 6000 &&
-    /cookies? (zustimmen|akzeptieren)|zustimm\w+|einwillig\w+|pur-abo|accept (all )?cookies/i.test(text)
+  if (!/cookie|zustimm|einwillig|consent|pur-abo/i.test(body.textContent)) return false
+
+  const plain = el =>
+    el.textContent
+      .replace(/\u00ad/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  const ownParagraphs = Array.from(body.querySelectorAll('p'), plain).filter(
+    text => text.length > 120 && !CONSENT_WORDS.test(text),
   )
+  return plain(body).length < 6000 && ownParagraphs.length < 2
 }
 
 async function fetchPage(url) {

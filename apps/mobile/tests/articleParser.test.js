@@ -165,8 +165,17 @@ describe('fetchArticleContent', () => {
     expect(html).toMatch(/Gheorghe(<\/span>)? pumpt/)
   })
 
+  it('reads a short article behind a cookie banner, even on a plain page', async () => {
+    const banner = '<div class="cookie-banner"><p>Wir nutzen Cookies. Bitte zustimmen!</p></div>'
+    const html = await read(page('', `${banner}<div><p>${text}</p><p>${text}</p></div>`))
+    expect(html).toContain('Ein Satz')
+  })
+
   it('reports a page that only asks for consent', async () => {
-    const consent = page('<title>Zeitung</title>', '<div>Willkommen! Cookies zustimmen oder Pur-Abo</div>')
+    const consent = page(
+      '<title>Zeitung</title>',
+      `<div>Willkommen! Cookies zustimmen oder Pur-Abo</div>${`<p>Hilfe bei Problemen${' '.repeat(200)}finden Sie hier.</p>`.repeat(3)}`,
+    )
     await expect(read(consent)).rejects.toThrow(CONSENT_REQUIRED)
   })
 })

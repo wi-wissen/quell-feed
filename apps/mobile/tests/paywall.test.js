@@ -261,6 +261,22 @@ describe('openLoginBrowser', () => {
     expect(InAppBrowser.addListener).not.toHaveBeenCalled()
   })
 
+  it('closes itself once the page says it is done, and reports that only once', async () => {
+    goNative()
+    const onClose = vi.fn()
+    const isDone = vi.fn().mockRejectedValueOnce(new Error('consent_required')).mockResolvedValue(true)
+    InAppBrowser.close.mockImplementation(async () => fireCloseEvent())
+    await openLoginBrowser({ url: 'https://example.com/post', isDone, onClose })
+    const load = () => Promise.all(handlesFor('browserPageLoaded').map(l => l.listenerFunc({})))
+
+    await load()
+    expect(InAppBrowser.close).not.toHaveBeenCalled()
+    await load()
+    expect(InAppBrowser.close).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(listeners).toHaveLength(0)
+  })
+
   it('opens the webview on the login url', async () => {
     goNative()
     await openLoginBrowser({ url: 'https://www.spiegel.de/login', title: 'Spiegel' })
