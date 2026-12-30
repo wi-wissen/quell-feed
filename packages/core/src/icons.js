@@ -1,6 +1,6 @@
 /**
  * The icons of app and extension, all from Tabler. One family, one line weight; an icon from
- * anywhere else does not belong here. Names are Tabler's own (https://tabler.io/icons), with
+ * anywhere else does not belong here, but for the marks of other services (brandIcons.js). Names are Tabler's own (https://tabler.io/icons), with
  * `-filled` for the solid drawing.
  *
  * Imported one by one as text, so only these end up in the bundle and nothing is loaded later.
@@ -25,6 +25,10 @@ import eyeOff from '@tabler/icons/outline/eye-off.svg?raw'
 import fileExport from '@tabler/icons/outline/file-export.svg?raw'
 import fileImport from '@tabler/icons/outline/file-import.svg?raw'
 import headphones from '@tabler/icons/outline/headphones.svg?raw'
+import { instapaper, karakeep, linkwarden } from './brandIcons.js'
+import highlight from '@tabler/icons/outline/highlight.svg?raw'
+import note from '@tabler/icons/outline/note.svg?raw'
+import quote from '@tabler/icons/outline/quote.svg?raw'
 import language from '@tabler/icons/outline/language.svg?raw'
 import letterCase from '@tabler/icons/outline/letter-case.svg?raw'
 import link from '@tabler/icons/outline/link.svg?raw'
@@ -54,7 +58,10 @@ import starFilled from '@tabler/icons/filled/star.svg?raw'
 
 export const ICONS = {
   'alert-circle': alertCircle,
-  archive,
+  // Tabler draws it smaller than its neighbours star and trash. Same line, larger box.
+  archive: archive
+    .replace('viewBox="0 0 24 24"', 'viewBox="1.2 1.2 21.6 21.6"')
+    .replace('stroke-width="2"', 'stroke-width="1.8"'),
   'arrow-back-up': arrowBackUp,
   'arrow-left': arrowLeft,
   'arrows-diagonal': arrowsDiagonal,
@@ -73,6 +80,12 @@ export const ICONS = {
   'file-export': fileExport,
   'file-import': fileImport,
   headphones,
+  highlight,
+  instapaper,
+  karakeep,
+  linkwarden,
+  note,
+  quote,
   language,
   'letter-case': letterCase,
   link,

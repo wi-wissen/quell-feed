@@ -44,7 +44,7 @@
           </div>
           <h2
             :class="[
-              'mt-1 line-clamp-2 text-base leading-snug text-pretty wrap-break-word roomy:text-xl',
+              'mt-1 truncate text-base leading-snug roomy:text-xl',
               article.isRead ? 'text-muted' : 'font-semibold',
             ]"
           >
@@ -57,9 +57,9 @@
               >{{ article.title }}</RouterLink
             >
           </h2>
+          <!-- Always two lines high, so that all cards are equally high. -->
           <p
-            v-if="article.description"
-            class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted roomy:[display:-webkit-box]"
+            class="mt-1 line-clamp-2 hidden min-h-[2lh] text-[0.9375rem] text-pretty text-muted roomy:[display:-webkit-box]"
           >
             {{ article.description }}
           </p>
@@ -90,7 +90,7 @@
           :src="article.image"
           alt=""
           loading="lazy"
-          class="h-16 w-20 flex-none rounded-lg bg-surface object-cover roomy:h-24 roomy:w-36 roomy:rounded-xl"
+          class="h-16 w-20 flex-none rounded-lg mouse:h-11 mouse:w-14 bg-surface object-cover roomy:h-24! roomy:w-36! roomy:rounded-xl"
           @error="imageFailed = true"
         />
       </div>

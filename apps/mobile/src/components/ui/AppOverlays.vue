@@ -6,7 +6,7 @@
     :anchor="menu.anchor"
     @close="ui.menu = null"
   >
-    <p v-if="menu.title" class="line-clamp-2 px-5 pt-4 pb-2 text-sm text-muted">{{ menu.title }}</p>
+    <p v-if="menu.title" class="mx-5 mt-4 mb-2 line-clamp-2 text-sm text-muted">{{ menu.title }}</p>
     <div class="p-2" role="menu">
       <template v-for="(item, index) in menu.items" :key="index">
         <hr v-if="!item" class="mx-3 my-1.5" />
@@ -31,6 +31,14 @@
     <div class="p-6">
       <h2 class="text-lg font-semibold">{{ question.title }}</h2>
       <p class="mt-2 whitespace-pre-line text-muted">{{ question.text }}</p>
+      <textarea
+        v-if="question.value !== undefined"
+        v-model="answerText"
+        autofocus
+        rows="4"
+        :aria-label="question.title"
+        class="mt-4 block w-full resize-y rounded-xl border border-transparent bg-surface px-4 py-3 focus:border-accent focus:bg-page focus:outline-none"
+      ></textarea>
       <div class="mt-6 flex justify-end gap-2">
         <AppButton @click="answer(false)">{{ $t('common.cancel') }}</AppButton>
         <AppButton
@@ -97,7 +105,7 @@ export default {
 
   data() {
     // The last contents stay while a dialog fades out.
-    return { ui, menu: {}, question: {}, share: {} }
+    return { ui, menu: {}, question: {}, share: {}, answerText: '' }
   },
 
   watch: {
@@ -105,7 +113,9 @@ export default {
       if (menu) this.menu = menu
     },
     'ui.question'(question) {
-      if (question) this.question = question
+      if (!question) return
+      this.question = question
+      this.answerText = question.value || ''
     },
     'ui.share'(share) {
       if (share) this.share = share
@@ -124,7 +134,8 @@ export default {
       item.run()
     },
     answer(yes) {
-      this.question.resolve?.(yes)
+      const isText = this.question.value !== undefined
+      this.question.resolve?.(isText ? (yes ? this.answerText.trim() : null) : yes)
       this.ui.question = null
     },
     undo() {

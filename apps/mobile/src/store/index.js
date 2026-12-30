@@ -35,6 +35,7 @@ import { getSystemAccent } from '../utils/systemColor.js'
 import { DEFAULT_PAYWALL_SETTINGS } from '../utils/paywall.js'
 import { DEFAULT_KARAKEEP_SETTINGS, syncWithKarakeep, deleteFromKarakeep } from '../utils/karakeep.js'
 import { DEFAULT_LINKWARDEN_SETTINGS, syncWithLinkwarden, deleteFromLinkwarden } from '../utils/linkwarden.js'
+import { getHighlights } from '@quell-feed/core/highlights.js'
 import { DEFAULT_SPEECH_SETTINGS } from '../utils/voices.js'
 import {
   DEFAULT_INSTAPAPER_SETTINGS,
@@ -176,6 +177,13 @@ export const useQuellStore = defineStore('quell', {
     // Across both halves of the list: a favourite stays one when it is archived.
     favoriteArticles() {
       return this.articles.filter(a => Boolean(a.isFavorite))
+    },
+    /** Every marked passage with its article, the newest first. */
+    quotes() {
+      return this.articles
+        .filter(article => article.isSaved && article.highlights)
+        .flatMap(article => getHighlights(article).map(highlight => ({ article, highlight })))
+        .sort((a, b) => (a.highlight.createdAt < b.highlight.createdAt ? 1 : -1))
     },
     resolvedTheme() {
       return resolveThemeChoice(this.settings.theme)
@@ -1036,6 +1044,29 @@ export const useQuellStore = defineStore('quell', {
       if (!article) return
       Object.assign(article, changes)
       this._touch(article)
+      await this.saveArticles()
+    },
+    /** Whoever marks something in an article wants to keep it, so this saves it, too. */
+    async addHighlight(articleId, { text, position, note = '' }) {
+      const a = this.articles.find(a => a.id === articleId)
+      if (!a) return
+      const isThere = getHighlights(a).some(h => h.text === text && h.position === position)
+      if (isThere && !note) return
+      const now = new Date().toISOString()
+      const highlight = { id: newId(), text, position, note, createdAt: now, updatedAt: now }
+      a.highlights = [...(a.highlights || []), highlight]
+      a.isSaved = true
+      this._touch(a)
+      await this.saveArticles()
+      if (!a.cachedHtml) this.prefetchArticleHtml(articleId)
+    },
+    /** A note, or `isDeleted`. Until the app is closed a deleted one can be brought back. */
+    async updateHighlight(articleId, highlightId, changes) {
+      const a = this.articles.find(a => a.id === articleId)
+      if (!a) return
+      const updatedAt = new Date().toISOString()
+      a.highlights = a.highlights.map(h => (h.id === highlightId ? { ...h, ...changes, updatedAt } : h))
+      this._touch(a)
       await this.saveArticles()
     },
     async setSummary(articleId, summary) {

@@ -1,3 +1,4 @@
+import { highlightsKey, mergeHighlights, parseHighlights } from './highlights.js'
 import { newId as randomId } from './id.js'
 
 // The sync state: its format and the merge. Two ways of moving it use this module, a file on
@@ -290,7 +291,7 @@ export function addTombstone(tombstones, kind, url, at = new Date()) {
  *   "updatedAt": "2026-07-12T09:00:00.000Z",
  *   "feeds":    [{ url, title, favicon, lastFetched, filterPrompt, updatedAt? }],
  *   "articles": [{ url, feedUrl, source, title, description, image,
- *                  isRead, isSaved, isArchived, isFavorite, isQuelled, publishedAt, summary,
+ *                  isRead, isSaved, isArchived, isFavorite, isQuelled, publishedAt, summary, highlights,
  *                  updatedAt? }],
  *   "tombstones": { "feeds": { "<url>": "<iso>" }, "articles": { "<url>": "<iso>" } }
  * }
@@ -348,6 +349,7 @@ export function buildSyncPayload(state, options = {}) {
         isQuelled: Boolean(article.isQuelled),
         publishedAt: toIso(article.publishedAt),
         summary: toText(article.summary) || undefined,
+        highlights: article.highlights?.length ? article.highlights : undefined,
         updatedAt: toIso(article.updatedAt),
       }),
     )
@@ -410,6 +412,7 @@ function parseRemoteArticle(raw) {
     isQuelled: raw.isQuelled === undefined ? undefined : Boolean(raw.isQuelled),
     publishedAt: toIso(raw.publishedAt),
     summary: toText(raw.summary),
+    highlights: parseHighlights(raw.highlights),
     updatedAt: toIso(raw.updatedAt),
   }
 }
@@ -555,6 +558,9 @@ function mergeArticle(local, remote, feedId, newId) {
   // A summary costs the user's own API credit. It is only ever added, never dropped.
   const summary = pickText(local?.summary, remote?.summary, localAt, remoteAt)
   if (summary) merged.summary = summary
+
+  const highlights = mergeHighlights(local?.highlights, remote?.highlights)
+  if (highlights.length > 0) merged.highlights = highlights
 
   const updatedAt = toIso(Math.max(toMs(local?.updatedAt), toMs(remote?.updatedAt)))
   if (updatedAt) merged.updatedAt = updatedAt
@@ -771,6 +777,7 @@ function normalizeForCompare(payload) {
         isQuelled: Boolean(a.isQuelled),
         publishedAt: a.publishedAt || null,
         summary: toText(a.summary),
+        highlights: highlightsKey(a),
         updatedAt: a.updatedAt || null,
       }))
       .sort((a, b) => a.url.localeCompare(b.url)),
@@ -809,6 +816,7 @@ function countDifferences(feedsByUrl, articlesByUrl, merged, isRemoteSide = fals
       Boolean(other.isFavorite) !== Boolean(article.isFavorite) ||
       Boolean(other.isQuelled) !== Boolean(article.isQuelled) ||
       toText(other.summary) !== toText(article.summary || '') ||
+      highlightsKey(other) !== highlightsKey(article) ||
       (isRemoteSide && toText(other.title) !== toText(article.title))
     ) {
       count++

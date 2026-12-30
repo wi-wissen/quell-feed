@@ -5,6 +5,7 @@ export default {
     undo: 'Undo',
     showSecret: 'Show in plain text',
     hideSecret: 'Hide again',
+    save: 'Save',
   },
   nav: {
     label: 'Main menu',
@@ -16,6 +17,7 @@ export default {
     pickOne: 'Pick an article on the left.',
     open: 'Unread',
     favorites: 'Favorites',
+    quotes: 'Quotes',
     archive: 'Archive',
     all: 'All',
     search: 'Search',
@@ -59,6 +61,17 @@ export default {
   },
   saved: {
     empty: 'Nothing saved yet. Swipe an article to the left.',
+  },
+  highlight: {
+    selection: 'Selection',
+    add: 'Highlight',
+    note: 'Note',
+    copy: 'Copy',
+    addNote: 'Add note',
+    editNote: 'Edit note',
+    remove: 'Remove highlight',
+    removed: 'Highlight removed.',
+    empty: 'No quotes yet. Select a passage in an article and tap Highlight.',
   },
   favorites: {
     empty: 'No favorites yet. Tap the star of an article.',
