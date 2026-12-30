@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   getDomainConfig,
-  invalidateDomainConfig,
   clearDomainConfigCache,
   normalizeConfigBaseUrl,
   CONFIG_TTL_MS,
@@ -152,7 +151,7 @@ describe('getDomainConfig', () => {
 
   // The bug this replaced: forceRefresh only dropped the in-memory entry, so the
   // stale persisted config came straight back and "reload article" changed nothing.
-  it('forceRefresh drops the persisted entry too', async () => {
+  it('forceRefresh passes over the persisted entry too', async () => {
     const fetchMock = mockFetch(ok)
     await getDomainConfig('spektrum.de', BASE)
 
@@ -162,15 +161,14 @@ describe('getDomainConfig', () => {
     expect([...store.keys()].length).toBe(1)
   })
 
-  it('invalidateDomainConfig clears memory and storage', async () => {
-    const fetchMock = mockFetch(ok)
-    await getDomainConfig('spektrum.de', BASE)
+  it('forceRefresh keeps the old config if the host is down', async () => {
+    mockFetch(ok)
+    const config = await getDomainConfig('spektrum.de', BASE)
+    mockFetch(async () => {
+      throw new Error('offline')
+    })
 
-    await invalidateDomainConfig('spektrum.de', BASE)
-    expect(store.size).toBe(0)
-
-    await getDomainConfig('spektrum.de', BASE)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(await getDomainConfig('spektrum.de', BASE, { forceRefresh: true })).toEqual(config)
   })
 
   it('caches per base URL, so switching hosts does not serve the old config', async () => {

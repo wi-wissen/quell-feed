@@ -81,7 +81,7 @@
     class="fixed inset-x-0 top-auto bottom-[calc(5.5rem+env(safe-area-inset-bottom))] m-0 mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-2xl bg-fill text-on-fill shadow-xl wide:bottom-8"
   >
     <div v-if="ui.toast" class="flex min-h-12 items-center gap-2 px-5 text-[0.9375rem]">
-      <span class="py-3">{{ ui.toast.text }}</span>
+      <span class="py-3 whitespace-pre-line">{{ ui.toast.text }}</span>
       <button
         v-if="ui.toast.action"
         type="button"

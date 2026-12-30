@@ -1,4 +1,4 @@
-import { storageGet, storageSet, storageRemove, storageRemoveByPrefix } from './storage.js'
+import { storageGet, storageSet, storageRemoveByPrefix } from './storage.js'
 import { timeoutSignal } from './http.js'
 
 const CACHE_PREFIX = 'domainConfig:3:'
@@ -37,11 +37,6 @@ export function getDefaultConfigBaseUrl() {
   return normalizeConfigBaseUrl(import.meta.env.VITE_CONFIG_BASE_URL)
 }
 
-export async function invalidateDomainConfig(domain, baseUrl = import.meta.env.VITE_CONFIG_BASE_URL) {
-  delete cache[getCacheKey(domain, baseUrl)]
-  await storageRemove(getStorageKey(domain, baseUrl))
-}
-
 export async function clearDomainConfigCache() {
   Object.keys(cache).forEach(key => delete cache[key])
   return storageRemoveByPrefix(CACHE_PREFIX)
@@ -63,12 +58,13 @@ export async function getDomainConfig(domain, baseUrl = import.meta.env.VITE_CON
   const storageKey = getStorageKey(domain, baseUrl)
   const now = Date.now()
 
-  if (options.forceRefresh) await invalidateDomainConfig(domain, baseUrl)
+  // Asked for anew, but not thrown away: the old one still has to do if the host is down.
+  const isWanted = entry => !options.forceRefresh && isFresh(entry, now)
 
-  if (isFresh(cache[cacheKey], now)) return cache[cacheKey].config
+  if (isWanted(cache[cacheKey])) return cache[cacheKey].config
 
   const stored = await storageGet(storageKey)
-  if (isFresh(stored, now)) {
+  if (isWanted(stored)) {
     cache[cacheKey] = stored
     return stored.config
   }

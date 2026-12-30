@@ -198,6 +198,23 @@ describe('the store and its server', () => {
     expect(server.items.every(item => item.body.isRead)).toBe(true)
   })
 
+  it('is asked when the reading list is pulled down, and says if it does not answer', async () => {
+    await store.connectServer('https://quell.example.com', 'a@example.com', 'secret')
+    server.items.push({
+      kind: 'article',
+      url: 'https://example.com/new',
+      body: article('https://example.com/new'),
+    })
+    server.rev++
+    expect(await store.refreshSaved()).toEqual([])
+    expect(store.savedArticles.map(a => a.url)).toEqual(['https://example.com/new'])
+
+    server.pullLibrary = async () => {
+      throw new Error('network_error')
+    }
+    expect(await store.refreshSaved()).toEqual([{ service: 'server', error: 'network_error' }])
+  })
+
   it('does not undo what its user does during a sync', async () => {
     await connect()
     store.articles = [article('https://a.example/1', { updatedAt: '2026-01-01T00:00:00.000Z' })]

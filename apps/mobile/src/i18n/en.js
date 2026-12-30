@@ -618,6 +618,7 @@ export default {
   },
   refresh: {
     now: 'Refresh feeds',
+    saved: 'Refresh reading list',
     offline: 'No internet connection.',
     updated: 'Feed updated.',
     error: 'Error updating feed.',

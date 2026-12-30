@@ -215,6 +215,10 @@ a note. They live in their article and sync through the server and WebDAV, each 
 devices can mark the same article at the same time. They do not go to Instapaper, Karakeep or
 Linkwarden.
 
+The server and Instapaper sync by themselves, WebDAV whenever the app starts. Pulling down the reading
+list asks all connected services at once, KaraKeep and Linkwarden included, and loads texts that are
+still missing.
+
 **Setup by QR code** ([`setupLink.js`](packages/core/src/setupLink.js)): quellfeed.de/setup turns the AI key
 and the logins of the server, WebDAV, Instapaper, KaraKeep and Linkwarden into a QR code, inside the browser. The
 app shows what would change and asks before it applies anything.

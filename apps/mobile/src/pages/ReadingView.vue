@@ -626,12 +626,6 @@ export default {
       this.translationJob = null
       this.articleLanguage = this.article.language || null
 
-      if (forceRefresh && this.article.translation) {
-        // The text is about to change under it — a stale translation must not
-        // come back on the next visit.
-        await this.$store.setTranslation(this.article.id, null)
-      }
-
       // A translation costs the user's own credit, so a finished one is kept with
       // the article and comes straight back — in the language it was made for.
       const savedTranslation = this.article.translation
@@ -692,6 +686,10 @@ export default {
         const { html, config, language } = await this.$store.fetchArticle(this.article, {
           forceConfigRefresh: forceRefresh,
         })
+        if (forceRefresh && this.article.translation) {
+          // The text has changed under it — a stale translation must not come back.
+          await this.$store.setTranslation(this.article.id, null)
+        }
         this.showArticle(html)
         this.articleConfig = config
         if (language) {
@@ -749,6 +747,10 @@ export default {
 
       if (!this.error) {
         showToast(this.$t('article.updated'), { timeout: 2000 })
+      } else if (this.article?.isSaved && this.article.cachedHtml && !this.needsConsent) {
+        // The page is gone or does not answer. What we have is better than an error.
+        await this.loadArticle()
+        showToast(this.$t('refresh.error'), { timeout: 3000 })
       }
     },
     /** Pulled down: this article anew, not its feed. */
