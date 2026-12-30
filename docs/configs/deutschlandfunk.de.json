@@ -6,7 +6,8 @@
       ".b-content-media-box.is-teaser",
       ".b-embed-switch",
       ".article-header-publication-date",
-      ".section-article-head-area-subtitle"
+      ".section-article-head-area-subtitle",
+      ".article-details-text.u-text-italic"
     ]
   }
 }

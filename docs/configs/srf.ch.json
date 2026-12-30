@@ -5,7 +5,7 @@
       ".modal-flyout",
       ".article-author",
       ".article-reference",
-      ".h-offscreen",
+      ".h-offscreen:not(h1 *)",
       ".image-gallery__counter"
     ],
     "images": {

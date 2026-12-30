@@ -334,7 +334,8 @@ element holds the article (`container` may be empty):
 }
 ```
 
-Three more selectors are for what a site does in a way of its own: `caption` names texts that are
+A site's custom elements become plain ones with their name as a class: `<app-teaser>` is
+`.app-teaser`. Three more selectors are for what a site does in a way of its own: `caption` names texts that are
 captions without saying so; `images` maps a box to the address of its picture, for example
 `{ ".pic[data-id]": "https://img.example.com/{data-id}.webp" }`; `wholeArticle` names the link
 from the first page of an article to all of it on one page.

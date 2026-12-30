@@ -28,6 +28,12 @@ const TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, table, dl'
  * its picture, with `{name}` for an attribute of the box.
  */
 export function prepareImages(doc, baseUrl, { caption, images = {} } = {}) {
+  // <a-img src>, <amp-img src> and the like: only the site's own script could show them.
+  doc.querySelectorAll('*').forEach(el => {
+    if (/-img$/.test(el.localName)) replaceWithImage(doc, el)
+    else if (el.localName.includes('-') && !el.closest('svg, math')) renameCustomElement(doc, el)
+  })
+
   Object.entries(images).forEach(([selector, template]) => {
     doc.querySelectorAll(selector).forEach(box => {
       const image = box.querySelector('img') || box.appendChild(doc.createElement('img'))
@@ -38,11 +44,6 @@ export function prepareImages(doc, baseUrl, { caption, images = {} } = {}) {
     })
   })
   if (caption) doc.querySelectorAll(caption).forEach(el => rename(doc, el, 'figcaption'))
-
-  // <a-img src>, <amp-img src> and the like: only the site's own script could show them.
-  doc.querySelectorAll('*').forEach(el => {
-    if (/-img$/.test(el.localName)) replaceWithImage(doc, el)
-  })
 
   doc.querySelectorAll('noscript').forEach(unwrapNoscript)
 
@@ -81,6 +82,17 @@ function rename(doc, el, name) {
   const renamed = doc.createElement(name)
   renamed.append(...el.childNodes)
   el.replaceWith(renamed)
+  return renamed
+}
+
+/** <app-teaser class="big"> means nothing to anyone else: <div class="app-teaser big"> does. */
+function renameCustomElement(doc, el) {
+  const isInText = el.closest('p, h1, h2, h3, h4, h5, h6, a, span, li')
+  const renamed = rename(doc, el, isInText ? 'span' : 'div')
+  for (const { name, value } of Array.from(el.attributes)) {
+    if (/^(id|style|hidden|aria-hidden|data-[\w-]+)$/.test(name)) renamed.setAttribute(name, value)
+  }
+  renamed.className = `${el.localName} ${el.getAttribute('class') || ''}`.trim()
 }
 
 /** The same picture twice, cut or sized for another screen: one is enough, the larger one. */

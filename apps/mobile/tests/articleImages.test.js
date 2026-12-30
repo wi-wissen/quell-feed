@@ -120,6 +120,14 @@ describe('what a domain config adds', () => {
   })
 })
 
+describe('custom elements', () => {
+  it('become plain ones that keep their name as a class', () => {
+    const doc = parse('<app-box class="big"><p>A <x-word>b</x-word></p></app-box>')
+    prepareImages(doc, PAGE)
+    expect(doc.body.innerHTML).toBe('<div class="app-box big"><p>A <span class="x-word">b</span></p></div>')
+  })
+})
+
 describe('dropRepeatedImages', () => {
   const left = html => {
     const doc = parse(html)

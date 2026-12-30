@@ -13,7 +13,7 @@ import {
   restoreImages,
   wrapLooseText,
 } from './articleImages.js'
-import { liftHeadline } from './headline.js'
+import { joinKicker, liftHeadline } from './headline.js'
 
 const MIN_EXTRACTED_TEXT_LENGTH = 100
 /** The message of the error for a page that wants its cookie question answered first. */
@@ -230,6 +230,7 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
   if (!options.page) doc = (await fetchWholeArticle(doc, config?.selectors?.wholeArticle)) || doc
 
   const { title, description } = readPageMetadata(doc, url)
+  doc.querySelectorAll('h1').forEach(joinKicker)
   const titles = [title, ...Array.from(doc.querySelectorAll('h1'), el => el.textContent)]
   prepareImages(doc, url, config?.selectors)
   removeClutter(doc, config?.selectors?.remove)

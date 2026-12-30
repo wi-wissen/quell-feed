@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSameHeadline, liftHeadline } from '../src/utils/headline.js'
+import { isSameHeadline, joinKicker, liftHeadline } from '../src/utils/headline.js'
 
 describe('isSameHeadline', () => {
   it.each([
@@ -43,5 +43,21 @@ describe('liftHeadline', () => {
   it('does not look past the first real paragraph', () => {
     const html = `<p>${'Text '.repeat(40)}</p><h2>Der Wind vor der Haustür</h2>`
     expect(liftHeadline(html, ['Der Wind vor der Haustür']).headline).toBe('')
+  })
+})
+
+describe('joinKicker', () => {
+  const joined = html => {
+    const { body } = new DOMParser().parseFromString(`<h1>${html}</h1>`, 'text/html')
+    joinKicker(body.firstChild)
+    return body.textContent.replace(/\s+/g, ' ').trim()
+  }
+
+  it.each([
+    ['<span class="kicker">Musik </span><br><span>Kritik am Konzert</span>', 'Musik: Kritik am Konzert'],
+    ['<span class="kicker">Musik</span><i>: </i>Kritik am Konzert', 'Musik: Kritik am Konzert'],
+    ['Kritik am Konzert', 'Kritik am Konzert'],
+  ])('makes one line of %s', (html, line) => {
+    expect(joined(html)).toBe(line)
   })
 })
