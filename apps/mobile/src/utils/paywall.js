@@ -176,7 +176,9 @@ async function teardown() {
  * CapacitorHttp reads on the next article fetch. We neither read nor forward the
  * session ourselves.
  *
- * @param {{url: string, title?: string, onClose?: (info: {url: string}) => void}} options
+ * @param {{url: string, title?: string, isDone?: () => Promise<boolean>, onClose?: (info: {url: string}) => void}} options
+ *   `isDone` is asked after every page the WebView has loaded; it closes itself at the
+ *   first yes. Without it, closing is up to the user.
  *   `onClose` fires exactly once — on the user's close/back tap and on
  *   closeLoginBrowser() alike (both platforms emit `closeEvent` in either case).
  *   It carries the last URL the WebView was on, which is what tells the caller
@@ -184,7 +186,7 @@ async function teardown() {
  * @returns {Promise<{close: () => Promise<void>}>}
  * @throws {Error} `unsupported` (dev/web build or plugin missing), `invalid_url`
  */
-export async function openLoginBrowser({ url, title = '', onClose } = {}) {
+export async function openLoginBrowser({ url, title = '', isDone, onClose } = {}) {
   if (!isPaywallSupported()) throw new Error('unsupported')
 
   // Throws invalid_url before anything native is touched.
@@ -218,6 +220,17 @@ export async function openLoginBrowser({ url, title = '', onClose } = {}) {
         finish()
       }),
     )
+    if (isDone) {
+      current.handles.push(
+        await InAppBrowser.addListener('browserPageLoaded', async () => {
+          const done = await isDone().catch(() => false)
+          // The user may have closed it in the meantime, or opened another one.
+          if (!done || session !== current) return
+          await InAppBrowser.close().catch(() => {})
+          await finish()
+        }),
+      )
+    }
 
     await InAppBrowser.openWebView({
       url: target,

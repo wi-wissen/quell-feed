@@ -316,7 +316,8 @@ An article that opens with its own headline shows that one, otherwise the stored
 ([`headline.js`](apps/mobile/src/utils/headline.js)).
 
 Some publishers show nothing but a cookie question at first. The app does not answer it: it
-offers to open the page, and reads the article after the reader's own answer.
+offers to open the page, closes it again after the reader's own answer and reads the article.
+A cookie banner in front of an article does not matter, because the article is read anyway.
 
 ### Domain configs
 

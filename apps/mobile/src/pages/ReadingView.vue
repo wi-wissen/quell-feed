@@ -730,9 +730,12 @@ export default {
     },
     /** The page opens in the app, so that the reader's answer also counts for the app. */
     answerConsent() {
+      const { article } = this
       return openLoginBrowser({
-        url: this.article.url,
-        title: this.$store.getSourceLabel(this.article),
+        url: article.url,
+        title: this.$store.getSourceLabel(article),
+        // Answered as soon as the app itself gets to read the article.
+        isDone: () => this.$store.fetchArticle(article).then(() => true),
         onClose: () => this.loadArticle({ forceRefresh: true }),
       })
     },

@@ -153,7 +153,7 @@ export default {
     copyFailed: 'Copying failed.',
     loadError: 'Could not load article.',
     consentNeeded: 'This site wants an answer to its cookie question first.',
-    consentHint: 'Open it, make your choice and close it again. The article loads afterwards.',
+    consentHint: 'Open it and make your choice. The article loads afterwards.',
     openPage: 'Open page',
     loading: 'Loading…',
     loadingStates: {
