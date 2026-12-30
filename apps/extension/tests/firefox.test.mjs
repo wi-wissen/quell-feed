@@ -9,6 +9,8 @@ import { startNewspaper } from './site.mjs'
 // Firefox, untouched build, real click on the icon in the address bar. Driven by geckodriver
 // (GECKODRIVER_URL names a running one), because only that reaches the browser's own buttons.
 
+const { version } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../package.json'), 'utf8'))
+
 let driver
 let base
 let session
@@ -131,7 +133,7 @@ it('saves with the icon in the address bar and shows the page in the app', async
     return star?.visible && star
   }, 'the icon in the address bar')
   expect(outlined.label).toBe('Save to Quell Feed')
-  expect(outlined.image).toContain('/unsaved.svg')
+  expect(outlined.image).toContain(`/icons/${version}/unsaved.svg`)
 
   await clickStar()
   await until(panelSays('On your reading list'), 'the panel')
@@ -139,7 +141,7 @@ it('saves with the icon in the address bar and shows the page in the app', async
     const star = await lookAtStar()
     return star?.label === 'Saved in Quell Feed' && star
   }, 'the filled icon')
-  expect(filled.image).toContain('/saved.svg')
+  expect(filled.image).toContain(`/icons/${version}/saved.svg`)
 
   // The headline in the panel leads to the article in the reading view.
   const before = await call('GET', '/window/handles')

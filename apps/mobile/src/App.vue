@@ -26,22 +26,19 @@
     </nav>
 
     <main class="relative min-w-0 flex-1 overflow-hidden">
-      <!-- With enough room the lists have a place of their own: the whole width, or a column
-           beside the open article. -->
-      <div v-if="isReady && layout.split" class="flex h-full">
-        <div
-          v-show="showsList"
-          :class="['relative', isArticle ? 'w-96 flex-none border-r' : 'flex-1']"
-          :data-beside="isArticle ? '' : undefined"
-        >
+      <!-- With enough room the list is a column of its own, and articles open beside it. -->
+      <div v-if="isReady && layout.split" class="flex h-full [--list-width:clamp(24rem,22vw,30rem)]">
+        <div v-show="showsList" class="relative w-(--list-width) flex-none border-r" data-beside>
           <KeepAlive><component :is="lists[list]" /></KeepAlive>
         </div>
         <div
-          v-if="!isList"
           class="relative min-w-0 flex-1"
-          :style="{ '--page-left': showsList ? '39rem' : '15rem' }"
+          :style="{ '--page-left': showsList ? 'calc(15rem + var(--list-width))' : '15rem' }"
         >
-          <PageStack :key-of="keyOf" />
+          <PageStack v-if="!isList" :key-of="keyOf" />
+          <div v-else-if="hasArticles" class="grid h-full place-items-center">
+            <EmptyState icon="news" :text="$t('list.pickOne')" class="text-muted" />
+          </div>
         </div>
       </div>
       <PageStack v-else-if="isReady" :keep="['SavedPage', 'FeedPage']" :key-of="keyOf" />
@@ -77,6 +74,7 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { markRaw } from 'vue'
 import AppVersion from './components/AppVersion.vue'
+import EmptyState from './components/EmptyState.vue'
 import AppOverlays from './components/ui/AppOverlays.vue'
 import PageStack from './components/ui/PageStack.vue'
 import FeedPage from './pages/FeedPage.vue'
@@ -103,7 +101,7 @@ const CATCH_UP_AFTER_MS = 60 * 1000
 export default {
   name: 'App',
 
-  components: { AppOverlays, AppVersion, PageStack },
+  components: { AppOverlays, AppVersion, EmptyState, PageStack },
 
   data() {
     return {
@@ -135,6 +133,10 @@ export default {
     isArticle() {
       return Boolean(this.$route.params.articleId)
     },
+    hasArticles() {
+      const { savedArticles, feedArticles } = this.$store
+      return (this.list === '/feed' ? feedArticles : savedArticles).length > 0
+    },
     showsList() {
       return this.isList || (this.isArticle && !this.layout.listHidden)
     },
@@ -153,7 +155,7 @@ export default {
     this.lists = { '/saved': markRaw(SavedPage), '/feed': markRaw(FeedPage) }
     // Before anything is drawn, or the list would first appear in the wrong size.
     this.$watch(
-      () => this.layout.split && this.isArticle && this.showsList,
+      () => this.layout.split && this.showsList,
       isBeside => (this.layout.listBeside = isBeside),
       { immediate: true, flush: 'sync' },
     )

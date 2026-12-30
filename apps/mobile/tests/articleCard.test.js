@@ -147,6 +147,7 @@ describe('a card in the list beside an open article', () => {
     expect(push).toHaveBeenCalledTimes(1)
 
     layout.listBeside = true
+    await vi.waitFor(() => expect(router.currentRoute.value.params.articleId).toBe('a-1'))
     await nextTick()
     host.querySelector('h2 a').click()
     expect(replace).toHaveBeenCalledTimes(1)

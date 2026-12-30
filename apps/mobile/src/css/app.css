@@ -39,7 +39,7 @@
   --breakpoint-wide: 60rem;
 }
 
-/* For the lists: a wide window, and not squeezed into the column beside an article. */
+/* For the lists: a wide window, and not a column with the article beside it. */
 @custom-variant roomy {
   @media (width >= 60rem) {
     &:where(:not([data-beside] *)) {

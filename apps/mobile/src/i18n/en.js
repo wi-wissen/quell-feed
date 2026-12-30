@@ -13,6 +13,7 @@ export default {
     settings: 'Settings',
   },
   list: {
+    pickOne: 'Pick an article on the left.',
     open: 'Unread',
     archive: 'Archive',
     all: 'All',
@@ -69,7 +70,6 @@ export default {
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
     reload: 'Reload article',
-    close: 'Close article',
     hideList: 'Hide list',
     showList: 'Show list',
     more: 'More',
