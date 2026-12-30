@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildIframeDoc,
+  CONSENT_REQUIRED,
   FEED_FALLBACK_MARKER_CLASS,
   fetchArticleContent,
 } from '../src/utils/articleParser.js'
@@ -109,5 +110,63 @@ describe('fetchArticleContent', () => {
 
     expect(result.html).not.toContain(FEED_FALLBACK_MARKER_CLASS)
     expect(result.html).toContain('A'.repeat(140))
+  })
+
+  const text = 'Ein Satz, der lang genug ist, um als richtiger Absatz zu gelten, und noch einer. '.repeat(6)
+  const page = (head, body) => `<!doctype html><html><head>${head}</head><body>${body}</body></html>`
+  const read = async html => (await fetchArticleContent('https://example.com/post', '', { page: html })).html
+
+  it('has the headline at most once, although page and metadata word it differently', async () => {
+    const html = await read(
+      page(
+        '<meta property="og:title" content="Der Wind vor der Haustür">',
+        `<article><h1>Vorhersage: Der Wind vor der Haustür</h1><h2>Der Wind vor der Haustür</h2>
+         <p>${text}</p><p>${text}</p><p>${text}</p></article>`,
+      ),
+    )
+    expect(html.match(/Haustür/g)?.length ?? 0).toBeLessThanOrEqual(1)
+    expect(html).toContain('Ein Satz')
+  })
+
+  it('keeps figures, captions and the lead paragraph', async () => {
+    const lead = 'Der Vorspann steht im Kopf der Seite und sagt, worum es in dem Artikel geht.'
+    const html = await read(
+      page(
+        `<meta property="og:title" content="Titel"><meta property="og:description" content="${lead}">`,
+        `<article><header><h1>Titel</h1><p>${lead}</p></header><div class="body"><p>${text}</p>
+         <figure><noscript><img src="/karte.png" alt="Karte"></noscript><figcaption>Die Karte</figcaption></figure>
+         <p>${text}</p><p>${text}</p></div></article>`,
+      ),
+    )
+    expect(html.split(lead)).toHaveLength(2)
+    expect(html).toContain('https://example.com/karte.png')
+    expect(html).toContain('<figcaption>Die Karte</figcaption>')
+  })
+
+  it('removes cards for other articles, but not the article in a box with an odd name', async () => {
+    const html = await read(
+      page(
+        '',
+        `<main><div class="related-content"><p>${text}</p><p>${text}</p><p>${text}</p>
+         <a href="/x"><img src="/x.jpg">Ein ganz anderer Artikel zum Weiterlesen</a></div></main>`,
+      ),
+    )
+    expect(html).toContain('Ein Satz')
+    expect(html).not.toContain('anderer Artikel')
+  })
+
+  it('joins a large first letter with its word', async () => {
+    const html = await read(
+      page(
+        '',
+        `<article><p><span><b>G</b></span> <span>heorghe</span> pumpt Wasser. ${text}</p><p>${text}</p></article>`,
+      ),
+    )
+    expect(html).toMatch(/Gheorghe(<\/span>)? pumpt/)
+  })
+
+  it('reports a page that only asks for consent', async () => {
+    const consent = page('<title>Zeitung</title>', '<div>Willkommen! Cookies zustimmen oder Pur-Abo</div>')
+    await expect(read(consent)).rejects.toThrow(CONSENT_REQUIRED)
   })
 })

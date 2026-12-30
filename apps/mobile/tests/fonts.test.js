@@ -495,12 +495,6 @@ describe('buildIframeDoc reading prefs', () => {
     expect(doc).not.toContain('max-width: 680px')
   })
 
-  it('keeps the title in em so it follows the body size', () => {
-    const doc = buildIframeDoc('<p>Body</p>', null, 'light', { title: 'T', showArticleTitle: true })
-
-    expect(doc).toContain('font-size: clamp(1.9em, 1.55em + 1vw, 2.7em)')
-  })
-
   it('passes options.reading through into the document styles', () => {
     const doc = buildIframeDoc('<p>Body</p>', null, 'dark', {
       reading: { font: 'literata', fontSize: 1.32, width: 'narrow' },

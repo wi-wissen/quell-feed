@@ -1,0 +1,11 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".article-produktteaser-container",
+      ".article-teaser",
+      ".tzi-bottom-container",
+      "aside"
+    ]
+  }
+}

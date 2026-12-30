@@ -43,6 +43,22 @@ export const ALLOWED_TAGS = [
   'hr',
   'sub',
   'sup',
+  'dl',
+  'dt',
+  'dd',
+  'caption',
+  'tfoot',
+  'mark',
+  'del',
+  'ins',
+  's',
+  'small',
+  'kbd',
+  'cite',
+  'q',
+  'abbr',
+  'details',
+  'summary',
 ]
 
 export const ALLOWED_ATTR = [
@@ -63,6 +79,9 @@ export const ALLOWED_ATTR = [
   'decoding',
   'fetchpriority',
   'style',
+  'colspan',
+  'rowspan',
+  'start',
 ]
 
 export function sanitizeArticleHtml(html) {

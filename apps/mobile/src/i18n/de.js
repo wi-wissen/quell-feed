@@ -155,6 +155,9 @@ export default {
     copied: 'In die Zwischenablage kopiert.',
     copyFailed: 'Kopieren fehlgeschlagen.',
     loadError: 'Artikel konnte nicht geladen werden.',
+    consentNeeded: 'Diese Seite will zuerst eine Antwort auf ihre Cookie-Frage.',
+    consentHint: 'Öffne sie, triff deine Wahl und schließe sie wieder. Danach lädt der Artikel.',
+    openPage: 'Seite öffnen',
     loading: 'Wird geladen…',
     loadingStates: {
       cache: 'Lade Artikel aus lokalem Cache…',

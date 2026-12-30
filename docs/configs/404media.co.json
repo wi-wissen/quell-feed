@@ -1,0 +1,10 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".post-access-cta",
+      ".post-author",
+      ".byline"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      ".tagline",
+      ".metadata",
+      ".navbox",
+      ".NavFrame",
+      ".mw-editsection",
+      "#normdaten",
+      ".noprint",
+      ".mw-jump-link"
+    ]
+  }
+}

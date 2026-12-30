@@ -5,8 +5,13 @@ import { buildReadingThemeCss } from './theme.js'
 import { sanitizeArticleHtml } from '@quell-feed/core/sanitize.js'
 import { rememberDeclaredIcon } from '@quell-feed/core/favicon.js'
 import { normalizeLanguageTag } from '@quell-feed/core/language.js'
+import { readPageMetadata } from '@quell-feed/core/page.js'
+import { markElements, prepareImages, restoreImages } from './articleImages.js'
+import { liftHeadline } from './headline.js'
 
 const MIN_EXTRACTED_TEXT_LENGTH = 100
+/** The message of the error for a page that wants its cookie question answered first. */
+export const CONSENT_REQUIRED = 'consent_required'
 export const FEED_FALLBACK_MARKER_CLASS = 'feed-fallback-card'
 
 const READING_CSS = `
@@ -28,16 +33,8 @@ const READING_CSS = `
      a paragraph's worth of air between them. */
   h1, h2, h3, h4, h5, h6 { line-height: 1.25; text-wrap: balance; margin: 1.6em 0 0.6em; }
   img { max-width: 100%; border-radius: 8px; height: auto; display: block; }
-  .article-title {
-    margin: 0 0 1.25rem;
-    /* em, not rem: the title must follow the body's chosen font size. */
-    font-size: clamp(1.9em, 1.55em + 1vw, 2.7em);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
   /* The headline above brings its own distance; a heading must not add a second one. */
-  .article-body > :first-child { margin-top: 0; }
+  .article-body > :first-child, .article-body > :first-child :first-child { margin-top: 0; }
   /* Edge to edge on a phone; on a wide screen the column has room around it, and the
      picture gets its corners back. */
   .article-hero { margin: 0 -1.25rem 1.5rem; }
@@ -64,6 +61,8 @@ const READING_CSS = `
     .article-lead img { margin-inline: auto; }
     img.article-lead { width: auto; max-width: var(--wide); margin-inline: 50%; translate: -50%; }
   }
+  figure { margin: 1.5rem 0; }
+  figcaption p { margin: 0; }
   figcaption { font-size: 0.85em; color: var(--q-text-muted, #6b7280); text-align: center; margin-top: 0.4rem; }
   blockquote { border-left: 3px solid var(--q-accent, #1f4f8f); margin: 1.2rem 0; padding: 0.4rem 1rem; color: var(--q-text-muted, #6b7280); }
   pre, code { font-family: ui-monospace, monospace; background: var(--q-surface, #f3f4f6); border-radius: 4px; }
@@ -95,7 +94,6 @@ const READING_CSS = `
  * however, also have blocked our own fonts. `script-src none` stays.
  */
 export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'system', options = {}) {
-  const articleTitle = options.title ? String(options.title).trim() : ''
   // The cover from the feed is almost always ALSO part of the extracted article —
   // usually under a different CDN URL, so an exact string match misses it and the
   // reader saw the same photo twice. Hence the second check: if the article opens
@@ -105,10 +103,8 @@ export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'syste
   const articleAlreadyShowsImage =
     (headerImageUrl && html.includes(headerImageUrl)) || articleLeadsWithImage(html)
   const showFeedImage = options.showFeedImage
-  const showArticleTitle = options.showArticleTitle === true && articleTitle
   const shouldShowHeaderImage =
     headerImageUrl && (showFeedImage === true || (showFeedImage !== false && !articleAlreadyShowsImage))
-  const title = showArticleTitle ? `<h1 class="article-title">${escapeHtml(articleTitle)}</h1>` : ''
   // The cover URL comes straight out of the feed XML and is NOT run through DOMPurify
   // like the article body. Unescaped, a `"` in it would let the feed write its own
   // markup into the reading view. Only http(s) URLs get in, and always escaped.
@@ -118,14 +114,14 @@ export function buildIframeDoc(html, headerImageUrl = null, themeChoice = 'syste
     : ''
   const body = shouldShowHeaderImage ? html : markLeadImage(html)
   // The article text lives in its own container so the streaming translation can
-  // address "top-level block n" without counting past the title and the hero image.
+  // address "top-level block n" without counting past the hero image.
   return `<!DOCTYPE html><html><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="${buildCsp()}">
     <style>${buildReadingThemeCss(themeChoice, options.reading)}${READING_CSS}</style>
-  </head><body>${title}${header}<main class="article-body">${body}</main></body></html>`
+  </head><body>${header}<main class="article-body">${body}</main></body></html>`
 }
 
 // How much article text may precede an image for it to still count as "the article
@@ -222,42 +218,29 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
   base.href = url
   doc.head.prepend(base)
 
-  // Remove fixed/sticky elements before extraction
-  doc.querySelectorAll('[style]').forEach(el => {
-    const s = el.getAttribute('style') || ''
-    if (/position\s*:\s*(fixed|sticky)/i.test(s)) el.remove()
-  })
-
   const domain = new URL(url).hostname.replace(/^www\./, '')
   const config = await getDomainConfig(domain, configBaseUrl, {
     forceRefresh: options.forceConfigRefresh,
   })
 
-  let html = null
-  let fallbackImages = collectFallbackImages(
-    doc.querySelector('article') || doc.querySelector('main') || doc.body,
+  if (isConsentPage(doc)) throw new Error(CONSENT_REQUIRED)
+
+  const { title, description } = readPageMetadata(doc, url)
+  const titles = [title, ...Array.from(doc.querySelectorAll('h1'), el => el.textContent)]
+  prepareImages(doc, url)
+  removeClutter(doc, config?.selectors?.remove)
+  markElements(doc)
+
+  const extracted =
+    extractWithConfig(doc, config) || extractWithReadability(doc) || extractFallback(doc) || ''
+  const article = tidy(
+    sanitizeArticleHtml(restoreLead(doc, restoreImages(doc, extracted), description)),
+    titles,
+    url,
   )
-
-  if (config) {
-    const extracted = extractWithConfig(doc, config)
-    html = extracted?.html || null
-    fallbackImages = extracted?.fallbackImages || []
-  }
-
-  if (!html) {
-    html = extractWithReadability(doc)
-  }
-
-  if (!html) {
-    html = extractFallback(doc)
-  }
-
-  html = normalizeExtractedHtml(html, fallbackImages)
-
-  const normalizedHtml = normalizeExtractedHtml(sanitizeArticleHtml(html))
-  const finalHtml = shouldUseFeedItemFallback(normalizedHtml, options.feedFallback)
+  const finalHtml = shouldUseFeedItemFallback(article, options.feedFallback)
     ? buildFeedItemFallbackHtml(options.feedFallback)
-    : normalizedHtml
+    : article
 
   return {
     config,
@@ -271,6 +254,23 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
   }
 }
 
+/**
+ * Some publishers show nothing but a question about cookies until it is answered. That
+ * answer is the reader's: the page has to be opened once, see paywall.js.
+ */
+function isConsentPage(doc) {
+  if (doc.querySelector('article, meta[property="og:title"], meta[property="article:published_time"]')) {
+    return false
+  }
+  const body = doc.body.cloneNode(true)
+  body.querySelectorAll('script, style').forEach(el => el.remove())
+  const text = body.textContent.replace(/\s+/g, ' ')
+  return (
+    text.length < 6000 &&
+    /cookies? (zustimmen|akzeptieren)|zustimm\w+|einwillig\w+|pur-abo|accept (all )?cookies/i.test(text)
+  )
+}
+
 async function fetchPage(url) {
   const res = await httpGet(url)
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
@@ -282,18 +282,54 @@ export async function fetchArticleHtml(url, configBaseUrl = '', options = {}) {
   return result.html
 }
 
+// Boxes that ask for something instead of telling something. Each is only removed if it is
+// small: on some sites the article itself sits in an element with such a name.
+const CLUTTER = [
+  'nav',
+  'form',
+  'dialog',
+  '[hidden]',
+  '[aria-hidden="true"]:not(img, svg)',
+  '[class*="newsletter" i]',
+  '[id*="newsletter" i]',
+  '[class*="social-share" i]',
+  '[class*="share-button" i]',
+  '[class*="subscribe" i]',
+  '[class*="ad-container" i]',
+  '[class*="author-card" i]',
+  '[class*="post-author" i]',
+  '[class*="byline" i]',
+  '[class*="comment-container" i]',
+  '#comments',
+  '[class*="related" i]',
+  '[class*="recommend" i]',
+  '[class*="breadcrumb" i]',
+].join(', ')
+
+const CLUTTER_MAX_SHARE = 0.2
+
+function removeClutter(doc, configured = []) {
+  configured.forEach(selector => doc.querySelectorAll(selector).forEach(el => el.remove()))
+  doc.querySelectorAll('script, style, template').forEach(el => el.remove())
+  doc.querySelectorAll('[style]').forEach(el => {
+    if (/position\s*:\s*(fixed|sticky)/i.test(el.getAttribute('style'))) el.remove()
+  })
+
+  const limit = doc.body.textContent.length * CLUTTER_MAX_SHARE
+  doc.body.querySelectorAll(CLUTTER).forEach(el => {
+    if (el.textContent.length < limit && !el.querySelector('h1')) el.remove()
+  })
+  // A link around a picture and a text of its own is a card for another article.
+  doc.body.querySelectorAll('a').forEach(link => {
+    const captionLength = link.querySelector('figcaption')?.textContent.length || 0
+    if (link.querySelector('img') && link.textContent.trim().length > captionLength + 20) link.remove()
+  })
+}
+
 function extractWithConfig(doc, config) {
-  for (const selector of config.selectors.container) {
+  for (const selector of config?.selectors?.container || []) {
     const container = doc.querySelector(selector)
-    if (container) {
-      for (const sel of config.selectors.remove || []) {
-        container.querySelectorAll(sel).forEach(el => el.remove())
-      }
-      return {
-        html: container.innerHTML,
-        fallbackImages: collectFallbackImages(container),
-      }
-    }
+    if (container) return container.innerHTML
   }
   return null
 }
@@ -312,6 +348,28 @@ function extractWithReadability(doc) {
 function extractFallback(doc) {
   const el = doc.querySelector('article') || doc.querySelector('main') || doc.querySelector('body')
   return el?.innerHTML || ''
+}
+
+const LEAD_CLASS = /(^|[_-])(lead|standfirst|vorspann|subline|dek|intro)([_-]|$)/i
+
+/** The sentences between headline and article. They often stand in the header, outside the text. */
+function restoreLead(doc, html, description) {
+  const text = squash(new DOMParser().parseFromString(html, 'text/html').body.textContent)
+  const wanted = squash(description).slice(0, 80)
+  const lead = Array.from(doc.querySelectorAll('p, h2, div')).find(el => {
+    const own = squash(el.textContent)
+    if (own.length < 40 || own.length > 700 || el.querySelector('p, h1, h2, img')) return false
+    const isDescription = wanted.length >= 40 && own.startsWith(wanted)
+    return (
+      isDescription ||
+      (el.closest('article') &&
+        String(el.className)
+          .split(/\s+/)
+          .some(name => LEAD_CLASS.test(name)))
+    )
+  })
+  if (!lead || text.includes(squash(lead.textContent).slice(0, 60))) return html
+  return `<p>${escapeHtml(lead.textContent.replace(/\s+/g, ' ').trim())}</p>${html}`
 }
 
 function shouldUseFeedItemFallback(html, feedFallback) {
@@ -347,61 +405,50 @@ function buildFeedItemFallbackHtml(feedFallback) {
 
   return `
     <article class="${FEED_FALLBACK_MARKER_CLASS}">
-      ${title ? `<h1 class="article-title">${escapeHtml(title)}</h1>` : ''}
+      ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}
       ${paragraphs || '<p></p>'}
       ${url ? `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(url)}</a></p>` : ''}
     </article>
   `.trim()
 }
 
-function normalizeExtractedHtml(html, fallbackImages = []) {
-  if (!html) return ''
-
+/** The last touches: the headline once and on top, no empty shells, links that work outside the page. */
+function tidy(extracted, titles, url) {
+  const { headline, html } = liftHeadline(extracted, titles)
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   const root = doc.body
 
-  root.querySelectorAll('noscript').forEach(node => {
-    const noscriptDoc = new DOMParser().parseFromString(`<body>${node.textContent || ''}</body>`, 'text/html')
-    const replacement = noscriptDoc.body.firstElementChild
-    if (replacement) {
-      node.replaceWith(replacement)
-    } else {
-      node.remove()
+  root.querySelectorAll('[style]').forEach(sanitizeInlineStyle)
+  root.querySelectorAll('p').forEach(joinInitial)
+  root.querySelectorAll('a[href]').forEach(link => {
+    try {
+      link.setAttribute('href', new URL(link.getAttribute('href'), url).href)
+    } catch {
+      link.removeAttribute('href')
     }
   })
-
-  root.querySelectorAll('img, source').forEach(promoteLazyMedia)
-  root.querySelectorAll('[style]').forEach(sanitizeInlineStyle)
-
-  if (fallbackImages.length > 0 && root.querySelectorAll('img').length === 0) {
-    const fragment = doc.createDocumentFragment()
-    fallbackImages.forEach(imageHtml => {
-      const imageDoc = new DOMParser().parseFromString(`<body>${imageHtml}</body>`, 'text/html')
-      const element = imageDoc.body.firstElementChild
-      if (element) fragment.appendChild(doc.importNode(element, true))
+  // Innermost first: a shell around an empty shell is empty, too.
+  Array.from(root.querySelectorAll('p, div, span, figure, figcaption, li, ul, ol, h2, h3, h4, a, section'))
+    .reverse()
+    .forEach(el => {
+      if (!el.textContent.trim() && !el.querySelector('img, hr, br, table')) el.remove()
     })
-    root.prepend(fragment)
-  }
 
-  return root.innerHTML
+  return (headline ? `<h1>${escapeHtml(headline)}</h1>` : '') + root.innerHTML.trim()
 }
 
-function collectFallbackImages(container) {
-  return Array.from(container.querySelectorAll('figure, picture, img'))
-    .map(el => el.outerHTML)
-    .filter(Boolean)
-    .slice(0, 4)
-}
+/** A large first letter in an element of its own: "<span>G</span> ood" is one word. */
+function joinInitial(paragraph) {
+  const walker = paragraph.ownerDocument.createTreeWalker(paragraph, 0x4) // SHOW_TEXT
+  const texts = []
+  while (walker.nextNode() && texts.filter(node => node.data.trim()).length < 2)
+    texts.push(walker.currentNode)
 
-function promoteLazyMedia(element) {
-  const sourceCandidates = ['src', 'data-src', 'data-original', 'data-original-src']
-  const srcsetCandidates = ['srcset', 'data-srcset']
-
-  const sourceValue = sourceCandidates.map(attr => element.getAttribute(attr)).find(Boolean)
-  const srcsetValue = srcsetCandidates.map(attr => element.getAttribute(attr)).find(Boolean)
-
-  if (sourceValue) element.setAttribute('src', sourceValue)
-  if (srcsetValue) element.setAttribute('srcset', srcsetValue)
+  const [initial, rest] = texts.filter(node => node.data.trim())
+  // A, I and O are words of their own.
+  if (!rest || !/^\s*[B-HJ-NP-ZÄÖÜ]\s*$/.test(initial.data) || !/^\s*\p{Ll}/u.test(rest.data)) return
+  rest.data = initial.data.trim() + rest.data.trimStart()
+  texts.filter(node => node !== rest).forEach(node => node.remove())
 }
 
 function sanitizeInlineStyle(element) {
@@ -445,6 +492,13 @@ function sanitizeInlineStyle(element) {
   } else {
     element.removeAttribute('style')
   }
+}
+
+/** Only the letters and digits: for comparing texts whatever their spaces and dashes. */
+function squash(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '')
 }
 
 function escapeHtml(value) {
