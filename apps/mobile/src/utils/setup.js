@@ -1,5 +1,5 @@
 import { getServerInfo } from '@quell-feed/core/server.js'
-import { SERVER_AI_PRESET } from '@quell-feed/core/ai.js'
+import { SERVER_AI_SETTINGS } from '@quell-feed/core/ai.js'
 import { testWebdavConnection } from './sync.js'
 import { testKarakeepConnection } from './karakeep.js'
 import { testLinkwardenConnection } from './linkwarden.js'
@@ -10,7 +10,7 @@ const CONNECT = {
     await getServerInfo(baseUrl)
     const me = await store.connectServer(baseUrl, email, password)
     if (me.approved && me.ai && !store.aiReady) {
-      const { provider, model } = SERVER_AI_PRESET
+      const { provider, model } = SERVER_AI_SETTINGS
       await store.setAiSettings({ provider, model })
     }
   },

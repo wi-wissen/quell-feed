@@ -498,57 +498,46 @@ export default {
     noArchive: 'Nothing archived yet.',
     archiveCount: '{n} archived articles',
     ai: {
-      title: 'AI summary',
       providers: {
-        openrouter: 'OpenRouter',
-        openai: 'OpenAI',
-        custom: 'Custom endpoint',
+        'server': {
+          title: 'Your Quell Feed server',
+          text: 'No key of your own needed. The operator provides the AI.',
+        },
+        'openrouter': { title: 'OpenRouter', text: 'One key for many models, free ones too.' },
+        'openai': { title: 'OpenAI', text: 'Straight from the maker of ChatGPT.' },
+        'custom': {
+          title: 'Custom endpoint',
+          text: 'Anything that speaks OpenAI-compatible: Ollama, LM Studio, Groq …',
+        },
       },
       presets: {
-        server: {
-          title: 'Your Quell Feed server',
-          subtitle: 'No key of your own needed. The operator provides the AI.',
-        },
+        'openrouter-free': { title: 'Automatic', text: 'OpenRouter takes whatever is available.' },
+        'openrouter-glm-free': { title: 'GLM', text: 'Always the newest version, overloaded at times.' },
+        'openrouter-gemma-free': { title: 'Gemma 4', text: 'By Google, overloaded at times.' },
         'openrouter-deepseek': {
-          title: 'OpenRouter · DeepSeek V4.1 Flash',
-          subtitle: 'Fast and very cheap — about 8 cents per million tokens.',
+          title: 'DeepSeek V4.1 Flash',
+          text: 'Fast and reliable, our recommendation.',
         },
-        'openrouter-free': {
-          title: 'OpenRouter · free models',
-          subtitle: 'Free. OpenRouter takes whatever is available.',
-        },
-        'openrouter-glm-free': {
-          title: 'OpenRouter · GLM',
-          subtitle: 'Free, always the newest version. Overloaded at times.',
-        },
-        'openrouter-gemma-free': {
-          title: 'OpenRouter · Gemma 4',
-          subtitle: 'Free, by Google. Overloaded at times.',
-        },
-        'openai-luna': {
-          title: 'OpenAI · GPT-6 Luna',
-          subtitle: 'Straight from OpenAI, their cheapest chat model.',
-        },
-        custom: {
-          title: 'Custom endpoint',
-          subtitle: 'Anything that speaks OpenAI-compatible — Ollama, LM Studio, Groq …',
-        },
+        'openai-luna': { title: 'GPT-6 Luna', text: 'The cheapest model of OpenAI.' },
       },
+      free: 'Free.',
+      price: 'About {cents} US cents for 100 summaries.',
+      otherModel: 'Another model',
+      otherModelText: 'Type in its name yourself.',
+      modelName: 'Name of the model',
       model: 'Model',
       modelPlaceholder: 'e.g. deepseek/deepseek-v4.1-flash',
       features: 'What the AI does',
       featuresHint:
         'Summarize: a TL;DR at the top of an article, on request. Translate: the language icon in the article bar translates the whole text into your app language. Both only run when you ask — your credit is never spent unprompted.',
-      customModel: 'Custom model on {endpoint}. This overrides the preset above.',
       baseUrl: 'Base URL',
       baseUrlPlaceholder: 'https://localhost:11434/v1',
       apiKey: 'API key',
       apiKeyPlaceholder: 'sk-…',
       hint: 'Your key stays on the device and only ever goes to the provider you pick. Quell Feed has no backend — there is nobody else who could see it.',
       notConfigured: 'No API key set.',
-      notes: {
-        free: 'Free models need your own OpenRouter key too, and have a daily limit. Whether their output may be reused is unclear.',
-      },
+      freeHint:
+        'Free models need your own OpenRouter key too, and have a daily limit. Whether their output may be reused is unclear.',
       errors: {
         notConfigured: 'Set an API key in the settings first.',
         noContent: 'This article has no text to summarize.',

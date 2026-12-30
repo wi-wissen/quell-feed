@@ -46,80 +46,32 @@ export const AI_PROVIDERS = [
     id: 'openrouter',
     label: 'OpenRouter',
     baseUrl: OPENROUTER_BASE_URL,
-    models: [
-      { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
-      // OpenRouter's "Free Models Router". Needs nothing but an own API key, but
-      // whether the output of free models may be reused is legally unclear — the
-      // UI shows `note` as a warning (i18n key: settings.ai.notes.free).
-      { id: 'openrouter/free', label: 'Free Models Router', note: 'free' },
-      // The `~` name always leads to the newest GLM.
-      { id: '~z-ai/glm-latest:free', label: 'GLM', note: 'free' },
-      { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4', note: 'free' },
-    ],
+    model: 'deepseek/deepseek-v4.1-flash',
   },
-  {
-    id: 'openai',
-    label: 'OpenAI',
-    baseUrl: OPENAI_BASE_URL,
-    models: [
-      // Cheapest current chat model ($0.10 / $0.50 per 1M tokens), served on
-      // /chat/completions like everything else here.
-      { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
-    ],
-  },
-  {
-    // baseUrl and model are supplied by the user — any OpenAI-compatible endpoint.
-    id: 'custom',
-    label: 'Custom',
-    baseUrl: '',
-    models: [],
-  },
+  { id: 'openai', label: 'OpenAI', baseUrl: OPENAI_BASE_URL, model: 'gpt-6-luna' },
+  // baseUrl and model are supplied by the user: any OpenAI-compatible endpoint.
+  { id: 'custom', label: 'Custom', baseUrl: '', model: '' },
 ]
 
 /**
- * The flat list the settings screen offers as a single choice. A preset is nothing
- * but a (provider, model) pair — deliberately NOT a stored field, so that editing
- * the model afterwards cannot leave the saved preset lying about what is configured.
- * `matchPreset()` derives the selection back from the settings.
+ * The models the settings offer for a provider, the free ones first. `cents` is what a hundred
+ * summaries cost. Which one is chosen is deliberately NOT stored: `matchPreset()` derives it
+ * from provider and model, so editing the model cannot leave a preset lying about it.
+ *
+ * Whether the output of free models may be reused is legally unclear, the settings say so.
  */
 export const AI_PRESETS = [
-  {
-    id: 'openrouter-deepseek',
-    provider: 'openrouter',
-    model: 'deepseek/deepseek-v4.1-flash',
-  },
-  {
-    id: 'openrouter-free',
-    provider: 'openrouter',
-    model: 'openrouter/free',
-    note: 'free',
-  },
-  {
-    id: 'openrouter-glm-free',
-    provider: 'openrouter',
-    model: '~z-ai/glm-latest:free',
-    note: 'free',
-  },
-  {
-    id: 'openrouter-gemma-free',
-    provider: 'openrouter',
-    model: 'google/gemma-4-31b-it:free',
-    note: 'free',
-  },
-  {
-    id: 'openai-luna',
-    provider: 'openai',
-    model: 'gpt-6-luna',
-  },
-  {
-    id: 'custom',
-    provider: 'custom',
-    model: '',
-  },
+  // OpenRouter picks one of its free models by itself.
+  { id: 'openrouter-free', provider: 'openrouter', model: 'openrouter/free', cents: 0 },
+  // The `~` name always leads to the newest GLM.
+  { id: 'openrouter-glm-free', provider: 'openrouter', model: '~z-ai/glm-latest:free', cents: 0 },
+  { id: 'openrouter-gemma-free', provider: 'openrouter', model: 'google/gemma-4-31b-it:free', cents: 0 },
+  { id: 'openrouter-deepseek', provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash', cents: 2 },
+  { id: 'openai-luna', provider: 'openai', model: 'gpt-6-luna', cents: 5 },
 ]
 
 /** Offered only while signed in to a Quell Feed server that brings an AI of its own. */
-export const SERVER_AI_PRESET = { id: 'server', provider: 'server', model: 'server' }
+export const SERVER_AI_SETTINGS = { provider: 'server', model: 'server' }
 
 export const DEFAULT_AI_SETTINGS = {
   provider: 'openrouter',
@@ -145,22 +97,9 @@ export function getAiProvider(providerId) {
   return AI_PROVIDERS.find(p => p.id === providerId) || null
 }
 
-export function getAiPreset(presetId) {
-  return [...AI_PRESETS, SERVER_AI_PRESET].find(p => p.id === presetId) || null
-}
-
-/**
- * Which preset the current settings correspond to. `custom` matches on provider
- * alone (its model is free text); the others need provider AND model to agree, so
- * that a hand-edited model shows up as "own model" rather than silently claiming
- * to be a preset.
- */
-export function matchPreset(settings) {
-  const s = settings?.ai ? settings.ai : settings || {}
-  if (s.provider === 'custom' || s.provider === 'server') return s.provider
-
-  const hit = AI_PRESETS.find(p => p.provider === s.provider && p.model === s.model)
-  return hit ? hit.id : null
+/** The offered model the settings hold, or null if somebody typed in another one. */
+export function matchPreset({ provider, model }) {
+  return AI_PRESETS.find(preset => preset.provider === provider && preset.model === model) || null
 }
 
 function normalizeBaseUrl(baseUrl = '') {
@@ -196,7 +135,7 @@ export function resolveAiConfig(settings) {
 
   const isPreset = Boolean(preset && preset.baseUrl)
   const baseUrl = isPreset ? normalizeBaseUrl(preset.baseUrl) : normalizeBaseUrl(s.baseUrl)
-  const model = userModel || (isPreset ? preset.models[0]?.id || '' : '')
+  const model = userModel || (isPreset ? preset.model : '')
 
   const config = {
     provider,

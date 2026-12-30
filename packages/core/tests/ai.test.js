@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AI_PRESETS,
   AI_PROVIDERS,
+  matchPreset,
   MAX_ARTICLE_CHARS,
   chatCompletion,
   detectArticleLanguage,
@@ -51,22 +52,24 @@ describe('AI_PROVIDERS', () => {
     expect(AI_PROVIDERS.map(p => p.id)).toEqual(['openrouter', 'openai', 'custom'])
   })
 
-  it('does not offer openrouter/auto', () => {
-    const openrouter = AI_PROVIDERS.find(p => p.id === 'openrouter')
-    expect(openrouter.models.map(m => m.id)).not.toContain('openrouter/auto')
+  it('recommends a model that is also offered', () => {
+    for (const { id, model } of AI_PROVIDERS.filter(provider => provider.model)) {
+      expect(matchPreset({ provider: id, model })).not.toBeNull()
+    }
+  })
+})
+
+describe('AI_PRESETS', () => {
+  it('puts the free models first, and says which ones are free', () => {
+    const models = AI_PRESETS.filter(preset => preset.provider === 'openrouter')
+    const isFree = ({ model }) => model === 'openrouter/free' || model.endsWith(':free')
+    expect(models.map(isFree)).toEqual([true, true, true, false])
+    expect(models.map(({ cents }) => cents === 0)).toEqual(models.map(isFree))
   })
 
-  it('flags the free models with a note key for the UI', () => {
-    const openrouter = AI_PROVIDERS.find(p => p.id === 'openrouter')
-    const isFree = ({ id }) => id === 'openrouter/free' || id.endsWith(':free')
-    const free = openrouter.models.filter(isFree)
-
-    expect(free).toHaveLength(3)
-    expect(free.every(model => model.note === 'free')).toBe(true)
-    // Every one is a choice of its own.
-    expect(AI_PRESETS.filter(preset => preset.note === 'free').map(preset => preset.model)).toEqual(
-      free.map(model => model.id),
-    )
+  it('does not claim a model somebody typed in', () => {
+    expect(matchPreset({ provider: 'openrouter', model: 'some/other' })).toBeNull()
+    expect(matchPreset({ provider: 'openai', model: 'openrouter/free' })).toBeNull()
   })
 })
 
@@ -82,7 +85,7 @@ describe('resolveAiConfig', () => {
     const config = resolveAiConfig({ provider: 'openai', apiKey: API_KEY })
 
     expect(config.baseUrl).toBe('https://api.openai.com/v1')
-    expect(config.model).toBe(AI_PROVIDERS.find(p => p.id === 'openai').models[0].id)
+    expect(config.model).toBe(AI_PROVIDERS.find(p => p.id === 'openai').model)
   })
 
   it('lets the preset baseUrl win over a stored one', () => {

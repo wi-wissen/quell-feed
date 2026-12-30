@@ -78,7 +78,7 @@
 import { showToast } from '../../utils/ui.js'
 import { askForWebAccess, isWebApp } from '../../utils/target.js'
 import { getServerInfo, normalizeServerUrl, register, requestPasswordReset } from '@quell-feed/core/server.js'
-import { DEFAULT_AI_SETTINGS, SERVER_AI_PRESET } from '@quell-feed/core/ai.js'
+import { DEFAULT_AI_SETTINGS, SERVER_AI_SETTINGS } from '@quell-feed/core/ai.js'
 import { SERVER_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 export default {
@@ -197,7 +197,7 @@ export default {
 
     async setServerAi(on) {
       // Provider and model only: a key of one's own stays where it is.
-      const { provider, model } = on ? SERVER_AI_PRESET : DEFAULT_AI_SETTINGS
+      const { provider, model } = on ? SERVER_AI_SETTINGS : DEFAULT_AI_SETTINGS
       await this.$store.setAiSettings({ provider, model })
     },
 

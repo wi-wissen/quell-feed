@@ -508,57 +508,46 @@ export default {
     domainConfigHint:
       'Lese-Regeln für einzelne Websites, geladen von dieser Adresse (unter /<domain>.json). Leer lassen, um den Abruf ganz abzuschalten — dann rendert überall die eingebaute Automatik.',
     ai: {
-      title: 'KI-Zusammenfassung',
       providers: {
-        openrouter: 'OpenRouter',
-        openai: 'OpenAI',
-        custom: 'Eigener Endpunkt',
+        'server': {
+          title: 'Dein Quell Feed Server',
+          text: 'Kein eigener Schlüssel nötig. Der Betreiber stellt die KI.',
+        },
+        'openrouter': { title: 'OpenRouter', text: 'Ein Schlüssel für viele Modelle, auch kostenlose.' },
+        'openai': { title: 'OpenAI', text: 'Direkt beim Anbieter von ChatGPT.' },
+        'custom': {
+          title: 'Eigener Endpunkt',
+          text: 'Alles, was OpenAI-kompatibel spricht: Ollama, LM Studio, Groq …',
+        },
       },
       presets: {
-        server: {
-          title: 'Dein Quell Feed Server',
-          subtitle: 'Kein eigener Key nötig. Der Betreiber stellt die KI.',
-        },
+        'openrouter-free': { title: 'Automatisch', text: 'OpenRouter nimmt, was gerade verfügbar ist.' },
+        'openrouter-glm-free': { title: 'GLM', text: 'Immer die neueste Version, zeitweise überlastet.' },
+        'openrouter-gemma-free': { title: 'Gemma 4', text: 'Von Google, zeitweise überlastet.' },
         'openrouter-deepseek': {
-          title: 'OpenRouter · DeepSeek V4.1 Flash',
-          subtitle: 'Schnell und sehr günstig.',
+          title: 'DeepSeek V4.1 Flash',
+          text: 'Schnell und zuverlässig, unsere Empfehlung.',
         },
-        'openrouter-free': {
-          title: 'OpenRouter · kostenlose Modelle',
-          subtitle: 'Kostenlos. OpenRouter nimmt, was gerade verfügbar ist.',
-        },
-        'openrouter-glm-free': {
-          title: 'OpenRouter · GLM',
-          subtitle: 'Kostenlos, immer die neueste Version. Zeitweise überlastet.',
-        },
-        'openrouter-gemma-free': {
-          title: 'OpenRouter · Gemma 4',
-          subtitle: 'Kostenlos, von Google. Zeitweise überlastet.',
-        },
-        'openai-luna': {
-          title: 'OpenAI · GPT-6 Luna',
-          subtitle: 'Direkt bei OpenAI, das günstigste Chat-Modell.',
-        },
-        custom: {
-          title: 'Eigener Endpunkt',
-          subtitle: 'Alles, was OpenAI-kompatibel spricht — Ollama, LM Studio, Groq …',
-        },
+        'openai-luna': { title: 'GPT-6 Luna', text: 'Das günstigste Modell von OpenAI.' },
       },
+      free: 'Kostenlos.',
+      price: 'Etwa {cents} US-Cent für 100 Zusammenfassungen.',
+      otherModel: 'Anderes Modell',
+      otherModelText: 'Gib den Namen selbst ein.',
+      modelName: 'Name des Modells',
       model: 'Modell',
       modelPlaceholder: 'z. B. deepseek/deepseek-v4.1-flash',
       features: 'Was die KI macht',
       featuresHint:
         'Zusammenfassen: das Wichtigste oben im Artikel, auf Tipp. Übersetzen: das Sprach-Symbol in der Artikelleiste übersetzt den ganzen Text in deine App-Sprache. Beides läuft nur, wenn du es anstößt — es wird nie ungefragt dein Guthaben verbraucht.',
-      customModel: 'Eigenes Modell bei {endpoint}. Die Voreinstellung oben ist damit überschrieben.',
       baseUrl: 'Base-URL',
       baseUrlPlaceholder: 'https://localhost:11434/v1',
       apiKey: 'API-Key',
       apiKeyPlaceholder: 'sk-…',
       hint: 'Dein Key bleibt auf dem Gerät und geht nur an den gewählten Anbieter. Wir bekommen ihn nie zu sehen.',
       notConfigured: 'Kein API-Key hinterlegt.',
-      notes: {
-        free: 'Auch kostenlose Modelle brauchen einen eigenen Schlüssel von OpenRouter und haben ein Tageslimit. Ob ihre Ausgaben weiterverwendet werden dürfen, ist ungeklärt.',
-      },
+      freeHint:
+        'Auch kostenlose Modelle brauchen einen eigenen Schlüssel von OpenRouter und haben ein Tageslimit. Ob ihre Ausgaben weiterverwendet werden dürfen, ist ungeklärt.',
       errors: {
         notConfigured: 'Bitte zuerst einen API-Key in den Einstellungen hinterlegen.',
         noContent: 'Der Artikel hat keinen Text zum Zusammenfassen.',
