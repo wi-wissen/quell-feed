@@ -45,9 +45,22 @@
       <AppSpinner class="size-8 text-muted" />
     </EmptyState>
 
-    <EmptyState v-else-if="error" icon="alert-circle" :text="$t('article.loadError')">
+    <EmptyState
+      v-else-if="error"
+      icon="alert-circle"
+      :text="$t(needsConsent ? 'article.consentNeeded' : 'article.loadError')"
+      :hint="needsConsent && canAnswerConsent ? $t('article.consentHint') : ''"
+    >
+      <button
+        v-if="needsConsent && canAnswerConsent"
+        type="button"
+        class="mt-2 rounded-xl bg-surface px-5 py-3 font-semibold"
+        @click="answerConsent"
+      >
+        {{ $t('article.openPage') }}
+      </button>
       <a
-        v-if="article"
+        v-else-if="article"
         :href="article.url"
         target="_blank"
         rel="noopener"
@@ -64,7 +77,6 @@
           }}<template v-if="minutes"> · {{ $t('article.minutes', { n: minutes }) }}</template>
         </p>
         <h1
-          v-if="showsTitle"
           class="mb-5 text-[clamp(1.7em,1.5em+1vw,2.4em)] leading-[1.16] font-bold tracking-tight text-pretty wrap-break-word"
         >
           {{ displayedTitle }}
@@ -241,7 +253,9 @@ import { createSpeechController, isSpeechAvailable } from '../utils/speech.js'
 import { speechErrorKey } from '../utils/speechErrors.js'
 import { getCloudVoice } from '../utils/voices.js'
 import { createMediaSession } from '../utils/mediaSession.js'
-import { buildIframeDoc, FEED_FALLBACK_MARKER_CLASS } from '../utils/articleParser.js'
+import { buildIframeDoc, CONSENT_REQUIRED } from '../utils/articleParser.js'
+import { isPaywallSupported, openLoginBrowser } from '../utils/paywall.js'
+import { liftHeadline } from '../utils/headline.js'
 import { getDomainConfig } from '../utils/domainConfig.js'
 import { getHttpTransport } from '../utils/http.js'
 import {
@@ -299,16 +313,6 @@ const SPEECH_CSS = `
   }
 `
 
-/** Does the article's own markup already open with this headline? */
-function containsHeadline(html, title) {
-  const wanted = htmlToText(title).toLowerCase()
-  if (!wanted || !html) return false
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
-  return Array.from(doc.querySelectorAll('h1, h2')).some(
-    el => el.textContent.replace(/\s+/g, ' ').trim().toLowerCase() === wanted,
-  )
-}
-
 /** Where the highlighted paragraph should come to rest, in px from the top. */
 const SCROLL_ANCHOR = 120
 
@@ -347,6 +351,8 @@ export default {
       loading: true,
       loadingState: 'network',
       error: false,
+      needsConsent: false,
+      canAnswerConsent: isPaywallSupported(),
       isOffline: !navigator.onLine,
       articleHtml: null,
       articleConfig: null,
@@ -357,6 +363,8 @@ export default {
       summarizing: false,
 
       translatedHtml: null,
+      // The article's own headline; '' if it does not open with one.
+      ownHeadline: '',
       translatedTitle: null,
       showTranslation: false,
       translating: false,
@@ -447,11 +455,14 @@ export default {
       return !lang || lang !== this.uiLanguage
     },
     // What the iframe actually shows — the translation once it exists and is toggled on.
+    headline() {
+      return this.ownHeadline || this.article?.title
+    },
     displayedHtml() {
       return this.showTranslation && this.translatedHtml ? this.translatedHtml : this.articleHtml
     },
     displayedTitle() {
-      return this.showTranslation && this.translatedTitle ? this.translatedTitle : this.article?.title
+      return this.showTranslation && this.translatedTitle ? this.translatedTitle : this.headline
     },
     readingPrefs() {
       return this.$store.readingPrefs
@@ -471,16 +482,6 @@ export default {
     },
     minutes() {
       return readingMinutes(this.articleHtml)
-    },
-    /**
-     * The headline stands above the summary, in the app document — not in the iframe.
-     * Unless the article brings its own: some sites keep it in the extracted text, a
-     * domain config can say so, and the feed fallback card has one by design.
-     */
-    showsTitle() {
-      if (this.articleConfig?.presentation?.showArticleTitle === false) return false
-      if (this.articleHtml?.includes(FEED_FALLBACK_MARKER_CLASS)) return false
-      return !containsHeadline(this.articleHtml, this.article?.title)
     },
     // The summary card lives in the app document (outside the iframe), so the
     // reading font has to be applied — and its @font-face injected — here.
@@ -603,6 +604,15 @@ export default {
         },
       })
     },
+    /**
+     * The headline stands above the summary, in the app document and not in the iframe.
+     * An article that opens with its own gives it away here; otherwise the stored title does.
+     */
+    showArticle(html) {
+      const article = liftHeadline(html, [this.article?.title])
+      this.ownHeadline = article.headline
+      this.articleHtml = article.html
+    },
     async loadArticle(options = {}) {
       const forceRefresh = Boolean(options.forceRefresh)
 
@@ -636,6 +646,7 @@ export default {
       this.loading = true
       this.loadingState = resolveLoadingState(this.article, forceRefresh)
       this.error = false
+      this.needsConsent = false
 
       const startedAt = performance.now()
       const articleMeta = buildArticleDebugMeta(this.article)
@@ -648,7 +659,7 @@ export default {
       })
 
       if (!forceRefresh && this.article.isSaved && this.article.cachedHtml) {
-        this.articleHtml = this.article.cachedHtml
+        this.showArticle(this.article.cachedHtml)
         const domain = new URL(this.article.url).hostname.replace(/^www\./, '')
         this.articleConfig = await getDomainConfig(domain, this.$store.settings.domainConfigBaseUrl)
         this.renderIframe()
@@ -681,7 +692,7 @@ export default {
         const { html, config, language } = await this.$store.fetchArticle(this.article, {
           forceConfigRefresh: forceRefresh,
         })
-        this.articleHtml = html
+        this.showArticle(html)
         this.articleConfig = config
         if (language) {
           // The page said what it speaks — remember it, so the next visit (and the
@@ -712,9 +723,18 @@ export default {
           error: error instanceof Error ? error.message : error,
         })
         this.error = true
+        this.needsConsent = error?.message === CONSENT_REQUIRED
       } finally {
         this.loading = false
       }
+    },
+    /** The page opens in the app, so that the reader's answer also counts for the app. */
+    answerConsent() {
+      return openLoginBrowser({
+        url: this.article.url,
+        title: this.$store.getSourceLabel(this.article),
+        onClose: () => this.loadArticle({ forceRefresh: true }),
+      })
     },
     async reloadArticle() {
       if (this.isOffline) {
@@ -1009,7 +1029,7 @@ export default {
 
       // The headline stands outside the iframe — but it should always be read.
       const title = String(this.displayedTitle || '').trim()
-      if (title && this.showsTitle) blocks.unshift({ element: null, text: title })
+      if (title) blocks.unshift({ element: null, text: title })
 
       blocks.forEach((block, index) => block.element?.setAttribute('data-q-speech', String(index)))
 
@@ -1126,7 +1146,7 @@ export default {
       this.summaryAbort = new AbortController()
       try {
         this.summary = await summarizeArticle(
-          { title: this.article.title, text: htmlToText(this.articleHtml) },
+          { title: this.headline, text: htmlToText(this.articleHtml) },
           this.$store.aiSettings,
           // The app language — the summary is FOR the reader, whatever the article speaks.
           {
@@ -1222,7 +1242,7 @@ export default {
         // Title first — it is one small request, and the reader sees the article
         // change language immediately instead of after the first 6k characters.
         if (job.title === null) {
-          job.title = await translateText(this.article.title, this.$store.aiSettings, {
+          job.title = await translateText(this.headline, this.$store.aiSettings, {
             targetLanguage: target,
           })
           this.translatedTitle = job.title || null

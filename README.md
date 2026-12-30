@@ -298,17 +298,37 @@ causes one or two writes.
 they would return as "new". Saved, archived and link articles are never pruned. The WebDAV
 merge applies the same rule, so the shared file shrinks too.
 
-## Domain configs
+## Reading a page
 
-Readability does not do well on every site. A per-domain JSON config can prescribe
-selectors:
+[`articleParser.js`](apps/mobile/src/utils/articleParser.js) turns a web page into an article:
+
+1. Pictures become plain ([`articleImages.js`](apps/mobile/src/utils/articleImages.js)): from
+   `<noscript>`, lazy attributes, `srcset`, `<picture>` and elements like `<a-img>`. Datawrapper
+   charts come as a picture, YouTube videos as a link.
+2. Clutter goes: newsletter boxes, comments, cards for other articles.
+3. The text comes from the domain config's container, else from Readability, else from
+   `<article>`, `<main>` or `<body>`.
+4. Pictures that got lost on the way go back to their place, with their captions, as does the
+   lead paragraph.
+5. Always DOMPurify, then the reading view: a sandboxed iframe without JavaScript.
+
+An article that opens with its own headline shows that one, otherwise the stored title
+([`headline.js`](apps/mobile/src/utils/headline.js)).
+
+Some publishers show nothing but a cookie question at first. The app does not answer it: it
+offers to open the page, and reads the article after the reader's own answer.
+
+### Domain configs
+
+Where the general rules are not enough, a JSON file per domain names what to remove, or which
+element holds the article (`container` may be empty):
 
 ```json
 {
-  "presentation": { "showFeedImage": false, "showArticleTitle": true },
+  "presentation": { "showFeedImage": false },
   "selectors": {
-    "container": ["article", "main article", "main"],
-    "remove": ["aside", "nav", ".ad", ".related"]
+    "container": [],
+    "remove": [".related", ".ad"]
   }
 }
 ```
@@ -319,9 +339,6 @@ The app fetches them remotely with a 28-day TTL ([`domainConfig.js`](apps/mobile
 **there is no bundled copy** — a saved article reads from its cached HTML and never asks
 for a config, so there is no moment where you hold an article but lack its rules. In dev,
 a small Vite middleware serves the same `/configs/*` paths from `docs/configs/`.
-
-**Extraction order:** domain config → Readability → `<article>` → `<main>` → `<body>`. Then
-always DOMPurify, rendered in a sandboxed iframe with no JavaScript.
 
 ## Project layout
 

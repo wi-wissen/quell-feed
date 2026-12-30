@@ -152,6 +152,9 @@ export default {
     copied: 'Copied to clipboard.',
     copyFailed: 'Copying failed.',
     loadError: 'Could not load article.',
+    consentNeeded: 'This site wants an answer to its cookie question first.',
+    consentHint: 'Open it, make your choice and close it again. The article loads afterwards.',
+    openPage: 'Open page',
     loading: 'Loading…',
     loadingStates: {
       cache: 'Loading article from local cache…',

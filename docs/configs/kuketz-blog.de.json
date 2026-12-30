@@ -1,24 +1,14 @@
 {
-  "presentation": {
-    "showFeedImage": false,
-    "showArticleTitle": true
-  },
   "selectors": {
-    "container": [
-      ".post .content",
-      ".content-wrapper .content",
-      ".content"
-    ],
+    "container": [],
     "remove": [
+      ".post-meta",
       ".support-box",
-      ".author",
-      ".teaser",
-      ".teaser-arrow",
-      ".button-wrapper-follow",
+      ".author-card",
+      ".kachel-grid",
       ".yarpp",
-      ".comment-container",
-      ".coffee",
-      "hr"
+      ".post-discussion",
+      ".coffee"
     ]
   }
 }

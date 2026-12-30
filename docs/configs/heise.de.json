@@ -1,0 +1,12 @@
+{
+  "selectors": {
+    "container": [],
+    "remove": [
+      "[id^='wtma_']",
+      ".branding",
+      ".a-box--collapsable",
+      ".video",
+      ".ad"
+    ]
+  }
+}
