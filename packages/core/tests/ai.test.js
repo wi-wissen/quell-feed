@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  AI_PRESETS,
   AI_PROVIDERS,
   MAX_ARTICLE_CHARS,
   chatCompletion,
@@ -55,12 +56,17 @@ describe('AI_PROVIDERS', () => {
     expect(openrouter.models.map(m => m.id)).not.toContain('openrouter/auto')
   })
 
-  it('flags the free models router with a note key for the UI', () => {
+  it('flags the free models with a note key for the UI', () => {
     const openrouter = AI_PROVIDERS.find(p => p.id === 'openrouter')
-    const free = openrouter.models.find(m => m.id === 'openrouter/free')
+    const isFree = ({ id }) => id === 'openrouter/free' || id.endsWith(':free')
+    const free = openrouter.models.filter(isFree)
 
-    expect(free).toBeTruthy()
-    expect(free.note).toBe('freeRouter')
+    expect(free).toHaveLength(3)
+    expect(free.every(model => model.note === 'free')).toBe(true)
+    // Every one is a choice of its own.
+    expect(AI_PRESETS.filter(preset => preset.note === 'free').map(preset => preset.model)).toEqual(
+      free.map(model => model.id),
+    )
   })
 })
 

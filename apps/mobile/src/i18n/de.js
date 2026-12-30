@@ -524,8 +524,16 @@ export default {
           subtitle: 'Schnell und sehr günstig.',
         },
         'openrouter-free': {
-          title: 'OpenRouter · Free Models Router',
-          subtitle: 'Kostenlose Modelle, du brauchst nur einen eigenen Key.',
+          title: 'OpenRouter · kostenlose Modelle',
+          subtitle: 'Kostenlos. OpenRouter nimmt, was gerade verfügbar ist.',
+        },
+        'openrouter-glm-free': {
+          title: 'OpenRouter · GLM',
+          subtitle: 'Kostenlos, immer die neueste Version. Zeitweise überlastet.',
+        },
+        'openrouter-gemma-free': {
+          title: 'OpenRouter · Gemma 4',
+          subtitle: 'Kostenlos, von Google. Zeitweise überlastet.',
         },
         'openai-luna': {
           title: 'OpenAI · GPT-6 Luna',
@@ -549,15 +557,15 @@ export default {
       hint: 'Dein Key bleibt auf dem Gerät und geht nur an den gewählten Anbieter. Wir bekommen ihn nie zu sehen.',
       notConfigured: 'Kein API-Key hinterlegt.',
       notes: {
-        freeRouter:
-          'Der Free Models Router nutzt kostenfreie Modelle — du brauchst nur einen eigenen Key. Ob deren Ausgaben weiterverwendet werden dürfen, ist ungeklärt; wir wandeln nichts um.',
+        free: 'Auch kostenlose Modelle brauchen einen eigenen Schlüssel von OpenRouter und haben ein Tageslimit. Ob ihre Ausgaben weiterverwendet werden dürfen, ist ungeklärt.',
       },
       errors: {
         notConfigured: 'Bitte zuerst einen API-Key in den Einstellungen hinterlegen.',
         noContent: 'Der Artikel hat keinen Text zum Zusammenfassen.',
         unauthorized: 'API-Key wurde abgelehnt.',
         insufficientCredits: 'Kein Guthaben beim Anbieter.',
-        rateLimited: 'Zu viele Anfragen — bitte kurz warten.',
+        rateLimited:
+          'Das Modell ist gerade überlastet oder dein Limit ist erreicht. Warte kurz oder wähle in den Einstellungen ein anderes.',
         serverError: 'Der Anbieter hat einen Fehler gemeldet.',
         requestFailed: 'Anfrage fehlgeschlagen.',
         networkError: 'Keine Verbindung zum Anbieter.',

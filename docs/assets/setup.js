@@ -12,6 +12,8 @@
   const PRESETS = {
     'openrouter-deepseek': { provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' },
     'openrouter-free': { provider: 'openrouter', model: 'openrouter/free' },
+    'openrouter-glm-free': { provider: 'openrouter', model: '~z-ai/glm-latest:free' },
+    'openrouter-gemma-free': { provider: 'openrouter', model: 'google/gemma-4-31b-it:free' },
     'openai-luna': { provider: 'openai', model: 'gpt-6-luna' },
   }
 

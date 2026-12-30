@@ -514,8 +514,16 @@ export default {
           subtitle: 'Fast and very cheap — about 8 cents per million tokens.',
         },
         'openrouter-free': {
-          title: 'OpenRouter · Free Models Router',
-          subtitle: 'Free models, all you need is your own key.',
+          title: 'OpenRouter · free models',
+          subtitle: 'Free. OpenRouter takes whatever is available.',
+        },
+        'openrouter-glm-free': {
+          title: 'OpenRouter · GLM',
+          subtitle: 'Free, always the newest version. Overloaded at times.',
+        },
+        'openrouter-gemma-free': {
+          title: 'OpenRouter · Gemma 4',
+          subtitle: 'Free, by Google. Overloaded at times.',
         },
         'openai-luna': {
           title: 'OpenAI · GPT-6 Luna',
@@ -539,15 +547,15 @@ export default {
       hint: 'Your key stays on the device and only ever goes to the provider you pick. Quell Feed has no backend — there is nobody else who could see it.',
       notConfigured: 'No API key set.',
       notes: {
-        freeRouter:
-          'The Free Models Router uses free models — you only need your own key. Whether their output may be reused is unclear; we make no claim either way.',
+        free: 'Free models need your own OpenRouter key too, and have a daily limit. Whether their output may be reused is unclear.',
       },
       errors: {
         notConfigured: 'Set an API key in the settings first.',
         noContent: 'This article has no text to summarize.',
         unauthorized: 'The API key was rejected.',
         insufficientCredits: 'No credit left at the provider.',
-        rateLimited: 'Too many requests — please wait a moment.',
+        rateLimited:
+          'The model is overloaded, or your limit is reached. Wait a moment, or choose another one in the settings.',
         serverError: 'The provider reported an error.',
         requestFailed: 'Request failed.',
         networkError: 'Could not reach the provider.',

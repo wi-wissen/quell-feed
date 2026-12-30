@@ -50,8 +50,11 @@ export const AI_PROVIDERS = [
       { id: 'deepseek/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash' },
       // OpenRouter's "Free Models Router". Needs nothing but an own API key, but
       // whether the output of free models may be reused is legally unclear — the
-      // UI shows `note` as a warning (i18n key: settings.ai.notes.freeRouter).
-      { id: 'openrouter/free', label: 'Free Models Router', note: 'freeRouter' },
+      // UI shows `note` as a warning (i18n key: settings.ai.notes.free).
+      { id: 'openrouter/free', label: 'Free Models Router', note: 'free' },
+      // The `~` name always leads to the newest GLM.
+      { id: '~z-ai/glm-latest:free', label: 'GLM', note: 'free' },
+      { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4', note: 'free' },
     ],
   },
   {
@@ -89,7 +92,19 @@ export const AI_PRESETS = [
     id: 'openrouter-free',
     provider: 'openrouter',
     model: 'openrouter/free',
-    note: 'freeRouter',
+    note: 'free',
+  },
+  {
+    id: 'openrouter-glm-free',
+    provider: 'openrouter',
+    model: '~z-ai/glm-latest:free',
+    note: 'free',
+  },
+  {
+    id: 'openrouter-gemma-free',
+    provider: 'openrouter',
+    model: 'google/gemma-4-31b-it:free',
+    note: 'free',
   },
   {
     id: 'openai-luna',
