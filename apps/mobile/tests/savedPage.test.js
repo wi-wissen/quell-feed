@@ -147,3 +147,19 @@ describe('changing between the lists', () => {
     layout.wide = false
   })
 })
+
+describe('refreshing', () => {
+  it('has a button in a wide window, and names the service that did not answer', async () => {
+    layout.wide = true
+    const refreshSaved = vi.fn(async () => [{ service: 'karakeep', error: 'network_error' }])
+    const host = mountPage('saved', { ...fakeStore(), savedArticles: [], refreshSaved })
+    host.querySelector('[title="[[refresh.saved]]"]').click()
+    await vi.waitFor(() =>
+      expect(ui.toast?.text).toBe(
+        '[[settings.syncIndex.karakeep.title]]: [[settings.karakeep.errors.networkError]]',
+      ),
+    )
+    expect(refreshSaved).toHaveBeenCalledTimes(1)
+    layout.wide = false
+  })
+})

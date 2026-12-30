@@ -622,6 +622,7 @@ export default {
   },
   refresh: {
     now: 'Feeds aktualisieren',
+    saved: 'Leseliste aktualisieren',
     offline: 'Keine Internetverbindung.',
     updated: 'Feed aktualisiert.',
     error: 'Fehler beim Aktualisieren.',

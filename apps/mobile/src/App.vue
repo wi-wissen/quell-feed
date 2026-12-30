@@ -86,13 +86,14 @@ import { cameFromMail, goBack, router } from './router.js'
 import { consumePendingShares, listenForSharedLinks } from './utils/shareTarget.js'
 import { parseSetupLink, describeSetupConfig } from '@quell-feed/core/setupLink.js'
 import { SETUP_SERVICES, applySetup } from './utils/setup.js'
+import { syncErrorText } from './utils/syncErrorText.js'
 import { storageGet, storageSet } from './utils/storage.js'
 import { layout } from './utils/layout.js'
 import { SHELVES } from './utils/shelves.js'
 import { askUser, closeTopmost, hideToast, showToast } from './utils/ui.js'
 import { isExtension, isWebApp } from './utils/target.js'
 import { finishSignIn } from './utils/instapaperSignIn.js'
-import { SERVER_ERROR_KEYS, SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
+import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 // Which tab was open when the app was last used — per device, hence plain storage and
 // not a synced setting: the tablet on the sofa and the phone on the train are in
@@ -442,11 +443,7 @@ export default {
         showToast(this.$t('setupLink.applied'))
         return
       }
-      const reasons = failed.map(({ service, error }) => {
-        const section = { server: 'server', webdav: 'sync' }[service] || service
-        const reason = this.$t(`settings.${section}.errors.${SERVER_ERROR_KEYS[error] || 'serverError'}`)
-        return `${this.$t(`settings.syncIndex.${service}.title`)}: ${reason}`
-      })
+      const reasons = failed.map(failure => syncErrorText(this.$t, failure))
       const isPartial = failed.length < Object.keys(setup).length
       const rest = isPartial ? [this.$t('setupLink.failedHint')] : []
       hideToast()

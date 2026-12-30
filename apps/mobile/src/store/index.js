@@ -31,6 +31,7 @@ import { syncWithServer } from '@quell-feed/core/serverSync.js'
 import { DEFAULT_WEBDAV_SETTINGS, syncWithWebdav } from '../utils/sync.js'
 import { getServerSession, setServerSession, useServerSession } from '../utils/serverSession.js'
 import { isWebApp } from '../utils/target.js'
+import { keepTaps } from '../utils/keepTaps.js'
 import { getSystemAccent } from '../utils/systemColor.js'
 import { DEFAULT_PAYWALL_SETTINGS } from '../utils/paywall.js'
 import { DEFAULT_KARAKEEP_SETTINGS, syncWithKarakeep, deleteFromKarakeep } from '../utils/karakeep.js'
@@ -318,25 +319,30 @@ export const useQuellStore = defineStore('quell', {
     },
 
     // ── Sync ──────────────────────────────────────────────────
+    _syncState() {
+      return { feeds: this.feeds, articles: this.articles, tombstones: this.tombstones }
+    },
+    /**
+     * Merges what a sync brought into what is here NOW: whoever kept reading during the round
+     * trip must not find their last taps undone.
+     */
+    async _takeOver(result, options) {
+      const merged = mergeSyncState(this._syncState(), buildSyncPayload(result, options), options)
+      // A read-only device should not rewrite everything on every sync.
+      if (!merged.changed) return
+      this.feeds = merged.feeds
+      this.articles = merged.articles
+      this.tombstones = merged.tombstones
+      await Promise.all([this.saveFeeds(), this.saveArticles(), this.saveTombstones()])
+    },
     async syncWithWebdav() {
       if (this.syncing) return { pushed: 0, pulled: 0 }
       this.syncing = true
 
       try {
-        const result = await syncWithWebdav(
-          { feeds: this.feeds, articles: this.articles, tombstones: this.tombstones },
-          this.settings.webdav,
-          { keepArticle: this._keepArticlePredicate() },
-        )
-
-        // Only touch local storage when the merge actually produced something new —
-        // a read-only device should not rewrite everything on every sync.
-        if (result.changed) {
-          this.feeds = result.feeds
-          this.articles = result.articles
-          this.tombstones = result.tombstones
-          await Promise.all([this.saveFeeds(), this.saveArticles(), this.saveTombstones()])
-        }
+        const options = { keepArticle: this._keepArticlePredicate() }
+        const result = await syncWithWebdav(this._syncState(), this.settings.webdav, options)
+        await this._takeOver(result, options)
 
         await this.setWebdavSettings({ lastSync: new Date().toISOString() })
 
@@ -353,8 +359,9 @@ export const useQuellStore = defineStore('quell', {
       this.syncing = true
 
       try {
+        const before = this.articles.map(a => ({ ...a }))
         const { articles, pushed, pulled } = await syncWithKarakeep(this.articles, this.settings.karakeep)
-        this.articles = articles
+        this.articles = keepTaps(before, this.articles, articles)
         await this.saveArticles()
         await this.setKarakeepSettings({ lastSync: new Date().toISOString() })
         return { pushed, pulled }
@@ -368,8 +375,9 @@ export const useQuellStore = defineStore('quell', {
       this.syncing = true
 
       try {
+        const before = this.articles.map(a => ({ ...a }))
         const { articles, pushed, pulled } = await syncWithLinkwarden(this.articles, this.settings.linkwarden)
-        this.articles = articles
+        this.articles = keepTaps(before, this.articles, articles)
         await this.saveArticles()
         await this.setLinkwardenSettings({ lastSync: new Date().toISOString() })
         return { pushed, pulled }
@@ -498,20 +506,11 @@ export const useQuellStore = defineStore('quell', {
       this.syncing = true
 
       try {
-        const local = () => ({ feeds: this.feeds, articles: this.articles, tombstones: this.tombstones })
         const options = { keepArticle: this._keepArticlePredicate() }
-        const result = await syncWithServer(local(), getServerSession(), options)
+        const result = await syncWithServer(this._syncState(), getServerSession(), options)
         this.serverSnapshots = result.snapshots
 
-        // Merged once more into what is here NOW: whoever kept reading during the round
-        // trip must not find their last taps undone.
-        const merged = mergeSyncState(local(), buildSyncPayload(result, options), options)
-        if (merged.changed) {
-          this.feeds = merged.feeds
-          this.articles = merged.articles
-          this.tombstones = merged.tombstones
-          await Promise.all([this.saveFeeds(), this.saveArticles(), this.saveTombstones()])
-        }
+        await this._takeOver(result, options)
 
         await this.setServerSettings({ lastSync: new Date().toISOString() })
         // The web app has nothing to read offline for.
@@ -529,6 +528,42 @@ export const useQuellStore = defineStore('quell', {
       missing.forEach(a => prefetched.add(a.url))
       await mapSettledWithLimit(missing, PREFETCH_CONCURRENCY, a => this.prefetchArticleHtml(a.id))
     },
+    /**
+     * Pulled down on the reading list: asks every connected service, also those that otherwise
+     * wait for a tap in the settings. One that does not answer keeps none of the others back.
+     *
+     * @returns {Promise<{service: string, error: string}[]>} what did not work
+     */
+    async refreshSaved() {
+      const { webdav, karakeep, linkwarden } = this.settings
+      const services = {
+        server: this.serverConnected && (() => this._checkAndSyncServer()),
+        webdav: webdav.enabled && (() => this.syncWithWebdav()),
+        instapaper: this.instapaperConnected && (() => this.syncWithInstapaper()),
+        karakeep: karakeep.enabled && (() => this.syncWithKarakeep()),
+        linkwarden: linkwarden.enabled && (() => this.syncWithLinkwarden()),
+      }
+
+      const failed = []
+      for (const [service, sync] of Object.entries(services)) {
+        if (!sync) continue
+        // One that is running already may have asked before the news was there.
+        while (this.syncing) await new Promise(resolve => setTimeout(resolve, 100))
+        try {
+          await sync()
+        } catch (e) {
+          console.warn(`[store] ${service} sync failed:`, e.message)
+          failed.push({ service, error: e.message })
+        }
+      }
+
+      if (!isWebApp) {
+        // Also the texts that could not be loaded the last time.
+        prefetched.clear()
+        this._prefetchSaved()
+      }
+      return failed
+    },
     /** At start and when the app comes back: what is new elsewhere? Never throws. */
     async catchUp() {
       await this.catchUpWithServer()
@@ -543,11 +578,14 @@ export const useQuellStore = defineStore('quell', {
     async catchUpWithServer() {
       if (!this.serverConnected) return
       try {
-        await this.checkServer()
-        if (this.settings.server.approved) await this.syncWithServer()
+        await this._checkAndSyncServer()
       } catch (e) {
         console.warn('[store] server sync failed:', e.message)
       }
+    },
+    async _checkAndSyncServer() {
+      await this.checkServer()
+      if (this.settings.server.approved) await this.syncWithServer()
     },
     /** Called after every change worth carrying over; many in a row become one sync. */
     _scheduleSync() {

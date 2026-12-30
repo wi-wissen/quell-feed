@@ -1,5 +1,5 @@
 <template>
-  <AppPage is-root is-bare width="max-w-3xl">
+  <AppPage is-root is-bare width="max-w-3xl" :refresh="refresh">
     <template #head>
       <ListHead
         v-model:query="query"
@@ -7,7 +7,13 @@
         :placeholder="$t(shelf === 'saved' ? 'list.searchSaved' : 'list.search')"
         :add-path="shelf === 'saved' ? '/add/link' : ''"
         :menu="layout.wide ? null : openShelves"
-      />
+      >
+        <!-- Nobody pulls down with a mouse. -->
+        <IconButton v-if="layout.wide" :label="$t('refresh.saved')" :disabled="isRefreshing" @click="refresh">
+          <AppSpinner v-if="isRefreshing" />
+          <AppIcon v-else name="refresh" :label="$t('refresh.saved')" />
+        </IconButton>
+      </ListHead>
     </template>
 
     <EmptyState v-if="found.length === 0" :icon="emptyIcon" :text="emptyText" />
@@ -40,7 +46,8 @@ import QuoteCard from '../components/QuoteCard.vue'
 import { layout } from '../utils/layout.js'
 import { matchesQuery } from '../utils/listSearch.js'
 import { SHELVES } from '../utils/shelves.js'
-import { openMenu } from '../utils/ui.js'
+import { syncErrorText } from '../utils/syncErrorText.js'
+import { openMenu, showToast } from '../utils/ui.js'
 
 export default {
   name: 'SavedPage',
@@ -53,7 +60,7 @@ export default {
   },
 
   data() {
-    return { layout, query: '' }
+    return { layout, query: '', isRefreshing: false }
   },
 
   computed: {
@@ -90,6 +97,24 @@ export default {
   },
 
   methods: {
+    async refresh() {
+      if (this.isRefreshing) return
+      if (!navigator.onLine) {
+        showToast(this.$t('refresh.offline'))
+        return
+      }
+      this.isRefreshing = true
+      try {
+        const failed = await this.$store.refreshSaved()
+        if (failed.length) {
+          showToast(failed.map(failure => syncErrorText(this.$t, failure)).join('\n'), { timeout: 5000 })
+        }
+      } catch {
+        showToast(this.$t('refresh.error'))
+      } finally {
+        this.isRefreshing = false
+      }
+    },
     openShelves(event) {
       openMenu({
         anchor: event.currentTarget,
