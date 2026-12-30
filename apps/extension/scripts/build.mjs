@@ -14,6 +14,9 @@ const RELEASES = 'https://github.com/wi-wissen/quell-feed/releases'
 const { version } = readJson(at('package.json'))
 const common = { ...readJson(at('src/manifest.json')), version }
 const icons = name => Object.fromEntries([16, 32, 64].map(size => [size, `icons/${name}-${size}.png`]))
+// Firefox keeps showing a drawing it knows by its address, even after an update brought another
+// one. So the address changes with every version. The same in background.js.
+const firefoxIcons = `icons/${version}`
 const appIcons = { 32: 'icons/app-32.png', 48: 'icons/app-48.png', 128: 'icons/app-128.png' }
 
 const manifests = {
@@ -23,12 +26,12 @@ const manifests = {
     background: { scripts: ['background.js'] },
     // In the address bar, on every page: a bookmark, outline or filled.
     page_action: {
-      default_icon: 'icons/unsaved.svg',
+      default_icon: `${firefoxIcons}/unsaved.svg`,
       default_title: '__MSG_save__',
       default_popup: 'popup.html',
       show_matches: ['http://*/*', 'https://*/*'],
     },
-    action: { default_icon: 'icons/open.svg', default_title: '__MSG_open__' },
+    action: { default_icon: `${firefoxIcons}/open.svg`, default_title: '__MSG_open__' },
     browser_specific_settings: {
       gecko: {
         id: 'quell-feed@quellfeed.de',
@@ -106,8 +109,9 @@ for (const [browser, manifest] of Object.entries(manifests)) {
   fs.cpSync(at('src/_locales'), path.join(out, '_locales'), { recursive: true })
   fs.cpSync(at('src/icons'), path.join(out, 'icons'), { recursive: true })
   if (browser === 'firefox') {
+    fs.mkdirSync(path.join(out, firefoxIcons))
     for (const [name, icon] of Object.entries(FIREFOX_ICONS)) {
-      fs.writeFileSync(path.join(out, `icons/${name}.svg`), firefoxIcon(icon))
+      fs.writeFileSync(path.join(out, `${firefoxIcons}/${name}.svg`), firefoxIcon(icon))
     }
   }
   fs.writeFileSync(path.join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)

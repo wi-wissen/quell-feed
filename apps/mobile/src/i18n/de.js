@@ -13,6 +13,7 @@ export default {
     settings: 'Einstellungen',
   },
   list: {
+    pickOne: 'Wähle links einen Artikel.',
     open: 'Ungelesen',
     archive: 'Archiv',
     all: 'Alle',
@@ -70,7 +71,6 @@ export default {
     markRead: 'Als gelesen markieren',
     markUnread: 'Als ungelesen markieren',
     reload: 'Artikel neu laden',
-    close: 'Artikel schließen',
     hideList: 'Liste ausblenden',
     showList: 'Liste einblenden',
     more: 'Mehr',

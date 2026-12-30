@@ -14,7 +14,7 @@ export const layout = reactive({
   split: Boolean(queries.split?.matches),
   // The article has the window to itself, because someone wanted it so.
   listHidden: false,
-  // The list is a column beside an open article (App.vue). The same as not `roomy:` in app.css.
+  // The list is a column, with room for an article beside it (App.vue). The same as not `roomy:` in app.css.
   listBeside: false,
 })
 

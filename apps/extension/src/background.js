@@ -45,7 +45,7 @@ async function draw(tab) {
   // it is the extension's button.
   const button = pageAction || action
   const path = pageAction
-    ? `/icons/${name}.svg`
+    ? `/icons/${runtime.getManifest().version}/${name}.svg`
     : { 16: `/icons/${name}-16.png`, 32: `/icons/${name}-32.png`, 64: `/icons/${name}-64.png` }
   // The tab may be gone by now.
   await Promise.all([button.setIcon({ tabId: tab.id, path }), button.setTitle(title)]).catch(() => {})

@@ -91,6 +91,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: quell-feed-*.apk
+          # Only here. Each job that asks for them would add the same text once more.
           generate_release_notes: true
 
   ios:
@@ -130,7 +131,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: quell-feed-*-unsigned.ipa
-          generate_release_notes: true
 
   extension:
     needs: test
@@ -170,7 +170,6 @@ jobs:
             apps/extension/out/*.xpi
             apps/extension/out/firefox-updates.json
             apps/extension/out/*-chrome.zip
-          generate_release_notes: true
 
   server:
     needs: test
@@ -201,4 +200,3 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: quell-feed-server.tar.gz
-          generate_release_notes: true

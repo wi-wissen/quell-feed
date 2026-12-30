@@ -38,7 +38,7 @@
           <!-- The link covers the whole card; the buttons lie above it. -->
           <RouterLink
             :to="path"
-            :replace="layout.listBeside"
+            :replace="layout.listBeside && Boolean($route.params.articleId)"
             :aria-current="isOpen ? 'page' : undefined"
             class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
             >{{ article.title }}</RouterLink
@@ -46,7 +46,7 @@
         </h2>
         <p
           v-if="article.description"
-          class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted roomy:[display:-webkit-box]"
+          class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted wide:[display:-webkit-box]"
         >
           {{ article.description }}
         </p>

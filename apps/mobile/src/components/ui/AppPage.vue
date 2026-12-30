@@ -30,12 +30,7 @@
             width,
           ]"
         >
-          <IconButton
-            v-if="showsBack"
-            :icon="layout.listBeside ? 'x' : 'arrow-left'"
-            :label="$t(layout.listBeside ? 'article.close' : 'common.back')"
-            @click="back"
-          />
+          <IconButton v-if="showsBack" icon="arrow-left" :label="$t('common.back')" @click="back" />
           <slot name="start"></slot>
           <h1
             :class="[
@@ -128,7 +123,8 @@ export default {
 
   computed: {
     showsBack() {
-      return !this.isRoot && !(this.besideList && this.layout.wide)
+      if (this.isRoot || this.layout.listBeside) return false
+      return !(this.besideList && this.layout.wide)
     },
   },
 
