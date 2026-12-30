@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import SavedPage from '../src/pages/SavedPage.vue'
+import { layout } from '../src/utils/layout.js'
+import { ui } from '../src/utils/ui.js'
 import { mountInApp } from './setup/mount.js'
 
 // The card's own behavior has its own tests — here it only needs to show which
@@ -41,16 +43,8 @@ function fakeStore(articles = ARTICLES) {
   }
 }
 
-const mountPage = (component, store = fakeStore()) => mountInApp(component, { store })
-
-/** Presses the switch at the top of the list: "To read" or "Archive". */
-async function show(host, segment) {
-  const button = [...host.querySelectorAll('[aria-pressed]')].find(
-    el => el.textContent.trim() === `[[list.${segment}]]`,
-  )
-  button.click()
-  await nextTick()
-}
+const mountPage = (shelf, store = fakeStore()) =>
+  mountInApp({ render: () => h(SavedPage, { shelf }) }, { store })
 
 const cardsIn = host => [...host.querySelectorAll('.stub-card')]
 
@@ -61,30 +55,26 @@ afterEach(() => {
 describe('the favorites', () => {
   it('shows the starred ones of both halves, each with the actions of its own', async () => {
     const host = mountPage(
-      SavedPage,
+      'favorites',
       fakeStore([ARTICLES[0], ...ARTICLES.map(a => ({ ...a, id: `${a.id}-f`, isFavorite: true }))]),
     )
-    await show(host, 'favorites')
     expect(cardsIn(host).map(card => card.dataset.context)).toEqual(['saved', 'archive'])
   })
 })
 
 describe('the archive half of the reading list', () => {
   it('renders the archived articles, and only those', async () => {
-    const host = mountPage(SavedPage)
-    await show(host, 'archive')
+    const host = mountPage('archive')
     expect(cardsIn(host).map(el => el.textContent)).toEqual(['Archived article'])
   })
 
   it('hands the card the archive context — that is what makes the swipe say "restore"', async () => {
-    const host = mountPage(SavedPage)
-    await show(host, 'archive')
+    const host = mountPage('archive')
     expect(host.querySelector('.stub-card').dataset.context).toBe('archive')
   })
 
   it('shows its own empty state when nothing is archived', async () => {
-    const host = mountPage(SavedPage, fakeStore([]))
-    await show(host, 'archive')
+    const host = mountPage('archive', fakeStore([]))
     expect(host.textContent).toContain('[[archive.empty]]')
     expect(cardsIn(host)).toEqual([])
   })
@@ -92,7 +82,7 @@ describe('the archive half of the reading list', () => {
 
 describe('searching the reading list', () => {
   it('narrows the list by title and says so when nothing is left', async () => {
-    const host = mountPage(SavedPage)
+    const host = mountPage('saved')
     host.querySelector('[title="[[list.search]]"]').click()
     await nextTick()
     const input = host.querySelector('input')
@@ -110,7 +100,7 @@ describe('searching the reading list', () => {
   })
 
   it('forgets the query when the field is closed — an invisible filter would hide articles', async () => {
-    const host = mountPage(SavedPage)
+    const host = mountPage('saved')
     host.querySelector('[title="[[list.search]]"]').click()
     await nextTick()
     const input = host.querySelector('input')
@@ -126,14 +116,34 @@ describe('searching the reading list', () => {
 
 describe('SavedPage', () => {
   it('shows the reading list without the archived articles', () => {
-    const host = mountPage(SavedPage)
+    const host = mountPage('saved')
     const cards = [...host.querySelectorAll('.stub-card')]
 
     expect(cards.map(el => el.textContent)).toEqual(['Saved article'])
   })
 
   it('hands the card the saved context', () => {
-    const host = mountPage(SavedPage)
+    const host = mountPage('saved')
     expect(host.querySelector('.stub-card').dataset.context).toBe('saved')
+  })
+})
+
+describe('changing between the lists', () => {
+  it('is up to the title on a phone', async () => {
+    const host = mountPage('quotes', { ...fakeStore(), quotes: [] })
+    host.querySelector('h1 button').click()
+    expect(ui.menu.items.map(item => [item.label, item.isActive])).toEqual([
+      ['[[nav.saved]]', false],
+      ['[[nav.favorites]]', false],
+      ['[[nav.quotes]]', true],
+      ['[[nav.archive]]', false],
+    ])
+    ui.menu = null
+  })
+
+  it('is up to the sidebar in a wide window', () => {
+    layout.wide = true
+    expect(mountPage('archive').querySelector('h1 button')).toBeNull()
+    layout.wide = false
   })
 })

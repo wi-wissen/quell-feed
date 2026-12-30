@@ -703,6 +703,38 @@ export async function translateText(text, settings, options = {}) {
 }
 
 /**
+ * Translates what somebody has selected. A single word means nothing on its own, so it goes out
+ * together with its sentence and both come back.
+ *
+ * @param {{ text: string, sentence: string }} passage
+ * @returns {Promise<{ text: string, sentence: string }>} `sentence` only for a single word
+ */
+export async function translatePassage({ text, sentence }, settings, options = {}) {
+  const target = LANGUAGE_NAMES[options.targetLanguage] ? options.targetLanguage : 'en'
+  const other = LANGUAGE_NAMES[target === 'de' ? 'en' : 'de']
+  const isWord = !/\s/.test(text) && sentence !== text
+  const system = [
+    `You translate for the reader of an article into ${LANGUAGE_NAMES[target]}, or into ${other} if the text is in ${LANGUAGE_NAMES[target]} already.`,
+    isWord
+      ? 'You get a word and the sentence it stands in. Answer with exactly two lines: first the word as it is meant in this sentence, in its dictionary form, then the whole sentence. No labels, no quotes.'
+      : 'You get a passage and the sentence it stands in, which is only for context. Answer with the translation of the passage and nothing else.',
+  ].join(' ')
+  const answer = stripCodeFence(
+    await chatCompletion(
+      [
+        { role: 'system', content: system },
+        { role: 'user', content: JSON.stringify({ [isWord ? 'word' : 'passage']: text, sentence }) },
+      ],
+      settings,
+      { signal: options.signal, maxTokens: TRANSLATION_MAX_TOKENS },
+    ),
+  ).trim()
+  if (!isWord) return { text: answer, sentence: '' }
+  const [word, ...rest] = answer.split('\n').filter(line => line.trim())
+  return { text: word, sentence: rest.join(' ') }
+}
+
+/**
  * Translates an article's top-level blocks (see splitHtmlBlocks), chunk by chunk,
  * STREAMING: while a chunk is still arriving, every block whose closing tag has
  * completed is announced through `onBlockPreview(blockIndex, html)` so the reading

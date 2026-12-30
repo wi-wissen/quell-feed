@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { chunkHtml, translateArticle, translateArticleBlocks } from '../src/ai.js'
+import { chunkHtml, translateArticle, translateArticleBlocks, translatePassage } from '../src/ai.js'
 
 const SETTINGS = {
   provider: 'openrouter',
@@ -304,5 +304,25 @@ describe('translateArticleBlocks (streaming)', () => {
     await expect(
       translateArticleBlocks(['<p>Hello</p>'], SETTINGS, { targetLanguage: 'de' }),
     ).rejects.toThrow('truncated')
+  })
+})
+
+describe('translatePassage', () => {
+  const sentence = 'They hung a sheet between two birches.'
+  const sent = () => JSON.parse(fetchMock.mock.lastCall[1].body).messages.at(-1).content
+
+  it('sends a single word with its sentence and gets both back', async () => {
+    fetchMock.mockResolvedValue(reply('Laken\n\nSie hängten ein Laken zwischen zwei Birken.'))
+    const result = await translatePassage({ text: 'sheet', sentence }, SETTINGS, { targetLanguage: 'de' })
+    expect(JSON.parse(sent())).toEqual({ word: 'sheet', sentence })
+    expect(result).toEqual({ text: 'Laken', sentence: 'Sie hängten ein Laken zwischen zwei Birken.' })
+  })
+
+  it('translates of a longer passage just that', async () => {
+    fetchMock.mockResolvedValue(reply('zwischen zwei Birken'))
+    const passage = { text: 'between two birches', sentence }
+    const result = await translatePassage(passage, SETTINGS, { targetLanguage: 'de' })
+    expect(JSON.parse(sent())).toEqual({ passage: passage.text, sentence })
+    expect(result).toEqual({ text: 'zwischen zwei Birken', sentence: '' })
   })
 })

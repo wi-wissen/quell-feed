@@ -26,6 +26,8 @@ function readText(doc) {
   const walker = doc.createTreeWalker(bodyOf(doc), 4 /* text */)
   let text = ''
   const places = []
+  // Where a paragraph begins.
+  const breaks = [0]
   let lastBlock = null
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const block = node.parentElement.closest(BLOCKS)
@@ -33,6 +35,7 @@ function readText(doc) {
       text += ' '
       places.push(null)
     }
+    if (block !== lastBlock) breaks.push(text.length)
     lastBlock = block
     for (let offset = 0; offset < node.length; offset++) {
       const isGap = /\s/.test(node.data[offset])
@@ -41,7 +44,19 @@ function readText(doc) {
       places.push({ node, offset })
     }
   }
-  return { text, places }
+  return { text, places, breaks }
+}
+
+/** The sentence (or sentences) of its paragraph that a passage touches. */
+function sentenceAround({ text, breaks }, start, end) {
+  const from = breaks.findLast(at => at <= start)
+  const paragraph = text.slice(from, breaks.find(at => at >= end) ?? text.length)
+  if (!globalThis.Intl?.Segmenter) return paragraph.trim()
+  return [...new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(paragraph)]
+    .filter(({ index, segment }) => from + index < end && from + index + segment.length > start)
+    .map(({ segment }) => segment)
+    .join('')
+    .trim()
 }
 
 function indexOfNth(text, part, position) {
@@ -50,13 +65,14 @@ function indexOfNth(text, part, position) {
   return index
 }
 
-/** `{ text, position, rect }` of what is selected in the article, or null. */
+/** `{ text, position, sentence, rect }` of what is selected in the article, or null. */
 export function readSelection(doc) {
   const selection = doc.getSelection()
   if (!selection?.rangeCount || selection.isCollapsed) return null
   const range = selection.getRangeAt(0)
 
-  const { text, places } = readText(doc)
+  const article = readText(doc)
+  const { text, places } = article
   const isInside = ({ node, offset }) =>
     range.intersectsNode(node) &&
     (node !== range.startContainer || offset >= range.startOffset) &&
@@ -70,7 +86,12 @@ export function readSelection(doc) {
   const words = text.slice(start, end)
   let position = 0
   for (let at = text.indexOf(words); at >= 0 && at < start; at = text.indexOf(words, at + 1)) position++
-  return { text: words, position, rect: range.getBoundingClientRect() }
+  return {
+    text: words,
+    position,
+    sentence: sentenceAround(article, start, end),
+    rect: range.getBoundingClientRect(),
+  }
 }
 
 function unmark(doc) {

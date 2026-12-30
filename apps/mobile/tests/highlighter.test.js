@@ -42,6 +42,14 @@ describe('marking a passage', () => {
     expect(document.querySelector('a').textContent).toBe('hängt\n  zwischen')
   })
 
+  it('knows the sentence around a word, but not the paragraph before', () => {
+    const doc = article('<h2>Ohne Punkt</h2><p>Erster Satz. Das <b>Laken</b> hängt. Dritter Satz.</p>')
+    select('Laken')
+    expect(readSelection(doc)).toMatchObject({ text: 'Laken', sentence: 'Das Laken hängt.' })
+    select('Erster')
+    expect(readSelection(doc).sentence).toBe('Erster Satz.')
+  })
+
   it('tells the same words at two places apart', () => {
     const doc = article('<p>eins zwei eins</p><p id="b">und eins</p>')
     const range = document.createRange()

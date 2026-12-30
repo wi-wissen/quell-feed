@@ -17,11 +17,13 @@
           :class="[
             'flex min-h-12 w-full items-center gap-3.5 rounded-xl px-3 text-left hover:bg-ink/6 active:bg-ink/10 wide:min-h-10 wide:text-[0.9375rem]',
             item.danger && 'text-danger',
+            item.isActive && 'font-semibold',
           ]"
           @click="choose(item)"
         >
           <AppIcon :name="item.icon" :class="item.danger ? '' : 'text-muted'" />
-          {{ item.label }}
+          <span class="flex-1">{{ item.label }}</span>
+          <AppIcon v-if="item.isActive" name="check" class="text-accent" />
         </button>
       </template>
     </div>

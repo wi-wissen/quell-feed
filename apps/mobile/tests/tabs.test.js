@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import de from '../src/i18n/de.js'
 import en from '../src/i18n/en.js'
+import { SHELVES } from '../src/utils/shelves.js'
 import { goBack, router } from '../src/router.js'
 import { layout } from '../src/utils/layout.js'
 
@@ -14,8 +15,8 @@ function read(...parts) {
 
 /**
  * Three tabs: the reading list first (it is what the app opens on), the feeds, the
- * settings. The archive is the other half of the reading list — a switch in SavedPage,
- * covered by savedPage.test.js — and not a tab.
+ * settings. Favorites, quotes and archive have a line of their own in a wide window only;
+ * on a phone the title of the reading list opens them, see savedPage.test.js.
  */
 describe('the tabs', () => {
   it('are three, the reading list first', () => {
@@ -26,6 +27,14 @@ describe('the tabs', () => {
     ]
     expect(tabs.map(m => m[1])).toEqual(['/saved', '/feed', '/settings'])
     expect(tabs.map(m => m[2])).toEqual(['nav.saved', 'nav.feed', 'nav.settings'])
+  })
+
+  it('make room for every shelf in a wide window, each with an address and a name', () => {
+    expect(SHELVES.map(shelf => shelf.path)).toEqual(['/saved', '/favorites', '/quotes', '/archive'])
+    for (const { path, label } of SHELVES) {
+      expect(router.resolve(path).matched, path).toHaveLength(1)
+      for (const locale of [de, en]) expect(locale.nav[label.replace('nav.', '')], label).toBeTruthy()
+    }
   })
 
   it('remember the last list only once it is open again, and before the splash lifts', () => {

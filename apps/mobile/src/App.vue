@@ -10,10 +10,11 @@
         Quell Feed
       </div>
       <RouterLink
-        v-for="tab in tabs"
+        v-for="tab in menu"
         :key="tab.path"
         :to="tab.path"
         :class="[
+          tab.path === '/feed' && 'mt-4',
           'flex h-10 items-center gap-3 rounded-xl px-2.5 text-[0.9375rem] hover:bg-ink/6',
           isActive(tab) ? 'bg-surface font-semibold' : 'text-muted',
         ]"
@@ -29,7 +30,9 @@
       <!-- With enough room the list is a column of its own, and articles open beside it. -->
       <div v-if="isReady && layout.split" class="flex h-full [--list-width:clamp(20rem,20vw,25rem)]">
         <div v-show="showsList" class="relative w-(--list-width) flex-none border-r" data-beside>
-          <KeepAlive><component :is="lists[list]" /></KeepAlive>
+          <KeepAlive
+            ><component :is="list === '/feed' ? FeedPage : SavedPage" :key="list" v-bind="shelfOf(list)"
+          /></KeepAlive>
         </div>
         <div
           class="relative min-w-0 flex-1"
@@ -42,7 +45,7 @@
         </div>
       </div>
       <PageStack v-else-if="isReady" :keep="['SavedPage', 'FeedPage']" :key-of="keyOf" />
-      <!-- Under the pages that slide in, above the three it belongs to. -->
+      <!-- Under the pages that slide in, above the lists it belongs to. -->
       <nav
         v-if="!layout.wide"
         class="absolute inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t bg-page pb-safe"
@@ -84,6 +87,7 @@ import { consumePendingShares, listenForSharedLinks } from './utils/shareTarget.
 import { parseSetupLink, describeSetupConfig } from '@quell-feed/core/setupLink.js'
 import { storageGet, storageSet } from './utils/storage.js'
 import { layout } from './utils/layout.js'
+import { SHELVES } from './utils/shelves.js'
 import { askUser, closeTopmost, showToast } from './utils/ui.js'
 import { isExtension, isWebApp } from './utils/target.js'
 import { finishSignIn } from './utils/instapaperSignIn.js'
@@ -94,7 +98,8 @@ import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 // different places of the same library.
 const LAST_TAB_KEY = 'quell:lastTab'
 // Settings is a tab too, but nobody wants the app to open there.
-const LISTS = ['/saved', '/feed']
+const HOMES = ['/saved', '/feed']
+const LISTS = [...SHELVES.map(({ path }) => path), '/feed']
 // Also per device: whether articles have the window to themselves.
 const LIST_HIDDEN_KEY = 'quell:listHidden'
 // Coming back to the app asks the server what is new, but not at every glance.
@@ -129,6 +134,10 @@ export default {
   },
 
   computed: {
+    /** The sidebar has room for every list, the bar of a phone only for three. */
+    menu() {
+      return [...SHELVES, ...this.tabs.slice(1)]
+    },
     isList() {
       return LISTS.includes(this.$route.path)
     },
@@ -136,8 +145,15 @@ export default {
       return Boolean(this.$route.params.articleId)
     },
     hasArticles() {
-      const { savedArticles, feedArticles } = this.$store
-      return (this.list === '/feed' ? feedArticles : savedArticles).length > 0
+      const { savedArticles, favoriteArticles, quotes, archivedArticles, feedArticles } = this.$store
+      const lists = {
+        '/saved': savedArticles,
+        '/favorites': favoriteArticles,
+        '/quotes': quotes,
+        '/archive': archivedArticles,
+        '/feed': feedArticles,
+      }
+      return lists[this.list].length > 0
     },
     showsList() {
       return this.isList || (this.isArticle && !this.layout.listHidden)
@@ -154,7 +170,8 @@ export default {
   },
 
   created() {
-    this.lists = { '/saved': markRaw(SavedPage), '/feed': markRaw(FeedPage) }
+    this.SavedPage = markRaw(SavedPage)
+    this.FeedPage = markRaw(FeedPage)
     // Before anything is drawn, or the list would first appear in the wrong size.
     this.$watch(
       () => this.layout.split && this.showsList,
@@ -222,8 +239,15 @@ export default {
 
   methods: {
     isActive(tab) {
-      if (this.isArticle && this.layout.wide) return tab.path === this.list
-      return this.$route.path.startsWith(tab.path)
+      const path = this.isArticle && this.layout.wide ? this.list : this.$route.path
+      if (path.startsWith(tab.path)) return true
+      // On a phone all four lie behind the first tab.
+      return !this.layout.wide && tab.path === '/saved' && Boolean(this.shelfOf(path))
+    },
+    /** The props of SavedPage, or null for any other page. */
+    shelfOf(path) {
+      const shelf = SHELVES.find(shelf => shelf.path === path)
+      return shelf ? { shelf: shelf.id } : null
     },
     /** One page per article; the settings are one page, which changes its own inside. */
     keyOf(route) {
@@ -243,11 +267,12 @@ export default {
     async openLastList() {
       const last = await storageGet(LAST_TAB_KEY)
       this.layout.listHidden = Boolean(await storageGet(LIST_HIDDEN_KEY))
-      if (LISTS.includes(last)) this.list = last
+      if (HOMES.includes(last)) this.list = last
       await router.isReady()
-      if (router.currentRoute.value.path === '/') await router.replace(LISTS.includes(last) ? last : LISTS[0])
+      if (router.currentRoute.value.path === '/') await router.replace(HOMES.includes(last) ? last : HOMES[0])
       this.stopRemembering = router.afterEach(({ path }) => {
-        if (LISTS.includes(path)) storageSet(LAST_TAB_KEY, path)
+        // The other shelves are for a visit; the app does not open on the archive.
+        if (HOMES.includes(path)) storageSet(LAST_TAB_KEY, path)
       })
     },
 

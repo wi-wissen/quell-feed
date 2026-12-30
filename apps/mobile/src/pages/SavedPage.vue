@@ -3,23 +3,15 @@
     <template #head>
       <ListHead
         v-model:query="query"
-        :title="$t('nav.saved')"
-        :placeholder="$t('list.searchSaved')"
-        add-path="/add/link"
+        :title="$t(current.label)"
+        :placeholder="$t(shelf === 'saved' ? 'list.searchSaved' : 'list.search')"
+        :add-path="shelf === 'saved' ? '/add/link' : ''"
+        :menu="layout.wide ? null : openShelves"
       />
     </template>
 
-    <SegmentedControl
-      v-model="segment"
-      class="mx-4 mb-2 roomy:w-fit"
-      :label="$t('nav.saved')"
-      :options="
-        ['open', 'favorites', 'quotes', 'archive'].map(id => ({ value: id, label: $t(`list.${id}`) }))
-      "
-    />
-
     <EmptyState v-if="found.length === 0" :icon="emptyIcon" :text="emptyText" />
-    <div v-else-if="segment === 'quotes'" class="divide-y">
+    <div v-else-if="shelf === 'quotes'" class="divide-y">
       <QuoteCard
         v-for="{ article, highlight } in found"
         :key="highlight.id"
@@ -45,49 +37,69 @@ import ArticleCard from '../components/ArticleCard.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ListHead from '../components/ListHead.vue'
 import QuoteCard from '../components/QuoteCard.vue'
+import { layout } from '../utils/layout.js'
 import { matchesQuery } from '../utils/listSearch.js'
+import { SHELVES } from '../utils/shelves.js'
+import { openMenu } from '../utils/ui.js'
 
 export default {
   name: 'SavedPage',
 
   components: { ArticleCard, EmptyState, ListHead, QuoteCard },
 
+  props: {
+    // The id of one of the SHELVES.
+    shelf: { type: String, default: 'saved' },
+  },
+
   data() {
-    return {
-      // 'open' is the reading list, 'archive' what was filed away from it, 'favorites' the
-      // starred ones of both, 'quotes' the passages marked in any of them.
-      segment: 'open',
-      query: '',
-    }
+    return { layout, query: '' }
   },
 
   computed: {
-    shelf() {
+    current() {
+      return SHELVES.find(({ id }) => id === this.shelf)
+    },
+    articles() {
       const { savedArticles, favoriteArticles, archivedArticles } = this.$store
-      return { open: savedArticles, favorites: favoriteArticles, archive: archivedArticles }[this.segment]
+      return { saved: savedArticles, favorites: favoriteArticles, archive: archivedArticles }[this.shelf]
     },
     found() {
-      if (this.segment === 'quotes') {
+      if (this.shelf === 'quotes') {
         return this.$store.quotes.filter(({ article, highlight: { text, note } }) =>
           matchesQuery(article, `${this.$store.getSourceLabel(article)} ${text} ${note}`, this.query),
         )
       }
-      return this.shelf.filter(a => matchesQuery(a, this.$store.getSourceLabel(a), this.query))
+      return this.articles.filter(a => matchesQuery(a, this.$store.getSourceLabel(a), this.query))
     },
     emptyIcon() {
       if (this.query) return 'search'
-      return { open: 'bookmark', favorites: 'star', quotes: 'quote', archive: 'archive' }[this.segment]
+      return this.current.icon
     },
     emptyText() {
       if (this.query) return this.$t('list.noResults')
       return this.$t(
         {
-          open: 'saved.empty',
+          saved: 'saved.empty',
           favorites: 'favorites.empty',
           quotes: 'highlight.empty',
           archive: 'archive.empty',
-        }[this.segment],
+        }[this.shelf],
       )
+    },
+  },
+
+  methods: {
+    openShelves(event) {
+      openMenu({
+        anchor: event.currentTarget,
+        items: SHELVES.map(({ id, path, icon, activeIcon, label }) => ({
+          label: this.$t(label),
+          icon: id === this.shelf ? activeIcon : icon,
+          isActive: id === this.shelf,
+          run: () => this.$router.replace(path),
+        })),
+      })
     },
   },
 }
