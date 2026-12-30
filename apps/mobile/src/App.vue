@@ -85,13 +85,14 @@ import SavedPage from './pages/SavedPage.vue'
 import { cameFromMail, goBack, router } from './router.js'
 import { consumePendingShares, listenForSharedLinks } from './utils/shareTarget.js'
 import { parseSetupLink, describeSetupConfig } from '@quell-feed/core/setupLink.js'
+import { SETUP_SERVICES, applySetup } from './utils/setup.js'
 import { storageGet, storageSet } from './utils/storage.js'
 import { layout } from './utils/layout.js'
 import { SHELVES } from './utils/shelves.js'
-import { askUser, closeTopmost, showToast } from './utils/ui.js'
+import { askUser, closeTopmost, hideToast, showToast } from './utils/ui.js'
 import { isExtension, isWebApp } from './utils/target.js'
 import { finishSignIn } from './utils/instapaperSignIn.js'
-import { SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
+import { SERVER_ERROR_KEYS, SYNC_ERROR_KEYS } from '@quell-feed/core/syncErrors.js'
 
 // Which tab was open when the app was last used — per device, hence plain storage and
 // not a synced setting: the tablet on the sofa and the phone on the train are in
@@ -411,31 +412,61 @@ export default {
     },
 
     /**
-     * A setup deep link (de.quellfeed://setup#…) from the toolbox page carries an AI
-     * configuration. NEVER applied silently: any QR code or web page can fire one, and a
-     * crafted link could otherwise quietly repoint the AI base URL at a server that then
-     * reads every summarized article. The dialog shows what would change; the key stays
-     * masked to its last characters.
+     * A setup deep link (de.quellfeed://setup#…) from quellfeed.de/setup carries the AI key
+     * and logins of sync services. NEVER applied silently: any QR code or web page can fire
+     * one, and a crafted link could otherwise quietly send every summarized article, or the
+     * whole library, to somebody else's server. The dialog shows where things would go; keys
+     * stay masked and passwords are not shown.
      */
     async onAppUrl(url) {
       if (await this.onInstapaperUrl(url)) return
-      let patch
+      let setup
       try {
-        patch = parseSetupLink(url)
+        setup = parseSetupLink(url)
       } catch {
         showToast(this.$t('setupLink.invalid'), { timeout: 3000 })
         return
       }
-      if (!patch) return // some other deep link — nothing we handle yet
+      if (!setup) return // some other deep link — nothing we handle yet
 
       const isWanted = await askUser({
         title: this.$t('setupLink.title'),
-        text: this.$t('setupLink.body', describeSetupConfig(patch.ai)),
+        text: this.describeSetup(setup),
         confirmLabel: this.$t('setupLink.apply'),
       })
       if (!isWanted) return
-      await this.$store.setAiSettings(patch.ai)
-      showToast(this.$t('setupLink.applied'))
+
+      showToast(this.$t('setupLink.connecting'), { timeout: 60000 })
+      const failed = await applySetup(this.$store, setup)
+      if (!failed.length) {
+        showToast(this.$t('setupLink.applied'))
+        return
+      }
+      const reasons = failed.map(({ service, error }) => {
+        const section = { server: 'server', webdav: 'sync' }[service] || service
+        const reason = this.$t(`settings.${section}.errors.${SERVER_ERROR_KEYS[error] || 'serverError'}`)
+        return `${this.$t(`settings.syncIndex.${service}.title`)}: ${reason}`
+      })
+      const isPartial = failed.length < Object.keys(setup).length
+      const rest = isPartial ? [this.$t('setupLink.failedHint')] : []
+      hideToast()
+      const isOpening = await askUser({
+        title: this.$t('setupLink.failed'),
+        text: [...reasons, ...rest].join('\n\n'),
+        confirmLabel: this.$t('setupLink.openSettings'),
+      })
+      if (isOpening) this.$router.push('/settings/sync')
+    },
+
+    describeSetup(setup) {
+      const parts = SETUP_SERVICES.filter(service => setup[service]).map(service => {
+        const { baseUrl, email, username } = setup[service]
+        return [this.$t(`settings.syncIndex.${service}.title`), baseUrl, email || username]
+          .filter(Boolean)
+          .join('\n')
+      })
+      if (setup.ai) parts.unshift(this.$t('setupLink.ai', describeSetupConfig(setup.ai)))
+      return [...parts, this.$t('setupLink.warning')].join('\n\n')
     },
   },
 }

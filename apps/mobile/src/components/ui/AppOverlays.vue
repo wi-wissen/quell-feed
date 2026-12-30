@@ -32,7 +32,7 @@
   <AppDialog :open="Boolean(ui.question)" :label="question.title" centered @close="answer(false)">
     <div class="p-6">
       <h2 class="text-lg font-semibold">{{ question.title }}</h2>
-      <p class="mt-2 whitespace-pre-line text-muted">{{ question.text }}</p>
+      <p class="mt-2 break-words whitespace-pre-line text-muted">{{ question.text }}</p>
       <textarea
         v-if="question.value !== undefined"
         v-model="answerText"

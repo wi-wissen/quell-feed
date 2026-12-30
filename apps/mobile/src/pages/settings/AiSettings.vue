@@ -44,7 +44,7 @@
 
     <SettingsGroup :title="$t('settings.ai.features')" :hint="$t('settings.ai.featuresHint')" />
     <!-- Not a scanner: the camera of the phone does that. This makes the way known. -->
-    <SettingsGroup :title="$t('settings.ai.transfer.title')" :hint="$t('settings.ai.transfer.hint')" />
+    <SettingsGroup :title="$t('settings.transfer.title')" :hint="$t('settings.transfer.hint')" />
   </AppPage>
 </template>
 

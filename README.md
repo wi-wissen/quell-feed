@@ -215,6 +215,10 @@ a note. They live in their article and sync through the server and WebDAV, each 
 devices can mark the same article at the same time. They do not go to Instapaper, Karakeep or
 Linkwarden.
 
+**Setup by QR code** ([`setupLink.js`](packages/core/src/setupLink.js)): quellfeed.de/setup turns the AI key
+and the logins of the server, WebDAV, KaraKeep and Linkwarden into a QR code, inside the browser. The
+app shows what would change and asks before it applies anything.
+
 **Instapaper** ([`instapaper.js`](apps/mobile/src/utils/instapaper.js)) carries the reading list,
 the archive and the favorites, both directions, deletions included. It stamps no time on a
 change, so the app remembers what Instapaper looked like after the last sync and compares both

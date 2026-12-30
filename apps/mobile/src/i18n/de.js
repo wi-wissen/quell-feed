@@ -203,6 +203,10 @@ export default {
       wide: 'Breit',
     },
     feedCount: '{n} abonnierte Feeds',
+    transfer: {
+      title: 'Vom Rechner übertragen',
+      hint: 'Öffne quellfeed.de/setup am Rechner und trag dort deinen KI-Schlüssel und die Zugänge deiner Dienste ein. Dann scannst du den QR-Code mit der Kamera deines Handys. Die App fragt nach, bevor sie etwas übernimmt.',
+    },
     syncIndex: {
       hint: 'Alles läuft direkt zwischen deinem Gerät und deinem Server. Wir betreiben nichts davon und sehen nichts davon.',
       on: 'An',
@@ -525,10 +529,6 @@ export default {
       features: 'Was die KI macht',
       featuresHint:
         'Zusammenfassen: das Wichtigste oben im Artikel, auf Tipp. Übersetzen: das Sprach-Symbol in der Artikelleiste übersetzt den ganzen Text in deine App-Sprache. Beides läuft nur, wenn du es anstößt — es wird nie ungefragt dein Guthaben verbraucht.',
-      transfer: {
-        title: 'Vom Rechner übertragen',
-        hint: 'Öffne quellfeed.de/setup-ai am Rechner, fülle dort Anbieter, Key und Modell aus und scanne den angezeigten QR-Code mit der Kamera-App deines Handys. Die App fragt vor dem Übernehmen nach — nichts wird ungefragt gespeichert.',
-      },
       customModel: 'Eigenes Modell bei {endpoint}. Die Voreinstellung oben ist damit überschrieben.',
       baseUrl: 'Base-URL',
       baseUrlPlaceholder: 'https://localhost:11434/v1',
@@ -577,11 +577,17 @@ export default {
     error: 'Fehler beim Hinzufügen.',
   },
   setupLink: {
-    title: 'KI-Konfiguration übernehmen?',
-    body: 'Anbieter: {provider}\nServer: {baseUrl}\nModell: {model}\nAPI-Key endet auf {keyEnding}\n\nNur übernehmen, wenn du diesen Code selbst erzeugt hast.',
+    title: 'Einrichtung übernehmen?',
+    ai: 'KI: {provider}\n{baseUrl}\nModell: {model}\nSchlüssel endet auf {keyEnding}',
+    warning:
+      'Übernimm das nur, wenn du den QR-Code selbst erzeugt hast. Bisherige Zugänge zu diesen Diensten werden ersetzt.',
     apply: 'Übernehmen',
-    applied: 'KI-Konfiguration gespeichert.',
-    invalid: 'Dieser Einrichtungs-Link ist beschädigt oder ungültig.',
+    connecting: 'Wird eingerichtet …',
+    applied: 'Alles eingerichtet.',
+    failed: 'Nicht alles hat geklappt',
+    failedHint: 'Der Rest ist eingerichtet.',
+    openSettings: 'Einstellungen',
+    invalid: 'Dieser QR-Code ist beschädigt, oder die App ist zu alt dafür.',
   },
   addLink: {
     title: 'Links speichern',

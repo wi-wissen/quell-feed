@@ -200,6 +200,10 @@ export default {
       wide: 'Wide',
     },
     feedCount: '{n} subscribed feeds',
+    transfer: {
+      title: 'Transfer from your computer',
+      hint: 'Open quellfeed.de/setup on your computer and enter your AI key and the logins of your services there. Then scan the QR code with the camera of your phone. The app asks before it applies anything.',
+    },
     syncIndex: {
       hint: 'Everything runs straight between your device and your server. We run none of it and see none of it.',
       on: 'On',
@@ -516,10 +520,6 @@ export default {
       features: 'What the AI does',
       featuresHint:
         'Summarize: a TL;DR at the top of an article, on request. Translate: the language icon in the article bar translates the whole text into your app language. Both only run when you ask — your credit is never spent unprompted.',
-      transfer: {
-        title: 'Transfer from your computer',
-        hint: 'Open quellfeed.de/setup-ai on your computer, fill in provider, key and model, then scan the QR code with your phone camera. The app asks before applying anything.',
-      },
       customModel: 'Custom model on {endpoint}. This overrides the preset above.',
       baseUrl: 'Base URL',
       baseUrlPlaceholder: 'https://localhost:11434/v1',
@@ -574,11 +574,17 @@ export default {
     error: 'Error adding feed.',
   },
   setupLink: {
-    title: 'Apply AI configuration?',
-    body: 'Provider: {provider}\nServer: {baseUrl}\nModel: {model}\nAPI key ending in {keyEnding}\n\nOnly apply this if you created the code yourself.',
-    apply: 'Use it',
-    applied: 'AI configuration saved.',
-    invalid: 'This setup link is damaged or invalid.',
+    title: 'Apply this setup?',
+    ai: 'AI: {provider}\n{baseUrl}\nModel: {model}\nKey ending in {keyEnding}',
+    warning:
+      'Only apply this if you created the QR code yourself. It replaces the logins you have for these services.',
+    apply: 'Apply',
+    connecting: 'Setting up …',
+    applied: 'All set up.',
+    failed: 'Not everything worked',
+    failedHint: 'The rest is set up.',
+    openSettings: 'Settings',
+    invalid: 'This QR code is damaged, or the app is too old for it.',
   },
   addLink: {
     title: 'Save links',
