@@ -140,6 +140,8 @@ export default {
     speakNoContent: 'Dieser Artikel hat keinen Text zum Vorlesen.',
     speakFailed: 'Vorlesen fehlgeschlagen.',
     speakUnauthorized: 'OpenRouter nimmt den Schlüssel für die Stimme nicht an.',
+    speakDailyLimit:
+      'Für heute ist das kostenlose Limit aufgebraucht. In den Einstellungen kannst du eine andere Stimme wählen.',
     speakNoCredit: 'Das Guthaben bei OpenRouter ist aufgebraucht.',
     speakOffline:
       'Die Stimme ist gerade nicht erreichbar. Tippe auf Weiterlesen, um es nochmal zu versuchen.',
@@ -321,13 +323,23 @@ export default {
     speech: {
       device: 'Stimme des Geräts',
       deviceText: 'Kostenlos und auch ohne Internet.',
-      cloud: 'HD-Stimmen',
-      cloudHint:
-        'Klingen fast wie ein Mensch und kosten etwa {cents} US-Cent für 10 Minuten, bezahlt über deinen Schlüssel. Der Text des Artikels geht dafür an OpenRouter und von dort an Google.',
+      voice: 'Stimme',
+      free: 'Kostenlos, mit Tageslimit',
+      price: 'Etwa {cents} US-Cent für 10 Minuten',
+      cloudHint: 'Der Text des Artikels geht zum Vorlesen an OpenRouter und von dort an {maker}.',
+      limitHint:
+        'OpenRouter erlaubt 50 kostenlose Anfragen am Tag, ab 10 gekauften Credits 1000. Eine Anfrage liest etwa eine Minute vor.',
+      names: {
+        'fish-clear': 'Klare Stimme',
+        'fish-narrator': 'Erzählerin',
+        'fish-natural': 'Natürliche Stimme',
+        'fish-deep': 'Tiefe Stimme',
+      },
       apiKey: 'Schlüssel von OpenRouter',
       apiKeyHint: 'Nutzt du OpenRouter schon für die KI, nimmt die App diesen Schlüssel.',
       female: 'Frauenstimme',
       male: 'Männerstimme',
+      maleAccent: 'Männerstimme, auf Deutsch mit Akzent',
       playSample: 'Probe hören',
       stopSample: 'Probe beenden',
     },
