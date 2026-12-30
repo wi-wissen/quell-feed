@@ -39,6 +39,15 @@
   --breakpoint-wide: 60rem;
 }
 
+/* For the lists: a wide window, and not squeezed into the column beside an article. */
+@custom-variant roomy {
+  @media (width >= 60rem) {
+    &:where(:not([data-beside] *)) {
+      @slot;
+    }
+  }
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }

@@ -11,8 +11,9 @@
     <article
       ref="card"
       :class="[
-        'article-card group relative flex gap-4 px-5 py-4 hover:bg-ink/3 active:bg-ink/5',
+        'article-card group relative flex gap-4 px-5 py-4',
         !article.isRead && 'is-unread',
+        isOpen ? 'bg-surface' : 'hover:bg-ink/3 active:bg-ink/5',
         quelled && 'opacity-55',
       ]"
     >
@@ -30,20 +31,22 @@
         </div>
         <h2
           :class="[
-            'mt-1.5 line-clamp-3 text-[1.0625rem] leading-snug text-pretty wrap-break-word wide:text-xl',
+            'mt-1.5 line-clamp-3 text-[1.0625rem] leading-snug text-pretty wrap-break-word roomy:text-xl',
             article.isRead ? 'text-muted' : 'font-semibold',
           ]"
         >
           <!-- The link covers the whole card; the buttons lie above it. -->
           <RouterLink
             :to="path"
+            :replace="layout.listBeside"
+            :aria-current="isOpen ? 'page' : undefined"
             class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
             >{{ article.title }}</RouterLink
           >
         </h2>
         <p
           v-if="article.description"
-          class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted wide:[display:-webkit-box]"
+          class="mt-1 line-clamp-2 hidden text-[0.9375rem] text-pretty text-muted roomy:[display:-webkit-box]"
         >
           {{ article.description }}
         </p>
@@ -61,7 +64,7 @@
           :src="article.image"
           alt=""
           loading="lazy"
-          class="h-20 w-28 rounded-xl bg-surface object-cover wide:h-28 wide:w-44"
+          class="h-20 w-28 rounded-xl bg-surface object-cover roomy:h-28 roomy:w-44"
           @error="imageFailed = true"
         />
         <!-- The swipe's verb, as a button: nobody has to discover the gesture. -->
@@ -83,6 +86,7 @@
 
 <script>
 import { relativeTime } from '@quell-feed/core/time.js'
+import { layout } from '../utils/layout.js'
 import { shareArticle } from '../utils/share.js'
 import { bindLongPress } from '../utils/longPress.js'
 import { toggleArchiveWithUndo } from '../utils/archiveUndo.js'
@@ -122,7 +126,7 @@ export default {
   },
 
   data() {
-    return { imageFailed: false }
+    return { layout, imageFailed: false }
   },
 
   computed: {
@@ -131,6 +135,10 @@ export default {
     },
     path() {
       return `/article/${encodeURIComponent(this.article.id)}`
+    },
+    /** Open right beside this list. */
+    isOpen() {
+      return this.layout.listBeside && this.$route.params.articleId === this.article.id
     },
     sourceInitial() {
       return Array.from(this.sourceLabel.trim())[0]?.toUpperCase() || '?'
@@ -163,6 +171,15 @@ export default {
     },
     timeAgo() {
       return relativeTime(this.article.publishedAt, this.$t.bind(this))
+    },
+  },
+
+  watch: {
+    // The cards get smaller when the list steps aside, so the opened one has moved.
+    async isOpen(isOpen) {
+      if (!isOpen) return
+      await this.$nextTick()
+      this.$refs.card.scrollIntoView?.({ block: 'nearest' })
     },
   },
 

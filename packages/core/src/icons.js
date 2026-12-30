@@ -9,6 +9,8 @@ import alertCircle from '@tabler/icons/outline/alert-circle.svg?raw'
 import archive from '@tabler/icons/outline/archive.svg?raw'
 import arrowBackUp from '@tabler/icons/outline/arrow-back-up.svg?raw'
 import arrowLeft from '@tabler/icons/outline/arrow-left.svg?raw'
+import arrowsDiagonal from '@tabler/icons/outline/arrows-diagonal.svg?raw'
+import arrowsDiagonalMinimize from '@tabler/icons/outline/arrows-diagonal-minimize-2.svg?raw'
 import bookmark from '@tabler/icons/outline/bookmark.svg?raw'
 import check from '@tabler/icons/outline/check.svg?raw'
 import chevronDown from '@tabler/icons/outline/chevron-down.svg?raw'
@@ -53,6 +55,8 @@ export const ICONS = {
   archive,
   'arrow-back-up': arrowBackUp,
   'arrow-left': arrowLeft,
+  'arrows-diagonal': arrowsDiagonal,
+  'arrows-diagonal-minimize-2': arrowsDiagonalMinimize,
   bookmark,
   check,
   'chevron-down': chevronDown,

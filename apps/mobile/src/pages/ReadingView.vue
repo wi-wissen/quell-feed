@@ -3,6 +3,14 @@
     <!-- What belongs to the page sits up here, what you do with the article sits at the
          bottom, in reach of the thumb. With a mouse there is no thumb to reach for: in a wide
          window everything is up here, and nothing floats over the text. -->
+    <template #start>
+      <IconButton
+        v-if="layout.split"
+        :icon="layout.listHidden ? 'arrows-diagonal-minimize-2' : 'arrows-diagonal'"
+        :label="$t(layout.listHidden ? 'article.showList' : 'article.hideList')"
+        @click="layout.listHidden = !layout.listHidden"
+      />
+    </template>
     <template #actions>
       <template v-if="layout.wide && isShown">
         <AppButton class="mr-1 min-h-10" @click="onPrimaryAction">
@@ -85,7 +93,7 @@
     <template #fixed>
       <div
         v-if="speechActive || (isShown && !layout.wide)"
-        class="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        class="pointer-events-none fixed right-0 bottom-0 left-0 z-10 flex justify-center px-4 wide:left-(--page-left,15rem) pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <!-- A player, not a status line: play/pause, stop, paragraph back/forward and where
              we are. It takes the place of the action bar while something is being read. -->
@@ -523,6 +531,7 @@ export default {
   },
 
   beforeUnmount() {
+    this.widthObserver?.disconnect()
     window.removeEventListener('online', this.updateOnlineStatus)
     window.removeEventListener('offline', this.updateOnlineStatus)
     // Leaving the article must silence it — otherwise the app keeps reading a page
@@ -1196,6 +1205,18 @@ export default {
       this.translationNote = this.$t('article.translatingProgress', { done, total: job.blocks.length })
     },
 
+    /** Another width, for example without the list beside it, makes the text longer or shorter. */
+    watchIframeWidth() {
+      this.widthObserver?.disconnect()
+      if (!globalThis.ResizeObserver) return
+      let width = this.iframeEl.clientWidth
+      this.widthObserver = new ResizeObserver(() => {
+        if (!this.iframeEl || this.iframeEl.clientWidth === width) return
+        width = this.iframeEl.clientWidth
+        this.measureIframe()
+      })
+      this.widthObserver.observe(this.iframeEl)
+    },
     measureIframe() {
       const height = this.iframeEl?.contentDocument?.body?.scrollHeight
       if (height) this.iframeHeight = `${height + 32}px`
@@ -1218,6 +1239,7 @@ export default {
     },
     onIframeLoad(event) {
       this.iframeEl = event.target
+      this.watchIframeWidth()
 
       try {
         const doc = event.target.contentDocument

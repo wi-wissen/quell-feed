@@ -11,7 +11,7 @@
 
     <SegmentedControl
       v-model="segment"
-      class="mx-5 mb-2 wide:w-fit"
+      class="mx-5 mb-2 roomy:w-fit"
       :label="$t('nav.saved')"
       :options="['open', 'archive'].map(id => ({ value: id, label: $t(`list.${id}`) }))"
     />
