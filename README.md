@@ -322,8 +322,10 @@ merge applies the same rule, so the shared file shrinks too.
 An article that opens with its own headline shows that one, otherwise the stored title
 ([`headline.js`](apps/mobile/src/utils/headline.js)).
 
-Some publishers show nothing but a cookie question at first. The app does not answer it: it
-offers to open the page, closes it again after the reader's own answer and reads the article.
+Some publishers show nothing but a cookie question at first. The app offers to open the page,
+closes it again after the reader's own answer and reads the article. Whoever turns on "Always
+accept cookies" leaves the answer to the app: it opens the page behind itself and presses the
+page's own button ([`acceptConsent.js`](apps/mobile/src/utils/acceptConsent.js), Android only).
 A cookie banner in front of an article does not matter, because the article is read anyway.
 
 ### Domain configs
@@ -342,10 +344,13 @@ element holds the article (`container` may be empty):
 ```
 
 A site's custom elements become plain ones with their name as a class: `<app-teaser>` is
-`.app-teaser`. Three more selectors are for what a site does in a way of its own: `caption` names texts that are
-captions without saying so; `images` maps a box to the address of its picture, for example
-`{ ".pic[data-id]": "https://img.example.com/{data-id}.webp" }`; `wholeArticle` names the link
-from the first page of an article to all of it on one page.
+`.app-teaser`. More selectors are for what a site does in a way of its own:
+
+- `caption` names texts that are captions without saying so.
+- `images` maps a box to the address of its picture, for example
+  `{ ".pic[data-id]": "https://img.example.com/{data-id}.webp" }`.
+- `consent` names what only the site's page with the cookie question has.
+- `wholeArticle` names the link from the first page of an article to all of it on one page.
 
 They live in **`docs/configs/<domain>.json`** — inside the GitHub-Pages folder,
 next to the website, because that is what they are: published content, not app assets.

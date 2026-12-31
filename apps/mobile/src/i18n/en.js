@@ -158,6 +158,7 @@ export default {
     consentNeeded: 'This site wants an answer to its cookie question first.',
     consentHint: 'Open it and make your choice. The article loads afterwards.',
     openPage: 'Open page',
+    alwaysAccept: 'Always accept cookies',
     loading: 'Loading…',
     loadingStates: {
       cache: 'Loading article from local cache…',
@@ -181,7 +182,7 @@ export default {
       paywall: { title: 'Logged-in sites', subtitle: 'Read articles behind your own subscription' },
       ai: { title: 'AI', subtitle: 'Summaries, translation, filter' },
       data: { title: 'Import & export', subtitle: 'OPML for feeds, bookmarks for articles' },
-      advanced: { title: 'Advanced', subtitle: 'Domain configs and cache' },
+      advanced: { title: 'Advanced', subtitle: 'Cookies, domain configs and cache' },
     },
     appearance: 'Appearance',
     fontSmaller: 'Smaller text',
@@ -473,6 +474,9 @@ export default {
       alreadyAdded: 'This site is already listed.',
       unsupported: 'This only works in the app, not in the browser.',
     },
+    acceptCookies: 'Always accept cookies',
+    acceptCookiesHint:
+      'If a site wants an answer to its cookie question before the article, the app presses “accept” there for you. That allows the site everything it asks for, often ads and tracking, too.',
     cache: 'Cache',
     cacheHint:
       'Clears domain configs, saved article content and the feed refresh cache. Your feeds and articles stay.',

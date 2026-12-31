@@ -5,7 +5,8 @@ import { defineStore, createPinia } from 'pinia'
 import { storageGet, storageSet, storageRemove } from '../utils/storage.js'
 import { fetchAndParseFeed, normalizeArticle, discoverFeedUrl } from '../utils/feedParser.js'
 import { fetchLinkMetadata } from '../utils/linkParser.js'
-import { fetchArticleContent } from '../utils/articleParser.js'
+import { CONSENT_REQUIRED, fetchArticleContent } from '../utils/articleParser.js'
+import { acceptConsent, canAcceptConsent } from '../utils/acceptConsent.js'
 import { parseBookmarks, exportBookmarks } from '@quell-feed/core/bookmarks.js'
 import {
   resolveReadingPrefs,
@@ -126,6 +127,8 @@ export const useQuellStore = defineStore('quell', {
       showQuelled: false,
       // The reading list and its shelves from the other end.
       oldestFirst: false,
+      // Say yes to cookie questions that stand in front of an article. Only if asked for.
+      acceptCookies: false,
       domainConfigBaseUrl: getDefaultConfigBaseUrl(),
       ai: { ...DEFAULT_AI_SETTINGS },
       webdav: { ...DEFAULT_WEBDAV_SETTINGS },
@@ -621,11 +624,20 @@ export const useQuellStore = defineStore('quell', {
     },
     /** An article's text: from the stored page if there is one, otherwise from the web. */
     async fetchArticle(article, options = {}) {
-      return fetchArticleContent(article.url, this.settings.domainConfigBaseUrl, {
-        page: options.page || (await this._loadSnapshot(article.url)),
-        feedFallback: { title: article.title, description: article.description, url: article.url },
-        forceConfigRefresh: options.forceConfigRefresh,
-      })
+      const page = options.page || (await this._loadSnapshot(article.url))
+      const read = () =>
+        fetchArticleContent(article.url, this.settings.domainConfigBaseUrl, {
+          page,
+          feedFallback: { title: article.title, description: article.description, url: article.url },
+          forceConfigRefresh: options.forceConfigRefresh,
+        })
+      try {
+        return await read()
+      } catch (e) {
+        const mayAccept = e.message === CONSENT_REQUIRED && this.settings.acceptCookies && !options.byHand
+        if (!mayAccept || !canAcceptConsent()) throw e
+        return acceptConsent(article.url, read)
+      }
     },
     async setSystemColor(value) {
       this.settings.systemColor = Boolean(value)
@@ -646,6 +658,10 @@ export const useQuellStore = defineStore('quell', {
     },
     async setDomainConfigBaseUrl(baseUrl) {
       this.settings.domainConfigBaseUrl = normalizeConfigBaseUrl(baseUrl)
+      await this.saveSettings()
+    },
+    async setAcceptCookies(value) {
+      this.settings.acceptCookies = Boolean(value)
       await this.saveSettings()
     },
     async setOldestFirst(value) {

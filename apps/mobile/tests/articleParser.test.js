@@ -179,6 +179,12 @@ describe('fetchArticleContent', () => {
     )
     await expect(read(consent)).rejects.toThrow(CONSENT_REQUIRED)
   })
+
+  it('recognizes a cookie question that shows the start of the article, where a config names it', async () => {
+    getDomainConfig.mockResolvedValueOnce({ selectors: { consent: '.wall' } })
+    const wall = page('<title>Zeitung</title>', '<article class="wall"><h1>Titel</h1><p>Anfang</p></article>')
+    await expect(read(wall)).rejects.toThrow(CONSENT_REQUIRED)
+  })
 })
 
 describe('an article on several pages', () => {

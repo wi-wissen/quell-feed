@@ -59,6 +59,14 @@
       >
         {{ $t('article.openPage') }}
       </button>
+      <button
+        v-if="needsConsent && canAlwaysAccept && !$store.settings.acceptCookies"
+        type="button"
+        class="mt-2 px-5 py-3 font-semibold text-accent"
+        @click="alwaysAccept"
+      >
+        {{ $t('article.alwaysAccept') }}
+      </button>
       <a
         v-else-if="article"
         :href="article.url"
@@ -253,6 +261,7 @@ import { createSpeechController, isSpeechAvailable } from '../utils/speech.js'
 import { speechErrorKey } from '../utils/speechErrors.js'
 import { getCloudVoice } from '../utils/voices.js'
 import { createMediaSession } from '../utils/mediaSession.js'
+import { canAcceptConsent } from '../utils/acceptConsent.js'
 import { buildIframeDoc, CONSENT_REQUIRED } from '../utils/articleParser.js'
 import { isPaywallSupported, openLoginBrowser } from '../utils/paywall.js'
 import { liftHeadline } from '../utils/headline.js'
@@ -353,6 +362,7 @@ export default {
       error: false,
       needsConsent: false,
       canAnswerConsent: isPaywallSupported(),
+      canAlwaysAccept: canAcceptConsent(),
       isOffline: !navigator.onLine,
       articleHtml: null,
       articleConfig: null,
@@ -726,6 +736,10 @@ export default {
         this.loading = false
       }
     },
+    async alwaysAccept() {
+      await this.$store.setAcceptCookies(true)
+      await this.loadArticle({ forceRefresh: true })
+    },
     /** The page opens in the app, so that the reader's answer also counts for the app. */
     answerConsent() {
       const { article } = this
@@ -733,7 +747,7 @@ export default {
         url: article.url,
         title: this.$store.getSourceLabel(article),
         // Answered as soon as the app itself gets to read the article.
-        isDone: () => this.$store.fetchArticle(article).then(() => true),
+        isDone: () => this.$store.fetchArticle(article, { byHand: true }).then(() => true),
         onClose: () => this.loadArticle({ forceRefresh: true }),
       })
     },
