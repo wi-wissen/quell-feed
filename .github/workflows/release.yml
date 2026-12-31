@@ -207,8 +207,15 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/quell-feed-server:latest
             ghcr.io/${{ github.repository_owner }}/quell-feed-server:${{ github.ref_name }}
-      # For quellfeed.de/install.sh: our part without TrailBase.
-      - run: apps/server/bundle.sh "ghcr.io/$GITHUB_REPOSITORY_OWNER/quell-feed-server:$GITHUB_REF_NAME" quell-feed-server.tar.gz
+      # For quellfeed.de/install.sh: our part without TrailBase. The registry sometimes needs a
+      # moment until it finds an image it has just been given.
+      - run: |
+          image="ghcr.io/$GITHUB_REPOSITORY_OWNER/quell-feed-server:$GITHUB_REF_NAME"
+          for try in 1 2 3 4 5 6 7 8 9 10; do
+            docker pull -q "$image" && break
+            sleep 6
+          done
+          apps/server/bundle.sh "$image" quell-feed-server.tar.gz
       - uses: softprops/action-gh-release@v2
         with:
           files: quell-feed-server.tar.gz

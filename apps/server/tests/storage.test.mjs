@@ -16,6 +16,15 @@ const image = execFileSync(
 )
   .split('\n')
   .find(name => name.includes('silo'))
+// Now, not while starting it: the server waits half a minute for Silo, a download may take longer.
+for (let tries = 3; tries > 0; tries--) {
+  try {
+    execFileSync('docker', ['pull', '-q', image], { stdio: 'ignore' })
+    break
+  } catch (err) {
+    if (tries === 1) throw err
+  }
+}
 const KEYS = ['quell-test', 'a secret "with" quotes']
 let name
 let server
