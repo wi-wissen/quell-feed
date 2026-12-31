@@ -291,7 +291,7 @@ export function addTombstone(tombstones, kind, url, at = new Date()) {
  *   "updatedAt": "2026-07-12T09:00:00.000Z",
  *   "feeds":    [{ url, title, favicon, lastFetched, filterPrompt, updatedAt? }],
  *   "articles": [{ url, feedUrl, source, title, description, image,
- *                  isRead, isSaved, isArchived, isFavorite, isQuelled, publishedAt, summary, highlights,
+ *                  isRead, isSaved, isArchived, isFavorite, isQuelled, publishedAt, savedAt?, summary, highlights,
  *                  updatedAt? }],
  *   "tombstones": { "feeds": { "<url>": "<iso>" }, "articles": { "<url>": "<iso>" } }
  * }
@@ -348,6 +348,7 @@ export function buildSyncPayload(state, options = {}) {
         isFavorite: Boolean(article.isFavorite),
         isQuelled: Boolean(article.isQuelled),
         publishedAt: toIso(article.publishedAt),
+        savedAt: (article.isSaved && toIso(article.savedAt)) || undefined,
         summary: toText(article.summary) || undefined,
         highlights: article.highlights?.length ? article.highlights : undefined,
         updatedAt: toIso(article.updatedAt),
@@ -411,6 +412,7 @@ function parseRemoteArticle(raw) {
     isFavorite: raw.isFavorite === undefined ? undefined : Boolean(raw.isFavorite),
     isQuelled: raw.isQuelled === undefined ? undefined : Boolean(raw.isQuelled),
     publishedAt: toIso(raw.publishedAt),
+    savedAt: toIso(raw.savedAt),
     summary: toText(raw.summary),
     highlights: parseHighlights(raw.highlights),
     updatedAt: toIso(raw.updatedAt),
@@ -521,6 +523,15 @@ function mergeFeed(local, remote, newId) {
   return merged
 }
 
+/** The newer write wins, as everywhere; without one the earlier time, which is less of a guess. */
+function pickSavedAt(local, remote, localAt, remoteAt) {
+  const a = toIso(local?.savedAt)
+  const b = toIso(remote?.savedAt)
+  if (!a || !b || a === b) return a || b
+  if (localAt !== remoteAt) return localAt > remoteAt ? a : b
+  return a < b ? a : b
+}
+
 function mergeArticle(local, remote, feedId, newId) {
   if (local && !remote) return local
 
@@ -554,6 +565,10 @@ function mergeArticle(local, remote, feedId, newId) {
   // apply the same rule to the same flags, so the merge stays commutative.
   // The same goes for a favourite.
   if (merged.isArchived || merged.isFavorite) merged.isSaved = true
+
+  const savedAt = merged.isSaved && pickSavedAt(local, remote, localAt, remoteAt)
+  if (savedAt) merged.savedAt = savedAt
+  else delete merged.savedAt
 
   // A summary costs the user's own API credit. It is only ever added, never dropped.
   const summary = pickText(local?.summary, remote?.summary, localAt, remoteAt)
@@ -776,6 +791,7 @@ function normalizeForCompare(payload) {
         isFavorite: Boolean(a.isFavorite),
         isQuelled: Boolean(a.isQuelled),
         publishedAt: a.publishedAt || null,
+        savedAt: a.savedAt || null,
         summary: toText(a.summary),
         highlights: highlightsKey(a),
         updatedAt: a.updatedAt || null,

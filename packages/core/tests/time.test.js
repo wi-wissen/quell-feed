@@ -31,4 +31,10 @@ describe('relativeTime', () => {
     const iso = new Date(Date.now() - 2 * 24 * 60 * 60_000).toISOString()
     expect(relativeTime(iso, t)).toBe('vor 2 Tagen')
   })
+
+  it('gives the date itself once it is more than a month ago', () => {
+    const text = relativeTime('2021-07-11T12:00:00.000Z', t)
+    expect(text).toContain('2021')
+    expect(text).not.toContain('Tagen')
+  })
 })

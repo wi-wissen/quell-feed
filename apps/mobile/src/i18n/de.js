@@ -24,6 +24,9 @@ export default {
     searchFeeds: 'Feeds durchsuchen',
     clearSearch: 'Suche leeren',
     noResults: 'Nichts gefunden.',
+    sort: 'Nach Hinzufügen sortieren',
+    newestFirst: 'Neueste zuerst',
+    oldestFirst: 'Älteste zuerst',
   },
   add: {
     title: 'Hinzufügen',

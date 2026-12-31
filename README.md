@@ -275,13 +275,15 @@ looks like a real icon and is worse than nothing.
 ```
 feeds[]     id, url, title, favicon, lastFetched, updatedAt
 articles[]  id, feedId, source?, url, title, description, image,
-            isRead, isSaved, isArchived, isFavorite, highlights?, publishedAt, updatedAt, cachedHtml?
+            isRead, isSaved, isArchived, isFavorite, highlights?, publishedAt, savedAt?, updatedAt,
+            cachedHtml?
 tombstones  deletions, so a sync cannot resurrect what you removed
 settings    language, theme, reading{font,size,width},
             ai, server, speech, webdav, instapaper, karakeep, linkwarden, paywall
 ```
 
 `source` is only set on link articles; for feed articles the feed title is the source name.
+`savedAt` is when an article was put on the reading list, and what the list is sorted by.
 `cachedHtml` exists only for saved articles and is what makes them readable offline.
 
 ### Where it lives

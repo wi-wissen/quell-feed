@@ -4,7 +4,7 @@ export function exportBookmarks(articles, options = {}) {
   const folder = String(options.folder || 'Quell')
   const entries = articles
     .map(a => {
-      const addDate = toUnixSeconds(a.publishedAt)
+      const addDate = toUnixSeconds(a.savedAt || a.publishedAt)
       const attrs = addDate === null ? '' : ` ADD_DATE="${addDate}"`
       let entry = `        <DT><A HREF="${escHtml(a.url)}"${attrs}>${escHtml(a.title || a.url)}</A>`
       if (a.description) entry += `\n        <DD>${escHtml(a.description)}`

@@ -126,7 +126,9 @@ export function saveToServer(session, article) {
   return syncWithServer(
     {
       feeds: [],
-      articles: [{ publishedAt: now, isRead: false, ...article, isSaved: true, updatedAt: now }],
+      articles: [
+        { publishedAt: now, savedAt: now, isRead: false, ...article, isSaved: true, updatedAt: now },
+      ],
       tombstones: {},
     },
     session,
@@ -153,7 +155,9 @@ export function removeFromServer(session, url) {
     if (!known) return {}
     if (known.feedUrl) {
       return {
-        articles: [{ ...known, isSaved: false, isArchived: false, isFavorite: false, updatedAt: now }],
+        articles: [
+          { ...known, isSaved: false, isArchived: false, isFavorite: false, savedAt: null, updatedAt: now },
+        ],
       }
     }
     return { tombstones: { feeds: {}, articles: { [url]: now } } }

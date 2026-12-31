@@ -1,4 +1,5 @@
 import { newId } from '@quell-feed/core/id.js'
+import { guessSavedAt, sortByTimeSaved } from '@quell-feed/core/savedAt.js'
 import { debug } from '@quell-feed/core/log.js'
 import { defineStore, createPinia } from 'pinia'
 import { storageGet, storageSet, storageRemove } from '../utils/storage.js'
@@ -123,6 +124,8 @@ export const useQuellStore = defineStore('quell', {
       readingWidth: DEFAULT_READING_WIDTH,
       // Whether the Feed tab also shows quelled (AI-suppressed) articles, dimmed.
       showQuelled: false,
+      // The reading list and its shelves from the other end.
+      oldestFirst: false,
       domainConfigBaseUrl: getDefaultConfigBaseUrl(),
       ai: { ...DEFAULT_AI_SETTINGS },
       webdav: { ...DEFAULT_WEBDAV_SETTINGS },
@@ -170,14 +173,14 @@ export const useQuellStore = defineStore('quell', {
     },
     // The Saved tab's first segment: saved, but not yet filed away into the archive.
     savedArticles() {
-      return this.articles.filter(a => a.isSaved && !a.isArchived)
+      return sortByTimeSaved(this.articles.filter(a => a.isSaved && !a.isArchived))
     },
     archivedArticles() {
-      return this.articles.filter(a => Boolean(a.isArchived))
+      return sortByTimeSaved(this.articles.filter(a => Boolean(a.isArchived)))
     },
     // Across both halves of the list: a favourite stays one when it is archived.
     favoriteArticles() {
-      return this.articles.filter(a => Boolean(a.isFavorite))
+      return sortByTimeSaved(this.articles.filter(a => Boolean(a.isFavorite)))
     },
     /** Every marked passage with its article, the newest first. */
     quotes() {
@@ -424,12 +427,12 @@ export const useQuellStore = defineStore('quell', {
         const changes = await fetchChanges(accessToken, sinceOf(known))
 
         // From here to the assignment nothing waits, so no tap gets lost in between.
-        const { articles, tombstones, bookmarks, pulled, todo } = compare(
+        const { articles, tombstones, bookmarks, pulled, dated, todo } = compare(
           { articles: this.articles, tombstones: this.tombstones },
           known,
           changes,
         )
-        if (pulled > 0) {
+        if (pulled > 0 || dated > 0) {
           this.articles = articles
           this.tombstones = tombstones
           await Promise.all([this.saveArticles(), this.saveTombstones()])
@@ -645,6 +648,10 @@ export const useQuellStore = defineStore('quell', {
       this.settings.domainConfigBaseUrl = normalizeConfigBaseUrl(baseUrl)
       await this.saveSettings()
     },
+    async setOldestFirst(value) {
+      this.settings.oldestFirst = Boolean(value)
+      await this.saveSettings()
+    },
     async setReadingFont(font) {
       this.settings.readingFont = resolveReadingPrefs({ font }).font
       await this.saveSettings()
@@ -786,6 +793,8 @@ export const useQuellStore = defineStore('quell', {
       if (html) known.cachedHtml = await this._readPage(known, html)
       if (!known.isSaved || known.isArchived) {
         known.isSaved = true
+        // Saved anew, so it goes to the top again.
+        known.savedAt = new Date().toISOString()
         known.isArchived = false
         this._touch(known)
       }
@@ -815,6 +824,7 @@ export const useQuellStore = defineStore('quell', {
         isRead: false,
         isSaved: true,
         publishedAt: metadata.publishedAt || new Date().toISOString(),
+        savedAt: new Date().toISOString(),
         // Before it is on the list: whoever opens it at once must not get the page as it
         // looks without a login.
         cachedHtml: page ? await this._readPage(metadata, page) : null,
@@ -860,6 +870,7 @@ export const useQuellStore = defineStore('quell', {
           isSaved: true,
           isArchived: archive,
           publishedAt: entry.publishedAt || new Date().toISOString(),
+          savedAt: entry.publishedAt || new Date().toISOString(),
           cachedHtml: null,
           updatedAt: new Date().toISOString(),
         })
@@ -880,6 +891,10 @@ export const useQuellStore = defineStore('quell', {
     async loadArticles() {
       const [articles, feedItems] = await Promise.all([loadArticleFiles(), storageGet(FEED_ITEMS_KEY)])
       this.articles = articles
+      // Saved before the app kept the time. Settled once, or it would move with every tap.
+      const undated = articles.filter(a => a.isSaved && !a.savedAt)
+      undated.forEach(a => (a.savedAt = guessSavedAt(a)))
+      if (undated.length > 0) await this.saveArticles()
       this.feedItemUrls = feedItems && typeof feedItems === 'object' ? feedItems : {}
     },
     async saveArticles() {
@@ -932,6 +947,12 @@ export const useQuellStore = defineStore('quell', {
       article.updatedAt = new Date().toISOString()
       this._scheduleSync()
     },
+    /** On the list from now on, if it was not already. */
+    _markSaved(article) {
+      if (article.isSaved) return
+      article.isSaved = true
+      article.savedAt = new Date().toISOString()
+    },
     async markRead(articleId) {
       const a = this.articles.find(a => a.id === articleId)
       if (a && !a.isRead) {
@@ -963,8 +984,10 @@ export const useQuellStore = defineStore('quell', {
         return
       }
 
-      a.isSaved = !a.isSaved
+      if (!a.isSaved) this._markSaved(a)
+      else a.isSaved = false
       if (!a.isSaved) {
+        a.savedAt = null
         // Unsaving takes the article out of the archive too: an archived article is by
         // definition a saved one, and cachedHtml belongs only to saved articles.
         a.isArchived = false
@@ -991,7 +1014,7 @@ export const useQuellStore = defineStore('quell', {
       const a = this.articles.find(a => a.id === articleId)
       if (!a || a.isArchived) return
       a.isArchived = true
-      a.isSaved = true
+      this._markSaved(a)
       this._touch(a)
       await this.saveArticles()
     },
@@ -1008,7 +1031,7 @@ export const useQuellStore = defineStore('quell', {
       const a = this.articles.find(a => a.id === articleId)
       if (!a) return
       a.isFavorite = !a.isFavorite
-      if (a.isFavorite) a.isSaved = true
+      if (a.isFavorite) this._markSaved(a)
       this._touch(a)
       await this.saveArticles()
       if (a.isSaved && !a.cachedHtml) this.prefetchArticleHtml(articleId)
@@ -1093,7 +1116,7 @@ export const useQuellStore = defineStore('quell', {
       const now = new Date().toISOString()
       const highlight = { id: newId(), text, position, note, createdAt: now, updatedAt: now }
       a.highlights = [...(a.highlights || []), highlight]
-      a.isSaved = true
+      this._markSaved(a)
       this._touch(a)
       await this.saveArticles()
       if (!a.cachedHtml) this.prefetchArticleHtml(articleId)

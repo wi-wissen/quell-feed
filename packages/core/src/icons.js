@@ -29,6 +29,8 @@ import { instapaper, karakeep, linkwarden } from './brandIcons.js'
 import highlight from '@tabler/icons/outline/highlight.svg?raw'
 import note from '@tabler/icons/outline/note.svg?raw'
 import qrcode from '@tabler/icons/outline/qrcode.svg?raw'
+import sortAscending from '@tabler/icons/outline/sort-ascending.svg?raw'
+import sortDescending from '@tabler/icons/outline/sort-descending.svg?raw'
 import quote from '@tabler/icons/outline/quote.svg?raw'
 import language from '@tabler/icons/outline/language.svg?raw'
 import letterCase from '@tabler/icons/outline/letter-case.svg?raw'
@@ -95,6 +97,8 @@ export const ICONS = {
   news,
   plus,
   qrcode,
+  'sort-ascending': sortAscending,
+  'sort-descending': sortDescending,
   refresh,
   rss,
   search,

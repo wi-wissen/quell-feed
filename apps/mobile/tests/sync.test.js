@@ -1035,3 +1035,34 @@ describe('testWebdavConnection', () => {
     )
   })
 })
+
+describe('when an article was saved', () => {
+  const saved = (savedAt, updatedAt = '2026-07-05T00:00:00.000Z') => ({
+    id: 'x',
+    url: 'https://example.com/saved',
+    title: 'Saved',
+    isSaved: true,
+    publishedAt: '2021-07-11T00:00:00.000Z',
+    savedAt,
+    updatedAt,
+  })
+  const file = article => parseSyncPayload(serializeSyncPayload(buildSyncPayload({ articles: [article] })))
+  const savedAtOf = (local, remote) => merge({ articles: [local] }, file(remote)).articles[0].savedAt
+  const [EARLY, LATE] = ['2026-07-01T00:00:00.000Z', '2026-07-04T00:00:00.000Z']
+
+  it('travels to the other device', () => {
+    expect(merge({}, file(saved(EARLY))).articles[0].savedAt).toBe(EARLY)
+  })
+
+  it('is not lost to a device that does not know it', () => {
+    expect(savedAtOf(saved(EARLY), saved(undefined, '2026-07-06T00:00:00.000Z'))).toBe(EARLY)
+  })
+
+  it('comes out the same on both devices', () => {
+    expect(savedAtOf(saved(EARLY), saved(LATE))).toBe(EARLY)
+    expect(savedAtOf(saved(LATE), saved(EARLY))).toBe(EARLY)
+    const again = saved(LATE, '2026-07-06T00:00:00.000Z')
+    expect(savedAtOf(saved(EARLY), again)).toBe(LATE)
+    expect(savedAtOf(again, saved(EARLY))).toBe(LATE)
+  })
+})

@@ -6,5 +6,13 @@ export function relativeTime(isoString, t) {
   const hours = Math.floor(mins / 60)
   if (hours < 24) return t('time.hoursAgo', { n: hours })
   const days = Math.floor(hours / 24)
+  // "1999 days ago" tells nobody anything.
+  if (days > 30) {
+    return new Date(isoString).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  }
   return t('time.daysAgo', { n: days }, days)
 }

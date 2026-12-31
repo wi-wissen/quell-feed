@@ -40,7 +40,8 @@ import { timeoutSignal } from './http.js'
 //                  no read flag, and `archived` is taken (see above). isRead stays local
 //                  to the device (and travels via WebDAV, which has a real field for it).
 //   isSaved      ↔ favourited
-//   publishedAt  ↔ createdAt        (client-settable, unlike Linkwarden's)
+//   savedAt      ↔ createdAt        (client-settable, unlike Linkwarden's)
+//   publishedAt  ← content.datePublished (read by the crawler; not every page has one)
 //   image        ← content.imageUrl (read-only: no request schema accepts it)
 //   source       — NOT their `source`. Theirs is an enum of client kinds
 //                  (api|web|cli|mobile|extension|singlefile|rss|import), ours is a
@@ -298,7 +299,8 @@ function bookmarkToArticle(bookmark, newId) {
     isRead: false,
     isSaved: true,
     isArchived: Boolean(bookmark?.archived),
-    publishedAt: createdAt,
+    publishedAt: toIso(bookmark?.content?.datePublished) || createdAt,
+    savedAt: createdAt,
     cachedHtml: null,
     // The remote's own timestamp, never Date.now(): a freshly pulled article must not
     // look "touched right now" to the WebDAV merge, or it would climb out of a tombstone
@@ -324,7 +326,7 @@ function articleToBookmark(article) {
     // Quell's archive, NOT isRead — see the field table at the top of this file.
     archived: Boolean(article.isArchived),
     favourited: Boolean(article.isSaved),
-    createdAt: toIso(article.publishedAt) || undefined,
+    createdAt: toIso(article.savedAt || article.publishedAt) || undefined,
     // Their enum of client kinds, NOT our publication name.
     source: 'rss',
   })
@@ -614,6 +616,7 @@ export async function pullFromKarakeep(settings, options = {}) {
  *   • `publishedAt` is never downgraded. A local date is either the feed's real publish
  *     date or the day the link was added; the remote's `createdAt` is at best the same
  *     and at worst the day it was imported into KaraKeep.
+ *   • `savedAt` stays ours, too: apps before 0.6.1 sent the publish date as `createdAt`.
  *   • `isRead` is LOCAL ONLY. KaraKeep's `archived` is Quell's archive now, so there is
  *     no read flag on the other side — a pull that touched isRead could only destroy it.
  *   • `isArchived` is the one flag that must travel in BOTH directions, restore included.
@@ -638,6 +641,8 @@ function mergeArticle(local, remote, remoteModifiedAt) {
     // list and unreachable by toggleSave().
     isSaved: true,
     publishedAt: local.publishedAt || remote.publishedAt,
+    // Known here from a feed, saved over there: then it is on the list since then.
+    savedAt: (local.isSaved && local.savedAt) || remote.savedAt,
   }
 }
 
