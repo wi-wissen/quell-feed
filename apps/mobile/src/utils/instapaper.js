@@ -193,6 +193,7 @@ function toArticle(bookmark, now) {
     isSaved: true,
     isArchived: Boolean(bookmark.archived),
     isFavorite: Boolean(bookmark.liked),
+    savedAt: toIso(bookmark.time) || now,
     publishedAt: toIso(bookmark.pubtime) || toIso(bookmark.time) || now,
     cachedHtml: null,
     updatedAt: now,
@@ -218,8 +219,8 @@ function byAddress(bookmarks) {
  * @param {{since: string|null, bookmarks: object}} known the state after the last sync
  * @param {{bookmarks: Array, deletedIds: Array}} changes from fetchChanges()
  * @returns {{articles: Array, tombstones: object, bookmarks: object, pulled: number,
- *   todo: Array<{what: string, id?: string, article?: object}>}} `bookmarks` is Instapaper as
- *   it is now, `todo` what has to be done there
+ *   dated: number, todo: Array<{what: string, id?: string, article?: object}>}} `bookmarks` is Instapaper as
+ *   it is now, `dated` how many only got their `savedAt` from there, `todo` what has to be done there
  */
 export function compare(local, known, changes, now = new Date().toISOString()) {
   const before = known.bookmarks
@@ -250,6 +251,7 @@ export function compare(local, known, changes, now = new Date().toISOString()) {
   const here = new Set()
   let { tombstones } = local
   let pulled = 0
+  let dated = 0
 
   for (const article of local.articles) {
     const key = urlKey(article.url)
@@ -267,8 +269,9 @@ export function compare(local, known, changes, now = new Date().toISOString()) {
         articles.push(article)
         todo.push({ what: 'delete', id: bookmark.id })
       } else {
-        const { isArchived, isFavorite } = bookmark
-        articles.push({ ...article, isSaved: true, isArchived, isFavorite, updatedAt: now })
+        const { isArchived, isFavorite, time } = bookmark
+        const savedAt = toIso(time) || now
+        articles.push({ ...article, isSaved: true, savedAt, isArchived, isFavorite, updatedAt: now })
         pulled++
       }
       continue
@@ -283,7 +286,7 @@ export function compare(local, known, changes, now = new Date().toISOString()) {
       // Deleted there. Out of the reading list, but not out of its feed.
       pulled++
       if (article.feedId) {
-        const gone = { isSaved: false, isArchived: false, isFavorite: false, cachedHtml: null }
+        const gone = { isSaved: false, isArchived: false, isFavorite: false, savedAt: null, cachedHtml: null }
         articles.push({ ...article, ...gone, updatedAt: now })
       } else tombstones = addTombstone(tombstones, 'articles', article.url, now)
       continue
@@ -308,7 +311,13 @@ export function compare(local, known, changes, now = new Date().toISOString()) {
       next.updatedAt = now
       pulled++
     }
-    articles.push(hasChanged ? next : article)
+    // It was on the list there before it was here, or before we kept the time.
+    const isOlder = bookmark.time > 0 && !(Date.parse(article.savedAt || '') <= bookmark.time * 1000)
+    if (isOlder) {
+      next.savedAt = toIso(bookmark.time)
+      dated++
+    }
+    articles.push(hasChanged || isOlder ? next : article)
   }
 
   for (const [key, { id }] of there) {
@@ -323,7 +332,7 @@ export function compare(local, known, changes, now = new Date().toISOString()) {
   }
 
   articles.sort((a, b) => timeOf(b.publishedAt) - timeOf(a.publishedAt))
-  return { articles, tombstones, bookmarks, pulled, todo }
+  return { articles, tombstones, bookmarks, pulled, dated, todo }
 }
 
 /**

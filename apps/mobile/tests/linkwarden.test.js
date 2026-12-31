@@ -603,6 +603,7 @@ describe('pull', () => {
         isArchived: false,
         // The IMPORT date. Linkwarden cannot carry a publish date.
         publishedAt: '2026-06-01T10:00:00.000Z',
+        savedAt: '2026-06-01T10:00:00.000Z',
         cachedHtml: null,
         updatedAt: '2026-06-01T10:00:00.000Z',
       },

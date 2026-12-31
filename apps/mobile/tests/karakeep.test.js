@@ -640,6 +640,7 @@ describe('pull', () => {
         isSaved: true,
         isArchived: false,
         publishedAt: '2026-06-01T10:00:00.000Z',
+        savedAt: '2026-06-01T10:00:00.000Z',
         cachedHtml: null,
         updatedAt: '2026-06-01T10:00:00.000Z',
       },

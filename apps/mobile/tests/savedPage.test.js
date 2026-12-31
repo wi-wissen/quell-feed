@@ -29,6 +29,7 @@ const ARTICLES = [
 function fakeStore(articles = ARTICLES) {
   return {
     articles,
+    settings: { oldestFirst: false },
     get savedArticles() {
       return this.articles.filter(a => a.isSaved && !a.isArchived)
     },
@@ -125,6 +126,27 @@ describe('SavedPage', () => {
   it('hands the card the saved context', () => {
     const host = mountPage('saved')
     expect(host.querySelector('.stub-card').dataset.context).toBe('saved')
+  })
+})
+
+describe('the order', () => {
+  it('starts with what was added last, or with the oldest', async () => {
+    const articles = ['b', 'a'].map(id => ({ id, title: id, isSaved: true }))
+    const titles = oldestFirst => {
+      const store = Object.assign(fakeStore(articles), { settings: { oldestFirst } })
+      return cardsIn(mountPage('saved', store)).map(card => card.textContent)
+    }
+    expect(titles(false)).toEqual(['b', 'a'])
+    expect(titles(true)).toEqual(['a', 'b'])
+  })
+
+  it('is chosen from a menu', () => {
+    const store = Object.assign(fakeStore(), { setOldestFirst: vi.fn() })
+    mountPage('saved', store).querySelector('[title="[[list.sort]]"]').click()
+    expect(ui.menu.items.map(item => item.isActive)).toEqual([true, false])
+    ui.menu.items[1].run()
+    expect(store.setOldestFirst).toHaveBeenCalledWith(true)
+    ui.menu = null
   })
 })
 

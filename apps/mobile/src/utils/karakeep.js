@@ -299,6 +299,7 @@ function bookmarkToArticle(bookmark, newId) {
     isSaved: true,
     isArchived: Boolean(bookmark?.archived),
     publishedAt: createdAt,
+    savedAt: createdAt,
     cachedHtml: null,
     // The remote's own timestamp, never Date.now(): a freshly pulled article must not
     // look "touched right now" to the WebDAV merge, or it would climb out of a tombstone
@@ -324,7 +325,7 @@ function articleToBookmark(article) {
     // Quell's archive, NOT isRead — see the field table at the top of this file.
     archived: Boolean(article.isArchived),
     favourited: Boolean(article.isSaved),
-    createdAt: toIso(article.publishedAt) || undefined,
+    createdAt: toIso(article.savedAt || article.publishedAt) || undefined,
     // Their enum of client kinds, NOT our publication name.
     source: 'rss',
   })

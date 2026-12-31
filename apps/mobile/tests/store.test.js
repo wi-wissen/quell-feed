@@ -114,6 +114,32 @@ describe('store.savedArticles', () => {
   })
 })
 
+describe('the order of the reading list', () => {
+  const urls = list => list.map(article => article.url)
+
+  it('puts what was added last on top, however old the article is', async () => {
+    store.articles = [linkArticle({ savedAt: '2026-07-02T10:00:00.000Z' })]
+    await store._addSavedPage({ url: 'https://example.com/old', publishedAt: '2021-07-11T00:00:00.000Z' })
+    expect(urls(store.savedArticles)).toEqual([
+      'https://example.com/old',
+      'https://example.com/a-single-link',
+    ])
+  })
+
+  it('counts from the moment a feed article is saved, not from every tap after it', async () => {
+    store.articles = [feedArticle()]
+    await store.toggleSave('a-feed')
+    const { savedAt } = store.articles[0]
+    expect(savedAt).toBeTruthy()
+    store.articles[0].savedAt = '2026-07-03T10:00:00.000Z'
+    await store.toggleFavorite('a-feed')
+    await store.archiveArticle('a-feed')
+    expect(store.articles[0].savedAt).toBe('2026-07-03T10:00:00.000Z')
+    await store.toggleSave('a-feed')
+    expect(store.articles[0].savedAt).toBeNull()
+  })
+})
+
 describe('saving from the feed', () => {
   it('does not move the article out of the feed', async () => {
     store.articles = [feedArticle()]

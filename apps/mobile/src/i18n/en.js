@@ -24,6 +24,9 @@ export default {
     searchFeeds: 'Search feeds',
     clearSearch: 'Clear search',
     noResults: 'Nothing found.',
+    sort: 'Sort by date added',
+    newestFirst: 'Newest first',
+    oldestFirst: 'Oldest first',
   },
   add: {
     title: 'Add',

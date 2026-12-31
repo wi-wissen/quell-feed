@@ -443,6 +443,7 @@ function linkToArticle(link, newId, isArchived = false) {
     // Which shelf the link sits on IS the archive state — see the file header.
     isArchived: Boolean(isArchived),
     publishedAt: createdAt,
+    savedAt: createdAt,
     cachedHtml: null,
     // The remote's own timestamp, never Date.now(): a freshly pulled article must not look
     // "touched right now" to the WebDAV merge in sync.js.

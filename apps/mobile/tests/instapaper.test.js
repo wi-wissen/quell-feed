@@ -122,6 +122,17 @@ describe('the first sync', () => {
     expect(await sync(device)).toEqual(NOTHING)
   })
 
+  it('takes over when it was saved there', async () => {
+    instapaper.add({ url: 'https://example.org/there', time: 1_600_000_000, pubtime: 1_500_000_000 })
+    instapaper.add({ url: 'https://example.com/both', time: 1_600_000_100 })
+    const device = createDevice([link('both', { savedAt: '2026-07-01T10:00:00.000Z' })])
+
+    expect(await sync(device)).toEqual({ pushed: 0, pulled: 1 })
+    const savedAt = name => device.articles.find(a => a.url.endsWith(name)).savedAt
+    expect(savedAt('there')).toBe(new Date(1_600_000_000_000).toISOString())
+    expect(savedAt('both')).toBe(new Date(1_600_000_100_000).toISOString())
+  })
+
   it('leaves folders and private notes where they are', async () => {
     instapaper.add({ url: 'https://example.com/filed', folder_id: 7 })
     instapaper.add({ url: null })

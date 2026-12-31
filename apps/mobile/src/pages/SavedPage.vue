@@ -8,6 +8,11 @@
         :add-path="shelf === 'saved' ? '/add/link' : ''"
         :menu="layout.wide ? null : openShelves"
       >
+        <IconButton
+          :icon="oldestFirst ? 'sort-ascending' : 'sort-descending'"
+          :label="$t('list.sort')"
+          @click="openOrder"
+        />
         <!-- Nobody pulls down with a mouse. -->
         <IconButton v-if="layout.wide" :label="$t('refresh.saved')" :disabled="isRefreshing" @click="refresh">
           <AppSpinner v-if="isRefreshing" />
@@ -71,7 +76,14 @@ export default {
       const { savedArticles, favoriteArticles, archivedArticles } = this.$store
       return { saved: savedArticles, favorites: favoriteArticles, archive: archivedArticles }[this.shelf]
     },
+    oldestFirst() {
+      return this.$store.settings.oldestFirst
+    },
     found() {
+      return this.oldestFirst ? [...this.matching].reverse() : this.matching
+    },
+    /** Newest first, as the store has them. */
+    matching() {
       if (this.shelf === 'quotes') {
         return this.$store.quotes.filter(({ article, highlight: { text, note } }) =>
           matchesQuery(article, `${this.$store.getSourceLabel(article)} ${text} ${note}`, this.query),
@@ -114,6 +126,20 @@ export default {
       } finally {
         this.isRefreshing = false
       }
+    },
+    openOrder(event) {
+      openMenu({
+        title: this.$t('list.sort'),
+        anchor: event.currentTarget,
+        items: [
+          { label: this.$t('list.newestFirst'), icon: 'sort-descending', value: false },
+          { label: this.$t('list.oldestFirst'), icon: 'sort-ascending', value: true },
+        ].map(({ value, ...item }) => ({
+          ...item,
+          isActive: value === this.oldestFirst,
+          run: () => this.$store.setOldestFirst(value),
+        })),
+      })
     },
     openShelves(event) {
       openMenu({
