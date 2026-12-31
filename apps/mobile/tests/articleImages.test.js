@@ -63,9 +63,48 @@ describe('prepareImages', () => {
     expect(doc.querySelector('a').textContent).toBe('▶ Folge 5')
     expect(doc.querySelector('iframe')).toBeNull()
   })
+
+  it('finds a video that waits for a yes, and names it after its caption', () => {
+    const doc = parse(
+      '<a-opt-in><noscript><figure class="video">' +
+        '<a-iframe src="//www.youtube-nocookie.com/embed/H6s0ZOWN-wE" title="YouTube video player"></a-iframe>' +
+        '<figcaption> Ein <br>Gespräch </figcaption></figure></noscript></a-opt-in>',
+    )
+    prepareImages(doc, PAGE)
+    const link = doc.querySelector('p > a')
+    expect(link.href).toBe('https://www.youtube.com/watch?v=H6s0ZOWN-wE')
+    expect(link.textContent).toBe('▶ Ein Gespräch')
+    expect(doc.querySelector('figure, iframe')).toBeNull()
+  })
+
+  it('knows the pages of other video sites, and leaves unknown frames alone', () => {
+    const doc = parse(
+      '<iframe src="https://player.vimeo.com/video/123?h=1"></iframe>' +
+        '<iframe src="https://media.ccc.de/v/40c3-1-talk/oembed"></iframe><iframe src="https://ads.example/x"></iframe>',
+    )
+    prepareImages(doc, PAGE)
+    expect(Array.from(doc.querySelectorAll('a'), a => a.href)).toEqual([
+      'https://vimeo.com/123',
+      'https://media.ccc.de/v/40c3-1-talk',
+    ])
+  })
 })
 
 describe('restoreImages', () => {
+  it('puts a video back that the extractor took for a stand-in', () => {
+    const doc = parse(
+      '<main><p>Eins</p><div><iframe src="https://www.youtube.com/embed/0LQxEQe0yho"></iframe></div><p>Zwei</p></main>',
+    )
+    prepareImages(doc, PAGE)
+    markElements(doc)
+    const [one, , two] = doc.querySelectorAll('p')
+    const html = restoreImages(doc, one.outerHTML + two.outerHTML)
+    expect(html).toBe(
+      '<p>Eins</p><p><a href="https://www.youtube.com/watch?v=0LQxEQe0yho">▶ YouTube</a></p><p>Zwei</p>',
+    )
+    expect(restoreImages(doc, html)).toBe(html)
+  })
+
   /** Extracts only the paragraphs, as the worst extractor would. */
   function restore(body) {
     const doc = parse(body)

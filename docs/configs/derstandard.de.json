@@ -1,5 +1,6 @@
 {
   "selectors": {
+    "consent": ".privacywall-story",
     "container": [],
     "remove": [
       ".article-kicker",

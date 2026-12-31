@@ -1,5 +1,13 @@
 <template>
   <AppPage beside-list :title="$t('settings.sections.advanced.title')">
+    <SettingsGroup v-if="canAcceptConsent" :hint="$t('settings.acceptCookiesHint')">
+      <ChoiceRow
+        :title="$t('settings.acceptCookies')"
+        :model-value="$store.settings.acceptCookies"
+        @update:model-value="$store.setAcceptCookies($event)"
+      />
+    </SettingsGroup>
+
     <SettingsGroup :title="$t('settings.domainConfigs')" :hint="$t('settings.domainConfigHint')">
       <FormField
         v-model="domainConfigBaseUrl"
@@ -27,6 +35,7 @@
 </template>
 
 <script>
+import { canAcceptConsent } from '../../utils/acceptConsent.js'
 import { askUser, showToast } from '../../utils/ui.js'
 import { getDefaultConfigBaseUrl } from '../../utils/domainConfig.js'
 
@@ -35,6 +44,7 @@ export default {
 
   data() {
     return {
+      canAcceptConsent: canAcceptConsent(),
       domainConfigBaseUrl: this.$store.settings.domainConfigBaseUrl,
     }
   },

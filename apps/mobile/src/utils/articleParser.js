@@ -224,7 +224,8 @@ export async function fetchArticleContent(url, configBaseUrl = '', options = {})
     forceRefresh: options.forceConfigRefresh,
   })
 
-  if (isConsentPage(doc)) throw new Error(CONSENT_REQUIRED)
+  const asks = config?.selectors?.consent
+  if ((asks && doc.querySelector(asks)) || isConsentPage(doc)) throw new Error(CONSENT_REQUIRED)
 
   // A page someone has saved is what they saw; only a page we fetched may lead to more.
   if (!options.page) doc = (await fetchWholeArticle(doc, config?.selectors?.wholeArticle)) || doc

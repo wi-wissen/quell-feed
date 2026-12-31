@@ -161,6 +161,7 @@ export default {
     consentNeeded: 'Diese Seite will zuerst eine Antwort auf ihre Cookie-Frage.',
     consentHint: 'Öffne sie und triff deine Wahl. Danach lädt der Artikel.',
     openPage: 'Seite öffnen',
+    alwaysAccept: 'Cookies immer zustimmen',
     loading: 'Wird geladen…',
     loadingStates: {
       cache: 'Lade Artikel aus lokalem Cache…',
@@ -184,7 +185,7 @@ export default {
       paywall: { title: 'Angemeldete Seiten', subtitle: 'Artikel hinter deinem eigenen Abo lesen' },
       ai: { title: 'KI', subtitle: 'Zusammenfassen, Übersetzen, Filter' },
       data: { title: 'Import & Export', subtitle: 'OPML für Feeds, Lesezeichen für Artikel' },
-      advanced: { title: 'Erweitert', subtitle: 'Domain-Configs und Cache' },
+      advanced: { title: 'Erweitert', subtitle: 'Cookies, Domain-Configs und Cache' },
     },
     appearance: 'Darstellung',
     fontSmaller: 'Schrift kleiner',
@@ -477,6 +478,9 @@ export default {
       alreadyAdded: 'Diese Seite ist bereits hinterlegt.',
       unsupported: 'Das geht nur in der App, nicht im Browser.',
     },
+    acceptCookies: 'Cookies immer zustimmen',
+    acceptCookiesHint:
+      'Verlangt eine Seite vor dem Artikel eine Antwort auf ihre Cookie-Frage, drückt die App dort für dich auf „Zustimmen“. Du erlaubst der Seite damit alles, wonach sie fragt, oft auch Werbung und Tracking.',
     cache: 'Cache',
     cacheHint:
       'Löscht Domain-Configs, gespeicherte Artikelinhalte und den Feed-Refresh-Cache. Deine Feeds und Artikel bleiben.',

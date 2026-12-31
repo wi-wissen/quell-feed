@@ -4,6 +4,7 @@
 // before the text is extracted, and whatever is missing afterwards goes back to its place.
 
 const MARK = 'data-q-id'
+const VIDEO = 'data-q-video'
 
 // Wide enough for a sharp picture on a phone and for the column on a big screen.
 const PREFERRED_WIDTH = 1200
@@ -31,6 +32,7 @@ export function prepareImages(doc, baseUrl, { caption, images = {} } = {}) {
   // <a-img src>, <amp-img src> and the like: only the site's own script could show them.
   doc.querySelectorAll('*').forEach(el => {
     if (/-img$/.test(el.localName)) replaceWithImage(doc, el)
+    else if (/-iframe$/.test(el.localName)) replaceWithFrame(doc, el)
     else if (el.localName.includes('-') && !el.closest('svg, math')) renameCustomElement(doc, el)
   })
 
@@ -83,6 +85,15 @@ function rename(doc, el, name) {
   renamed.append(...el.childNodes)
   el.replaceWith(renamed)
   return renamed
+}
+
+/** <a-iframe src>: a frame that waits for a yes to contents from elsewhere. */
+function replaceWithFrame(doc, el) {
+  const frame = doc.createElement('iframe')
+  for (const name of ['src', 'data-src', 'title']) {
+    if (el.hasAttribute(name)) frame.setAttribute(name, el.getAttribute(name))
+  }
+  el.replaceWith(frame)
 }
 
 /** <app-teaser class="big"> means nothing to anyone else: <div class="app-teaser big"> does. */
@@ -181,7 +192,10 @@ export function restoreImages(doc, html) {
     .sort((a, b) => a.id - b.id)
 
   if (kept.length) {
-    const present = new Set(Array.from(extract.images, image => image.getAttribute('src')))
+    const present = new Set([
+      ...Array.from(extract.images, image => image.getAttribute('src')),
+      ...Array.from(extract.links, link => link.href),
+    ])
     const inPage = kept.map(({ id }) => doc.querySelector(`[${MARK}="${id}"]`)).filter(Boolean)
     const scope = commonAncestor(inPage)
     const firstId = kept[0].id
@@ -200,7 +214,10 @@ export function restoreImages(doc, html) {
     if (lead) extract.body.prepend(extract.importNode(lead, true))
   }
 
-  extract.querySelectorAll(`[${MARK}]`).forEach(el => el.removeAttribute(MARK))
+  extract.querySelectorAll(`[${MARK}], [${VIDEO}]`).forEach(el => {
+    el.removeAttribute(MARK)
+    el.removeAttribute(VIDEO)
+  })
   return extract.body.innerHTML
 }
 
@@ -214,7 +231,7 @@ function replaceWithImage(doc, el) {
   el.replaceWith(image)
 }
 
-/** The content for browsers without scripts is the picture itself; next to it is a stand-in. */
+/** The content for browsers without scripts is the picture or video itself; next to it is a stand-in. */
 function unwrapNoscript(node) {
   // A parser with scripting switched on keeps the content as text.
   if (!node.firstElementChild && node.textContent.includes('<img')) {
@@ -223,9 +240,10 @@ function unwrapNoscript(node) {
       ...Array.from(inner.body.childNodes, child => node.ownerDocument.importNode(child, true)),
     )
   }
-  if (!node.querySelector('img')) return node.remove()
+  if (!node.querySelector('img, iframe')) return node.remove()
 
-  for (const sibling of [node.previousElementSibling, node.nextElementSibling]) {
+  const siblings = node.querySelector('img') ? [node.previousElementSibling, node.nextElementSibling] : []
+  for (const sibling of siblings) {
     const standIn = sibling?.matches('img') ? sibling : null
     if (standIn) standIn.remove()
   }
@@ -292,27 +310,46 @@ function replaceEmbed(doc, frame, baseUrl) {
     return
   }
 
-  const video =
-    /(^|\.)youtube(-nocookie)?\.com$/.test(url.hostname) && /^\/embed\/([\w-]{11})/.exec(url.pathname)?.[1]
+  const video = videoPageOf(url)
   if (video) {
+    const figure = frame.closest('figure')
+    const caption = figure?.querySelector('figcaption')?.textContent.replace(/\s+/g, ' ').trim()
+    const isNamed = title && !/^(youtube|vimeo)?[\s-]*(video)?[\s-]*(player)?$/i.test(title)
     const paragraph = doc.createElement('p')
+    paragraph.setAttribute(VIDEO, '')
     const link = paragraph.appendChild(doc.createElement('a'))
-    link.href = `https://www.youtube.com/watch?v=${video}`
-    link.textContent = `▶ ${title || 'YouTube'}`
-    frame.replaceWith(paragraph)
+    link.href = video.href
+    link.textContent = `▶ ${(isNamed && title) || caption || video.site}`
+    // Without its video a figure is an empty box, and its caption is the link now.
+    ;(figure && !figure.querySelector('img') ? figure : frame).replaceWith(paragraph)
   }
 }
 
-/** Figures with a picture, and pictures outside of figures, in reading order. */
+/** The page where a video that is shown in a frame can be watched, or null. */
+function videoPageOf({ hostname, pathname }) {
+  const [, youtube] =
+    (/(^|\.)youtube(-nocookie)?\.com$/.test(hostname) && /^\/embed\/([\w-]{11})/.exec(pathname)) || []
+  if (youtube) return { site: 'YouTube', href: `https://www.youtube.com/watch?v=${youtube}` }
+  const [, vimeo] = (hostname === 'player.vimeo.com' && /^\/video\/(\d+)/.exec(pathname)) || []
+  if (vimeo) return { site: 'Vimeo', href: `https://vimeo.com/${vimeo}` }
+  const [, ccc] = (hostname === 'media.ccc.de' && /^\/v\/([\w.-]+)/.exec(pathname)) || []
+  if (ccc) return { site: 'media.ccc.de', href: `https://media.ccc.de/v/${ccc}` }
+  return null
+}
+
+/** Figures with a picture, pictures outside of figures and links to videos, in reading order. */
 function picturesIn(scope) {
-  return Array.from(scope.querySelectorAll('figure, img')).filter(el =>
-    el.localName === 'figure'
-      ? el.querySelector('img') && !el.parentElement.closest('figure')
-      : !el.closest('figure'),
+  return Array.from(scope.querySelectorAll(`figure, img, [${VIDEO}]`)).filter(
+    el =>
+      el.hasAttribute(VIDEO) ||
+      (el.localName === 'figure'
+        ? el.querySelector('img') && !el.parentElement.closest('figure')
+        : !el.closest('figure')),
   )
 }
 
 function isForeign(el, scope) {
+  if (el.hasAttribute(VIDEO)) return isInForeignBox(el, scope)
   const image = el.localName === 'img' ? el : el.querySelector('img')
   const width = declaredSize(image, 'width')
   if (width > 0 && width < 100) return true
@@ -322,7 +359,10 @@ function isForeign(el, scope) {
   const link = image.closest('a[href]')
   if (link && !el.querySelector('figcaption') && !/\.(jpe?g|png|webp|gif|svg|avif)$/i.test(link.pathname))
     return true
+  return isInForeignBox(el, scope)
+}
 
+function isInForeignBox(el, scope) {
   for (let box = el; box && box !== scope; box = box.parentElement) {
     if (/^(aside|nav|footer|form)$/.test(box.localName) || FOREIGN_BOX.test(namesOf(box))) return true
   }
@@ -334,6 +374,7 @@ function namesOf(el) {
 }
 
 function shows(el, present) {
+  if (el.hasAttribute(VIDEO)) return present.has(el.querySelector('a').href)
   const images = el.localName === 'img' ? [el] : Array.from(el.querySelectorAll('img'))
   return images.some(image => present.has(image.getAttribute('src')))
 }

@@ -2,6 +2,7 @@
   "selectors": {
     "container": [],
     "remove": [
+      "[class^='opt-in__']:not(.opt-in__content-container)",
       "[id^='wtma_']",
       ".branding",
       ".a-box--collapsable",

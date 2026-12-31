@@ -72,6 +72,8 @@ dependencies {
     // (MediaControlPlugin). 1.7.x is the current androidx.media line and fine
     // with compileSdk 35.
     implementation "androidx.media:media:1.7.0"
+    // ConsentPlugin: a script in every frame of a page. The version Capacitor itself uses.
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
