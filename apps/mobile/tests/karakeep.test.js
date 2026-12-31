@@ -1026,6 +1026,32 @@ describe('syncWithKarakeep', () => {
     expect(articles[0].publishedAt).toBe('2026-03-15T06:00:00.000Z')
   })
 
+  it('tells the day it was saved from the day it was published', async () => {
+    const saved = '2026-06-01T10:00:00.000Z'
+    const published = '2021-07-11T00:00:00.000Z'
+    const { content } = bookmark()
+    const there = bookmark({ createdAt: saved, content: { ...content, datePublished: published } })
+    vi.stubGlobal('fetch', listOnce([there]))
+    const { articles } = await syncWithKarakeep([], SETTINGS, { newId })
+    expect(articles[0]).toMatchObject({ savedAt: saved, publishedAt: published })
+
+    vi.stubGlobal('fetch', listOnce([there]))
+    const unsaved = article({ feedId: 'feed-1', isSaved: false })
+    const known = await syncWithKarakeep([unsaved], SETTINGS, { newId })
+    expect(known.articles[0]).toMatchObject({ isSaved: true, savedAt: saved })
+  })
+
+  it('sends the day it was saved', async () => {
+    const fetchMock = mockApi({
+      'GET /api/v1/bookmarks/check-url': jsonResponse({ bookmarkId: null }),
+      'POST /api/v1/bookmarks': CREATED,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const saved = '2026-06-02T10:00:00.000Z'
+    await pushToKarakeep([article({ savedAt: saved })], SETTINGS)
+    expect(bodyOf(callsTo(fetchMock, 'POST', '/api/v1/bookmarks')[0]).createdAt).toBe(saved)
+  })
+
   it('archives an article when the server has its bookmark archived', async () => {
     vi.stubGlobal('fetch', listOnce([bookmark({ archived: true })]))
 

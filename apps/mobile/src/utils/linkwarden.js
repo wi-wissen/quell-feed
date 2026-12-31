@@ -817,6 +817,8 @@ function mergeArticle(local, remote, remoteUpdatedAt) {
     isSaved: true,
     isArchived: pickArchived(local, remote, remoteUpdatedAt),
     publishedAt: local.publishedAt || remote.publishedAt,
+    // Known here from a feed, saved over there: then it is on the list since then.
+    savedAt: (local.isSaved && local.savedAt) || remote.savedAt,
   }
 }
 

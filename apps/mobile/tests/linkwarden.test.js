@@ -800,6 +800,18 @@ describe('syncWithLinkwarden', () => {
     expect(articles[0].publishedAt).toBe('2026-03-15T06:00:00.000Z')
   })
 
+  it('takes over when it was saved there, if it was not saved here', async () => {
+    const createdAt = '2026-06-01T10:00:00.000Z'
+    for (const [local, savedAt] of [
+      [{ feedId: 'feed-1', isSaved: false }, createdAt],
+      [{ savedAt: '2026-05-01T10:00:00.000Z' }, '2026-05-01T10:00:00.000Z'],
+    ]) {
+      mockApi(routes([link({ createdAt })]))
+      const { articles } = await syncWithLinkwarden([article(local)], SETTINGS, { newId })
+      expect(articles[0]).toMatchObject({ isSaved: true, savedAt })
+    }
+  })
+
   it('takes the import date only for an article it has never seen', async () => {
     mockApi(routes([link({ id: 9, url: 'https://example.com/neu', createdAt: '2026-06-01T10:00:00.000Z' })]))
 
