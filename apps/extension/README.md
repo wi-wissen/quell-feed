@@ -64,14 +64,15 @@ Why each permission is there, should a store ask:
 | all websites (asked for when needed) | fetch the feeds and links its user adds |
 
 The manifest says that no data is collected, because nothing goes to us. Pages do go to the
-server a user signs in to. Decide when submitting whether you want to declare that.
+server a user signs in to, and their addresses to Instapaper if it is connected. Decide when submitting whether you want to declare that.
 
 ## How it is made
 
 `src/background.js` draws the icon and saves; `src/capture.js` reads the page; everything
 else, the panel included, is the app from `apps/mobile`, built for this place. Nothing runs on
 a timer: the server is asked when the browser starts, when the panel opens and when something
-is saved. How app and background talk is
+is saved. With a server or Instapaper connected, what is saved, archived or removed goes there at once,
+also while the app is closed; with the other services it waits until the app is opened. How app and background talk is
 described in [`extensionBridge.js`](../mobile/src/utils/extensionBridge.js).
 
 ```bash

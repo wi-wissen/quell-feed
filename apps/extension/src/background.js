@@ -7,8 +7,8 @@
 // saving it again does no harm.
 //
 // It has to work in three situations: alone (pages wait in the inbox until the app is
-// opened), with the app open (it takes them at once), and signed in to a server (pages go
-// there directly, so the phone has them even if the app is never opened here).
+// opened), with the app open (it takes them at once), and signed in to a server or Instapaper
+// (pages go there directly, so the phone has them even if the app is never opened here).
 //
 // Browsers stop this script whenever it is idle. Nothing may live in variables only.
 
@@ -19,6 +19,7 @@ import {
   saveToServer,
   syncWithServer,
 } from '@quell-feed/core/serverSync.js'
+import { sendStep } from '../../mobile/src/utils/instapaper.js'
 
 const { action, contextMenus, i18n, pageAction, runtime, scripting, storage, tabs, windows } = chrome
 
@@ -129,14 +130,49 @@ async function change(url, changes) {
   return { state: await stateOf(url) }
 }
 
-/** Takes what is in the inbox to the server, if there is one. */
+async function readInbox() {
+  const everything = await storage.local.get(null)
+  return Object.entries(everything)
+    .filter(([key]) => key.startsWith(INBOX))
+    .sort()
+}
+
+/** Takes what is in the inbox to where its user is signed in. */
 async function deliver() {
+  // One that does not answer keeps nothing back from the other.
+  await deliverToInstapaper().catch(err => console.warn('[quell] Instapaper:', err.message))
+  await deliverToServer()
+}
+
+/** The steps stay in the inbox: the app has to hear of them, and only it has the text. */
+async function deliverToInstapaper() {
+  const { instapaper: token, server } = await storage.local.get(['instapaper', 'server'])
+  // An open app does it itself.
+  if (!token || (await findApp(tab => !tab.discarded))) return
+
+  for (const [key, entry] of await readInbox()) {
+    if (entry.note) continue
+    try {
+      const note = await sendStep(token, entry)
+      if (note.isDeleted && !server) {
+        // The app learns that from Instapaper, and then also if it was saved again since.
+        const same = (await readInbox()).filter(([, { page, url }]) => (page?.url || url) === entry.url)
+        await storage.local.remove(same.map(([name]) => name))
+      } else if ((await storage.local.get(key))[key]) {
+        await storage.local.set({ [key]: { ...entry, note } })
+      }
+    } catch (err) {
+      // Something about this one page. The others can go, and the app tries this one again.
+      if (err.message !== 'request_failed') throw err
+    }
+  }
+}
+
+async function deliverToServer() {
   const { server } = await storage.local.get('server')
   if (!server) return
   const session = new ServerSession(server)
-  const entries = Object.entries(await storage.local.get(null))
-    .filter(([key]) => key.startsWith(INBOX))
-    .sort()
+  const entries = await readInbox()
 
   for (const [key, entry] of entries) {
     if (entry.removed) await removeFromServer(session, entry.url)
@@ -154,9 +190,9 @@ async function deliver() {
 
 /** What was saved on the phone is to be a filled icon here, too. */
 async function checkServer() {
+  await deliver()
   const { server } = await storage.local.get('server')
   if (!server) return
-  await deliver()
   const { articles } = await syncWithServer({}, new ServerSession(server))
   const addresses = list => list.map(article => article.url)
   await storage.local.set({
@@ -167,15 +203,19 @@ async function checkServer() {
 
 // ── The app ─────────────────────────────────────────────────────────────────
 
+async function findApp(isWanted = () => true) {
+  const url = runtime.getURL('/index.html')
+  return (await tabs.query({})).find(tab => tab.url?.startsWith(url) && isWanted(tab))
+}
+
 /**
  * One tab is enough: two would write over each other's list. It may be in another window, so
  * that has to come to the front as well.
  */
 async function openApp(article) {
   if (article) await storage.local.set({ show: article })
-  const url = runtime.getURL('/index.html')
-  const [open] = (await tabs.query({})).filter(tab => tab.url?.startsWith(url))
-  if (!open) return tabs.create({ url })
+  const open = await findApp()
+  if (!open) return tabs.create({ url: runtime.getURL('/index.html') })
   await tabs.update(open.id, { active: true })
   await windows.update(open.windowId, { focused: true })
 }

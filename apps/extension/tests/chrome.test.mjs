@@ -178,6 +178,98 @@ describe('without a server', () => {
   })
 })
 
+describe('with Instapaper', () => {
+  const API = 'https://www.instapaper.com/api/2'
+
+  /** Instapaper for the background, whose requests a test cannot catch from outside. */
+  const pretendInstapaper = isOnline =>
+    worker.evaluate(
+      ([api, online]) => {
+        globalThis.bookmarks ||= []
+        globalThis.realFetch ||= globalThis.fetch
+        globalThis.fetch = async (url, options) => {
+          if (!String(url).startsWith(api)) return globalThis.realFetch(url, options)
+          if (!online) throw new TypeError('offline')
+          const reply = data =>
+            new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })
+          const { method = 'GET', body } = options || {}
+          const id = Number(/bookmarks\/(\d+)/.exec(url)?.[1])
+          if (method === 'GET') return reply({ bookmarks: globalThis.bookmarks, deleted_ids: [] })
+          if (method === 'DELETE') {
+            globalThis.bookmarks = globalThis.bookmarks.filter(bookmark => bookmark.id !== id)
+            return reply({})
+          }
+          const bookmark = { id: globalThis.bookmarks.length + 1, time: 1_800_000_000, ...JSON.parse(body) }
+          globalThis.bookmarks.push(bookmark)
+          return reply(bookmark)
+        }
+      },
+      [API, isOnline],
+    )
+  const atInstapaper = () => worker.evaluate(() => globalThis.bookmarks.map(({ url }) => url))
+
+  it('sends pages there without the app being open', async () => {
+    // Connected in the app, as its user does it.
+    const answers = []
+    let deleted = []
+    await context.route(`${API}/**`, route => {
+      answers.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`)
+      const isAccount = route.request().url().endsWith('/me')
+      return route.fulfill({
+        json: isAccount ? { id: 1, username: 'ida' } : { bookmarks: [], deleted_ids: deleted },
+      })
+    })
+    const app = await openApp()
+    await app.evaluate(() => (location.hash = '#/settings/sync/instapaper'))
+    await app.locator('input[name=token]').fill('token')
+    await app.locator('input[name=token]').press('Enter')
+    await until(
+      async () => (await stored('instapaper')).instapaper === 'token',
+      'the login for the background',
+    )
+    await app.close()
+
+    // Without a connection the page waits, and goes with the next look.
+    await pretendInstapaper(false)
+    const page = await visit('/story/harbour')
+    await save(page)
+    await pretendInstapaper(true)
+    expect(await atInstapaper()).toEqual([])
+    await worker.evaluate(() => chrome.runtime.onStartup.dispatch())
+    await until(async () => (await atInstapaper()).length === 1, 'the page at Instapaper')
+    expect(await atInstapaper()).toEqual([page.url()])
+
+    // At once.
+    const quay = await visit('/story/quay')
+    await save(quay)
+    await until(async () => (await atInstapaper()).length === 2, 'the second page at Instapaper')
+    await until(async () => {
+      const steps = Object.entries(await stored(null)).filter(([key]) => key.startsWith('inbox:'))
+      return steps.length === 2 && steps.every(([, step]) => step.note)
+    }, 'the notes for the app')
+
+    const panel = await openPanel(quay)
+    await panel.getByRole('button', { name: 'Remove' }).click()
+    await until(async () => (await atInstapaper()).length === 1, 'the page to be gone')
+    await panel.close()
+
+    // The app takes over and sends nothing a second time. The first page was deleted on the phone
+    // in the meantime, so it does not come back.
+    answers.length = 0
+    deleted = [1]
+    const again = await openApp()
+    await until(
+      async () => !Object.keys(await stored(null)).some(key => key.startsWith('inbox:')),
+      'an empty inbox',
+    )
+    await until(() => answers.length > 1, 'the next sync')
+    expect(answers.every(answer => answer.startsWith('GET'))).toBe(true)
+    await until(async () => (await stored('saved')).saved.length === 0, 'an empty list')
+    await again.close()
+    expect(problems).toEqual([])
+  })
+})
+
 describe('with a server', () => {
   async function signIn(app, email) {
     await app.getByRole('link', { name: 'Settings', exact: true }).click()
