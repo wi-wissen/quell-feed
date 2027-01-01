@@ -376,3 +376,42 @@ export async function carryOut(token, { what, id, article }, bookmarks) {
     }
   }
 }
+
+// ── One page at a time ──────────────────────────────────────────────────────
+// The background of the browser extension has neither the list nor `known`. It sends what was
+// just done and leaves a note of it, so that the app knows later what was there already. Without
+// the note, an article deleted on the phone in the meantime would look new and come back.
+
+/**
+ * Takes one step of the extension to Instapaper.
+ *
+ * @param {{page?: object, url?: string, removed?: boolean, changes?: object}} step see extensionBridge.js
+ * @returns {Promise<{at: string, bookmarks: object, isDeleted?: boolean}>} the note for addNote()
+ */
+export async function sendStep(token, { page, url, removed, changes }) {
+  const at = new Date().toISOString()
+  const bookmarks = {}
+  if (page) {
+    await carryOut(token, { what: 'create', article: page }, bookmarks)
+  } else if (removed || 'isArchived' in changes) {
+    const all = await fetchChanges(token, 1)
+    const bookmark = all.bookmarks.find(candidate => urlKey(candidate.url) === urlKey(url))
+    if (!bookmark) return { at, bookmarks }
+    const { id } = bookmark
+    if (removed) {
+      await carryOut(token, { what: 'delete', id }, bookmarks)
+      return { at, bookmarks, isDeleted: true }
+    }
+    bookmarks[id] = { url: bookmark.url, isFavorite: Boolean(bookmark.liked), time: bookmark.time || 0 }
+    await carryOut(token, { what: 'move', id, article: changes }, bookmarks)
+  }
+  return { at, bookmarks }
+}
+
+/** Adds such a note to what we know. The next sync then asks for everything since that moment. */
+export function addNote(known, { at, bookmarks }) {
+  return {
+    since: known.since && known.since > at ? at : known.since,
+    bookmarks: { ...known.bookmarks, ...bookmarks },
+  }
+}

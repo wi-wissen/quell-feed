@@ -6,14 +6,16 @@ import { toRaw } from 'vue'
  * entries:
  *
  *   inbox:…   what the background has saved, changed or removed and nobody has heard of yet,
- *             one entry each, so that adding and taking out never collide
+ *             one entry each, so that adding and taking out never collide. `note` says that it
+ *             is at Instapaper already (sendStep() in instapaper.js)
  *   saved     the addresses on the reading list and in the archive, for the icon
  *   archived  those of them that are in the archive
  *   server    address and refresh token, so the background can save there itself
+ *   instapaper  the access token, for the same reason
  *   ai        what the panel needs to summarize, or null
  *   show      the address of an article the panel wants to see in the reading view
  *
- * The app is the owner of `saved`, `archived`, `server` and `ai`.
+ * The app is the owner of `saved`, `archived`, `server`, `instapaper` and `ai`.
  */
 export async function startExtensionBridge(store, showArticle) {
   const { storage } = globalThis.chrome
@@ -22,6 +24,7 @@ export async function startExtensionBridge(store, showArticle) {
   async function emptyInbox() {
     const entries = Object.entries(await storage.local.get(null)).filter(([key]) => key.startsWith('inbox:'))
     for (const [key, entry] of entries.sort()) {
+      if (entry.note) await store.noteInstapaper(entry.note)
       if (entry.removed) await removeByUrl(store, entry.url)
       else if (entry.changes) await store.changeArticle(entry.url, entry.changes)
       else await store.addCapturedPage(entry.page)
@@ -38,6 +41,7 @@ export async function startExtensionBridge(store, showArticle) {
       saved: saved.map(article => article.url),
       archived: saved.filter(article => article.isArchived).map(article => article.url),
       server: refreshToken && approved ? { baseUrl, refreshToken } : null,
+      instapaper: store.settings.instapaper.accessToken || null,
       ai: store.aiReady ? (ai.provider === 'server' ? { provider: 'server' } : { ...toRaw(ai) }) : null,
     }
     const text = JSON.stringify(state)

@@ -42,6 +42,7 @@ import { getHighlights } from '@quell-feed/core/highlights.js'
 import { DEFAULT_SPEECH_SETTINGS } from '../utils/voices.js'
 import {
   DEFAULT_INSTAPAPER_SETTINGS,
+  addNote,
   carryOut,
   compare,
   createEmptyKnown,
@@ -458,6 +459,19 @@ export const useQuellStore = defineStore('quell', {
         await this.setInstapaperSettings({ lastSync: new Date().toISOString() })
         this._prefetchSaved()
         return { pushed, pulled }
+      } finally {
+        this.syncing = false
+      }
+    },
+    /** The browser extension has been there while the app was closed. */
+    async noteInstapaper(note) {
+      if (!this.instapaperConnected) return
+      // A sync writes down what it knows when it ends, and would forget this.
+      while (this.syncing) await new Promise(resolve => setTimeout(resolve, 100))
+      this.syncing = true
+      try {
+        const known = (await storageGet(INSTAPAPER_KEY)) || createEmptyKnown()
+        await storageSet(INSTAPAPER_KEY, addNote(known, note))
       } finally {
         this.syncing = false
       }
